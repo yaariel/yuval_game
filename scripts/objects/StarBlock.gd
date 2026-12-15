@@ -37,12 +37,7 @@ func _ready() -> void:
 			home_position = global_position
 	else:
 		home_position = global_position
-	if prompt_panel != null:
-		prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-	if prompt_label != null:
-		prompt_label.text = Loc.tr_safe("BLOCK_PROMPT")
-	if prompt_root != null:
-		prompt_root.visible = false
+	Loc.configure_world_prompt(prompt_root, prompt_panel, prompt_label, "BLOCK_PROMPT", false)
 	if prompt_area != null:
 		prompt_area.body_entered.connect(_on_prompt_entered)
 		prompt_area.body_exited.connect(_on_prompt_exited)

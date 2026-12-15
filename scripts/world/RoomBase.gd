@@ -9,6 +9,8 @@ signal reset_chime_triggered(reset_count: int)
 const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
 const TILE_SIZE := Vector2i(16, 16)
 
+static var _glade_tileset_cache: Dictionary = {}
+
 @export var room_id: String = ""
 @export var camera_bounds: Rect2i = Rect2i(0, 0, 640, 270)
 @export var default_spawn_name: String = "start"
@@ -125,6 +127,43 @@ func on_room_entered(_world: Node, player: Player) -> void:
 	_active_player = player
 
 
+## Shared helper for ensuring solid & one-way glade tilesets are attached (cached per layer/mode).
+func _ensure_glade_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, extra_solid_layer: TileMapLayer = null) -> void:
+	if solid_layer != null and solid_layer.tile_set == null:
+		solid_layer.tile_set = _create_glade_tileset(1, false)
+	if one_way_layer != null and one_way_layer.tile_set == null:
+		one_way_layer.tile_set = _create_glade_tileset(64, true)
+	if extra_solid_layer != null and extra_solid_layer.tile_set == null:
+		extra_solid_layer.tile_set = _create_glade_tileset(1, false)
+
+
+## Shared helper for placing a 3-row solid glade floor span (grass top + dirt fill + deep earth).
+func _place_floor_span(solid_layer: TileMapLayer, x_start: int, x_end: int, top_row: int = 14) -> void:
+	for x in range(x_start, x_end + 1):
+		var top_atlas := Vector2i(14, 4)
+		var fill_atlas := Vector2i(14, 5)
+		if x == x_start:
+			top_atlas = Vector2i(13, 4)
+			fill_atlas = Vector2i(13, 5)
+		elif x == x_end:
+			top_atlas = Vector2i(15, 4)
+			fill_atlas = Vector2i(15, 5)
+		solid_layer.set_cell(Vector2i(x, top_row), 0, top_atlas)
+		solid_layer.set_cell(Vector2i(x, top_row + 1), 0, fill_atlas)
+		solid_layer.set_cell(Vector2i(x, top_row + 2), 0, Vector2i(14, 6))
+
+
+## Shared helper for placing a single-row solid grass-top platform/bridge.
+func _place_solid_platform(solid_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
+	for x in range(x_start, x_end + 1):
+		var atlas := Vector2i(14, 4)
+		if x == x_start:
+			atlas = Vector2i(13, 4)
+		elif x == x_end:
+			atlas = Vector2i(15, 4)
+		solid_layer.set_cell(Vector2i(x, row_y), 0, atlas)
+
+
 ## Shared helper for placing a one-way jump-up ledge on a TileMapLayer (layer 7).
 func _place_one_way_ledge(one_way_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
 	for x in range(x_start, x_end + 1):
@@ -136,8 +175,12 @@ func _place_one_way_ledge(one_way_layer: TileMapLayer, x_start: int, x_end: int,
 		one_way_layer.set_cell(Vector2i(x, row_y), 0, atlas)
 
 
-## Shared helper for creating the 16x16 Sunlit Glade TileSet used across Rooms 1-4 (INV-5).
+## Shared helper for creating (and caching) the 16x16 Sunlit Glade TileSet used across Rooms 1-6 (INV-5).
 func _create_glade_tileset(collision_layer_bits: int, is_one_way: bool) -> TileSet:
+	var cache_key := "%d_%s" % [collision_layer_bits, str(is_one_way)]
+	if _glade_tileset_cache.has(cache_key):
+		return _glade_tileset_cache[cache_key] as TileSet
+
 	var ts := TileSet.new()
 	ts.tile_size = TILE_SIZE
 	ts.add_physics_layer()
@@ -174,4 +217,5 @@ func _create_glade_tileset(collision_layer_bits: int, is_one_way: bool) -> TileS
 		if is_one_way:
 			data.set_collision_polygon_one_way(0, 0, true)
 
+	_glade_tileset_cache[cache_key] = ts
 	return ts

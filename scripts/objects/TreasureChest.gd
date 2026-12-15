@@ -5,9 +5,6 @@ extends Area2D
 
 signal chest_opened(dialogue_key: String)
 
-const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
-const STAR_REGION := Rect2(136, 115, 7, 7)
-
 @export var chest_id: String = "room_1:crown_chest"
 @export var reward_outfit_id: String = "crown_gold"
 @export var reward_texture: Texture2D = null
@@ -21,17 +18,16 @@ var _opened: bool = false
 @onready var reward_sprite: Sprite2D = $OpenVisual/RewardSprite
 @onready var burst: GPUParticles2D = $SparkleBurst
 @onready var prompt_root: Control = $PromptRoot
+@onready var prompt_panel: PanelContainer = $PromptRoot/PromptPanel
 @onready var prompt_label: Label = $PromptRoot/PromptPanel/PromptLabel
 
 
 func _ready() -> void:
-	prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-	prompt_label.text = Loc.tr_safe("CHEST_PROMPT")
-	prompt_root.visible = false
+	Loc.configure_world_prompt(prompt_root, prompt_panel, prompt_label, "CHEST_PROMPT", false)
 	if reward_texture != null:
 		reward_sprite.texture = reward_texture
 	_setup_burst()
-	_opened = bool(GameState.opened_chests.get(chest_id, false))
+	_opened = GameState.is_chest_opened(chest_id)
 	_sync_visuals(false)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
@@ -42,13 +38,13 @@ func is_opened() -> bool:
 
 
 func _process(_delta: float) -> void:
-	prompt_root.visible = (not _opened) and _player_inside != null and _player_inside.input_enabled
+	prompt_root.visible = (not _opened) and _player_inside != null and _player_inside.input_enabled and _player_inside.state == Player.State.IDLE_RUN
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _opened or _player_inside == null or not _player_inside.input_enabled:
+	if _opened or _player_inside == null or not _player_inside.input_enabled or _player_inside.state != Player.State.IDLE_RUN:
 		return
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		open_chest()
 
@@ -57,7 +53,7 @@ func open_chest() -> void:
 	if _opened:
 		return
 	_opened = true
-	GameState.opened_chests[chest_id] = true
+	GameState.open_chest(chest_id)
 	if not reward_outfit_id.is_empty():
 		if not GameState.OUTFIT_SLOTS.has(reward_outfit_id):
 			push_warning("TreasureChest '%s': unknown reward_outfit_id '%s'" % [chest_id, reward_outfit_id])
@@ -88,10 +84,7 @@ func _sync_visuals(just_opened: bool) -> void:
 
 
 func _setup_burst() -> void:
-	var star := AtlasTexture.new()
-	star.atlas = GLADE_TILES
-	star.region = STAR_REGION
-	burst.texture = star
+	burst.texture = OutfitCatalog.make_star_atlas_texture()
 	burst.one_shot = true
 	burst.explosiveness = 0.85
 	burst.amount = 16
@@ -105,12 +98,7 @@ func _setup_burst() -> void:
 	m.gravity = Vector3(0, 80, 0)
 	m.scale_min = 0.7
 	m.scale_max = 1.1
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 0.96, 0.65, 1))
-	fade.set_color(1, Color(1, 0.96, 0.65, 0))
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	m.color_ramp = ramp
+	m.color_ramp = OutfitCatalog.make_fade_ramp(Color(1, 0.96, 0.65, 1), Color(1, 0.96, 0.65, 0))
 	burst.process_material = m
 	burst.emitting = false
 

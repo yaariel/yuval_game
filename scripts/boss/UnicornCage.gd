@@ -25,21 +25,8 @@ var _player_near: Player = null
 
 
 func _ready() -> void:
-	if plea_root != null:
-		# Keep PleaRoot LTR so its world offsets stay inside Room 4's right edge;
-		# apply RTL to the inner panel & label for Hebrew Nikud reading order.
-		plea_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if plea_panel != null:
-			plea_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		plea_label.text = Loc.tr_safe(plea_key)
-		plea_root.visible = not is_freed
-	if feed_prompt_root != null:
-		feed_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if feed_prompt_panel != null:
-			feed_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if feed_prompt_label != null:
-			feed_prompt_label.text = Loc.tr_safe(feed_prompt_key)
-		feed_prompt_root.visible = false
+	Loc.configure_world_prompt(plea_root, plea_panel, plea_label, plea_key, not is_freed)
+	Loc.configure_world_prompt(feed_prompt_root, feed_prompt_panel, feed_prompt_label, feed_prompt_key, false)
 	if interact_area != null:
 		interact_area.body_entered.connect(_on_interact_body_entered)
 		interact_area.body_exited.connect(_on_interact_body_exited)
@@ -47,11 +34,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if feed_prompt_root != null:
-		feed_prompt_root.visible = is_freed and _player_near != null and _player_near.input_enabled
+		feed_prompt_root.visible = is_freed and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_freed or _player_near == null or not _player_near.input_enabled:
+	if not is_freed or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
 		return
 	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()

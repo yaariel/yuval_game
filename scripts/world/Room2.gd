@@ -19,11 +19,7 @@ const TUTORIAL_DIALOGUE_KEYS: Array[String] = [
 
 func _ready() -> void:
 	_build_tile_layers()
-	if hint_root != null:
-		hint_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if hint_panel != null:
-			hint_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		hint_label.text = Loc.tr_safe("ROOM2_HINT")
+	Loc.configure_world_prompt(hint_root, hint_panel, hint_label, "ROOM2_HINT", true)
 
 
 func _process(_delta: float) -> void:
@@ -41,25 +37,11 @@ func on_room_entered(world: Node, player: Player) -> void:
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224).
-		for x in range(0, 40):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 39:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 39, 14)
 
 		# Left doorway lintel (col 0, rows 0..10); rows 11..13 open for ExitToRoom1.
 		for y in range(0, 11):
@@ -67,13 +49,7 @@ func _build_tile_layers() -> void:
 
 		# Lower-right cave roof (cols 30..39 => x=480..640, row 10 => y=160..176).
 		# CrackedWall stands directly beneath col 30 at x=488, y=176..224 so it cannot be jumped over.
-		for x in range(30, 40):
-			var atlas := Vector2i(14, 4)
-			if x == 30:
-				atlas = Vector2i(13, 4)
-			elif x == 39:
-				atlas = Vector2i(15, 4)
-			solid_tiles.set_cell(Vector2i(x, 10), 0, atlas)
+		_place_solid_platform(solid_tiles, 30, 39, 10)
 
 		# Cave back wall (col 39, rows 11..13) seals the alcove until Story 3 connects Room 5.
 		for y in range(11, 14):

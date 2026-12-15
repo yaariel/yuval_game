@@ -37,13 +37,7 @@ var _awaiting_rescue_dialogue: bool = false
 
 func _ready() -> void:
 	_build_tile_layers()
-	if dash_prompt_root != null:
-		dash_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if dash_prompt_panel != null:
-			dash_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if dash_prompt_label != null:
-			dash_prompt_label.text = Loc.tr_safe("DASH_PROMPT_WALL")
-		dash_prompt_root.visible = false
+	Loc.configure_world_prompt(dash_prompt_root, dash_prompt_panel, dash_prompt_label, "DASH_PROMPT_WALL", false)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if unicorn_cage != null:
 		unicorn_cage.unicorn_fed.connect(_on_unicorn_fed)
@@ -58,7 +52,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if dash_prompt_root == null:
 		return
-	var wall_intact := not bool(GameState.shattered_walls.get(REAR_WALL_ID, false))
+	var wall_intact := not GameState.is_wall_shattered(REAR_WALL_ID)
 	var p := _get_active_player()
 	var can_show := (
 		GameState.has_unicorn_dash
@@ -91,14 +85,10 @@ func _on_moon_button_locked(_button_key: String) -> void:
 
 func _trigger_unicorn_rescue() -> void:
 	_rescued = true
-	for zap in get_tree().get_nodes_in_group("magic_zap"):
-		if is_instance_valid(zap):
-			if zap is MagicZap:
-				(zap as MagicZap)._dissipate("dismissed")
-			else:
-				zap.queue_free()
 	if wizard_hat != null:
 		wizard_hat.dismiss(false)
+	else:
+		MagicZap.dissipate_all(get_tree(), "dismissed")
 	if unicorn_cage != null:
 		unicorn_cage.free_unicorn(false)
 	GameState.unlock_ability("unicorn_dash")
@@ -108,10 +98,7 @@ func _trigger_unicorn_rescue() -> void:
 		if p != null:
 			p.set_input_enabled(false)
 		_awaiting_rescue_dialogue = true
-		var dbox := _world.get_node_or_null("DialogueBox") as DialogueBox
-		if dbox != null and not dbox.dialogue_finished.is_connected(_on_rescue_dialogue_finished):
-			dbox.dialogue_finished.connect(_on_rescue_dialogue_finished, CONNECT_ONE_SHOT)
-		_world.call_deferred("show_dialogue", RESCUE_DIALOGUE_KEYS)
+		_world.call_deferred("show_dialogue", RESCUE_DIALOGUE_KEYS, _on_rescue_dialogue_finished)
 	else:
 		GameState.collect_clue(CLUE_ID)
 
@@ -128,24 +115,10 @@ func _on_unicorn_fed() -> void:
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		for x in range(0, 46):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 45:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 45, 14)
 
 		# Full-height left doorway lintel (col 0, rows 0..10).
 		for y in range(0, 11):

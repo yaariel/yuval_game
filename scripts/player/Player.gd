@@ -36,45 +36,12 @@ enum State { IDLE_RUN, JUMP, PUSH_PULL, DIZZY_POOF, DASH }
 ## Seconds a jump press is remembered before landing.
 @export var jump_buffer_time: float = 0.15
 
-## Sprite-sheet regions (20x19 cells, feet on the cell's bottom row) on Ye_Oldy_Girl_02_0.png.
-## `head_offsets` track per-frame head bob measured from each frame's top-of-head pixel row.
-const ANIMATIONS := {
-	"idle": {
-		"fps": 3.0,
-		"frames": [
-			Rect2(26, 18, 20, 19), Rect2(47, 18, 20, 19), Rect2(68, 18, 20, 19), Rect2(87, 18, 20, 19),
-		],
-		"head_offsets": [Vector2(0, 0), Vector2(0, -1), Vector2(0, -1), Vector2(0, 0)],
-	},
-	"run": {
-		"fps": 9.0,
-		"frames": [
-			Rect2(26, 37, 20, 19), Rect2(47, 37, 20, 19), Rect2(68, 37, 20, 19), Rect2(87, 37, 20, 19),
-		],
-		"head_offsets": [Vector2(0, 0), Vector2(0, -1), Vector2(0, 0), Vector2(0, 0)],
-	},
-	"jump": {
-		"fps": 1.0,
-		"frames": [Rect2(108, 37, 20, 19)],
-		"head_offsets": [Vector2(0, -1)],
-	},
-	"fall": {
-		"fps": 1.0,
-		"frames": [Rect2(128, 37, 20, 19)],
-		"head_offsets": [Vector2(0, 0)],
-	},
-}
-
 var state: State = State.IDLE_RUN
 var input_enabled: bool = true
 var facing: int = 1
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
-var _anim_name: String = ""
-var _anim_time: float = 0.0
-var _head_base_pos: Vector2 = Vector2.ZERO
-var _back_base_pos: Vector2 = Vector2.ZERO
 var _grabbed_block: StarBlock = null
 var _grab_side: int = 0
 var _dizzy_timer: float = 0.0
@@ -83,8 +50,9 @@ var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_dir: int = 1
 var _can_air_dash: bool = true
-var _star_ride_tween: Tween = null
 var _require_interact_release: bool = false
+var _animator := PlayerAnimator.new()
+var _vfx := PlayerVfx.new()
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var camera: Camera2D = $Camera2D
@@ -102,9 +70,7 @@ var _require_interact_release: bool = false
 func _ready() -> void:
 	add_to_group("player")
 	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
-	_head_base_pos = head_socket.position
-	_back_base_pos = back_socket.position
-	_play("idle")
+	_animator.setup(sprite, head_socket, head_accessory, back_socket, back_accessory)
 
 
 func set_input_enabled(enabled: bool) -> void:
@@ -124,7 +90,7 @@ func set_camera_limits(bounds: Rect2i) -> void:
 
 ## Teleports Lily (used by World on spawn and at end of DIZZY_POOF).
 func place_at(pos: Vector2) -> void:
-	_cancel_star_ride_tween()
+	_vfx.cancel_star_ride_tween()
 	global_position = pos
 	velocity = Vector2.ZERO
 	state = State.IDLE_RUN
@@ -137,8 +103,7 @@ func place_at(pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_dash_cooldown_timer = 0.0
 	_can_air_dash = true
-	if dash_particles != null:
-		dash_particles.emitting = false
+	_vfx.set_dash_particles(dash_particles, false)
 	if sprite != null:
 		sprite.rotation = 0.0
 	modulate = Color.WHITE
@@ -166,8 +131,6 @@ func get_standing_star_block() -> StarBlock:
 ## with takeoff & landing sparkles, zero leftover velocity, and cleared push/coyote state.
 func star_ride_to(target_pos: Vector2) -> void:
 	var from_pos := global_position
-	_cancel_star_ride_tween()
-	_spawn_star_ride_burst(from_pos + Vector2(0.0, -8.0))
 	global_position = target_pos
 	velocity = Vector2.ZERO
 	state = State.IDLE_RUN
@@ -177,45 +140,8 @@ func star_ride_to(target_pos: Vector2) -> void:
 	_grab_side = 0
 	_can_air_dash = true
 	reset_physics_interpolation()
-	_spawn_star_ride_burst(target_pos + Vector2(0.0, -8.0))
-	modulate = Color(1.25, 1.15, 0.78, 1.0)
-	_star_ride_tween = create_tween()
-	_star_ride_tween.tween_property(self, "modulate", Color.WHITE, 0.22)
+	_vfx.play_star_ride_fx(self, from_pos, target_pos)
 	star_ride_performed.emit(from_pos, target_pos)
-
-
-func _cancel_star_ride_tween() -> void:
-	if _star_ride_tween != null and is_instance_valid(_star_ride_tween):
-		_star_ride_tween.kill()
-	_star_ride_tween = null
-
-
-func _spawn_star_ride_burst(world_pos: Vector2) -> void:
-	var parent_node := get_parent()
-	if parent_node == null:
-		return
-	var burst := CPUParticles2D.new()
-	burst.z_index = 6
-	burst.global_position = world_pos
-	burst.emitting = false
-	burst.amount = 14
-	burst.lifetime = 0.45
-	burst.one_shot = true
-	burst.explosiveness = 0.92
-	burst.direction = Vector2(0.0, -1.0)
-	burst.spread = 180.0
-	burst.gravity = Vector2(0.0, 45.0)
-	burst.initial_velocity_min = 22.0
-	burst.initial_velocity_max = 52.0
-	burst.scale_amount_min = 2.0
-	burst.scale_amount_max = 3.5
-	burst.color = Color(1.0, 0.92, 0.48, 1.0)
-	parent_node.add_child(burst)
-	burst.emitting = true
-	get_tree().create_timer(0.55).timeout.connect(func() -> void:
-		if is_instance_valid(burst):
-			burst.queue_free()
-	)
 
 
 ## Called by MagicZap when it hits Lily. Delegates safe-ledge lookup to World via hit_by_zap.
@@ -230,7 +156,7 @@ func on_hit_by_zap() -> void:
 func trigger_dizzy_poof(safe_pos: Vector2) -> bool:
 	if state == State.DIZZY_POOF:
 		return false
-	_cancel_star_ride_tween()
+	_vfx.cancel_star_ride_tween()
 	_grabbed_block = null
 	_grab_side = 0
 	state = State.DIZZY_POOF
@@ -239,10 +165,7 @@ func trigger_dizzy_poof(safe_pos: Vector2) -> bool:
 	velocity = Vector2.ZERO
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	if dizzy_particles != null:
-		dizzy_particles.emitting = false
-		dizzy_particles.restart()
-		dizzy_particles.emitting = true
+	_vfx.play_dizzy_poof(dizzy_particles)
 	SfxPlayer.play("dizzy_poof")
 	dizzy_poof_started.emit()
 	return true
@@ -253,8 +176,24 @@ func release_grabbed_block(require_interact_release: bool = false) -> void:
 	_grab_side = 0
 	if state == State.PUSH_PULL:
 		state = State.IDLE_RUN
+		velocity.x = 0.0
 	if require_interact_release and Input.is_action_pressed("interact"):
 		_require_interact_release = true
+
+
+## Returns true if an unpinned StarBlock is immediately beside Lily.
+func has_adjacent_star_block() -> bool:
+	return _find_adjacent_star_block()[0] != null
+
+
+## Shared check used by hazards/projectiles to pause while player input is disabled.
+static func is_frozen_in_tree(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	var players := tree.get_nodes_in_group("player")
+	if not players.is_empty() and players[0] is Player:
+		return not (players[0] as Player).input_enabled
+	return false
 
 
 func _find_adjacent_star_block() -> Array:
@@ -281,8 +220,7 @@ func _physics_process(delta: float) -> void:
 		_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
 
 	if state == State.DIZZY_POOF:
-		if dash_particles != null:
-			dash_particles.emitting = false
+		_vfx.set_dash_particles(dash_particles, false)
 		if not input_enabled:
 			return
 		_dizzy_timer -= delta
@@ -350,6 +288,7 @@ func _physics_process(delta: float) -> void:
 		var g := gravity * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
 		velocity.y = minf(velocity.y + g * delta, max_fall_speed)
 
+	var jumped := false
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		velocity.y = jump_velocity
 		if not Input.is_action_pressed("jump"):
@@ -357,11 +296,12 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
 		state = State.JUMP
+		jumped = true
 		SfxPlayer.play("jump")
 	else:
 		_jump_buffer_timer = maxf(_jump_buffer_timer - delta, 0.0)
 
-	if input_enabled and Input.is_action_just_released("jump") and velocity.y < 0.0:
+	if not jumped and input_enabled and Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= jump_cut_multiplier
 
 	var target_speed := direction * walk_speed
@@ -435,7 +375,7 @@ func _process_push_pull(delta: float) -> void:
 
 
 func _start_dash() -> void:
-	_cancel_star_ride_tween()
+	_vfx.cancel_star_ride_tween()
 	var axis := Input.get_axis("move_left", "move_right")
 	if not is_zero_approx(axis):
 		_dash_dir = 1 if axis > 0.0 else -1
@@ -448,9 +388,7 @@ func _start_dash() -> void:
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
 	velocity = Vector2(_dash_dir * dash_speed, 0.0)
-	if dash_particles != null:
-		dash_particles.direction = Vector2(-_dash_dir, 0.0)
-		dash_particles.emitting = true
+	_vfx.set_dash_particles(dash_particles, true, _dash_dir)
 	SfxPlayer.play("dash")
 	dash_started.emit()
 
@@ -458,8 +396,7 @@ func _start_dash() -> void:
 func _process_dash(delta: float) -> void:
 	if not input_enabled:
 		modulate = Color.WHITE
-		if dash_particles != null:
-			dash_particles.emitting = false
+		_vfx.set_dash_particles(dash_particles, false)
 		velocity = Vector2.ZERO
 		state = State.IDLE_RUN if is_on_floor() else State.JUMP
 		_update_animation(delta)
@@ -478,47 +415,11 @@ func _process_dash(delta: float) -> void:
 
 	if _dash_timer <= 0.0:
 		modulate = Color.WHITE
-		if dash_particles != null:
-			dash_particles.emitting = false
+		_vfx.set_dash_particles(dash_particles, false)
 		velocity.x = _dash_dir * walk_speed * 0.6
 		state = State.IDLE_RUN if is_on_floor() else State.JUMP
 	_update_animation(delta)
 
 
 func _update_animation(delta: float) -> void:
-	var flip := facing < 0
-	sprite.flip_h = flip
-	head_accessory.flip_h = flip
-	back_accessory.flip_h = flip
-	match state:
-		State.IDLE_RUN:
-			_play("run" if absf(velocity.x) > 10.0 else "idle")
-		State.JUMP:
-			_play("jump" if velocity.y < 0.0 else "fall")
-		State.PUSH_PULL:
-			_play("run" if absf(velocity.x) > 5.0 else "idle")
-		State.DIZZY_POOF:
-			_play("idle")
-		State.DASH:
-			_play("jump")
-	_anim_time += delta
-	var anim: Dictionary = ANIMATIONS[_anim_name]
-	var frames: Array = anim["frames"]
-	var index := int(_anim_time * float(anim["fps"])) % frames.size()
-	sprite.region_rect = frames[index]
-	var offsets: Array = anim["head_offsets"]
-	var bob_offset: Vector2 = offsets[index] as Vector2
-	head_socket.position = _head_base_pos + bob_offset
-	back_socket.position = _back_base_pos + bob_offset
-
-
-func _play(anim_name: String) -> void:
-	if anim_name == _anim_name:
-		return
-	_anim_name = anim_name
-	_anim_time = 0.0
-	var anim: Dictionary = ANIMATIONS[anim_name]
-	sprite.region_rect = anim["frames"][0]
-	var bob_offset: Vector2 = anim["head_offsets"][0] as Vector2
-	head_socket.position = _head_base_pos + bob_offset
-	back_socket.position = _back_base_pos + bob_offset
+	_animator.update(delta, state, velocity, facing)

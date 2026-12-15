@@ -19,7 +19,7 @@ func _physics_process(_delta: float) -> void:
 	if _triggered or target_room_path.is_empty():
 		return
 	for body in get_overlapping_bodies():
-		if body is Player and body.input_enabled:
+		if body is Player and body.input_enabled and body.state != Player.State.DIZZY_POOF:
 			_on_body_entered(body)
 			return
 
@@ -27,7 +27,7 @@ func _physics_process(_delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if _triggered or target_room_path.is_empty():
 		return
-	if body is Player and body.input_enabled:
+	if body is Player and body.input_enabled and body.state != Player.State.DIZZY_POOF:
 		_triggered = true
 		transition_requested.emit(target_room_path, target_spawn_name)
 

@@ -63,6 +63,6 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open():
 		return
-	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+	if (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")) and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		close()

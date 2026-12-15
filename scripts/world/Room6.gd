@@ -40,26 +40,9 @@ var _player_at_sign: Player = null
 
 func _ready() -> void:
 	_build_tile_layers()
-	if banner_root != null:
-		banner_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if banner_panel != null:
-			banner_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if banner_label != null:
-			banner_label.text = Loc.tr_safe("ROOM6_BANNER")
-	if return_prompt_root != null:
-		return_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if return_prompt_panel != null:
-			return_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if return_prompt_label != null:
-			return_prompt_label.text = Loc.tr_safe("SHRINE_RETURN_PROMPT")
-		return_prompt_root.visible = false
-	if sign_prompt_root != null:
-		sign_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if sign_prompt_panel != null:
-			sign_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if sign_prompt_label != null:
-			sign_prompt_label.text = Loc.tr_safe("SHRINE_SIGN_PROMPT")
-		sign_prompt_root.visible = false
+	Loc.configure_world_prompt(banner_root, banner_panel, banner_label, "ROOM6_BANNER", true)
+	Loc.configure_world_prompt(return_prompt_root, return_prompt_panel, return_prompt_label, "SHRINE_RETURN_PROMPT", false)
+	Loc.configure_world_prompt(sign_prompt_root, sign_prompt_panel, sign_prompt_label, "SHRINE_SIGN_PROMPT", false)
 	if return_arch != null:
 		return_arch.body_entered.connect(_on_return_body_entered)
 		return_arch.body_exited.connect(_on_return_body_exited)
@@ -79,7 +62,7 @@ func on_room_entered(world: Node, player: Player) -> void:
 func _can_use_shrine_interactable(p: Player) -> bool:
 	if p == null or not p.input_enabled or p.state != Player.State.IDLE_RUN:
 		return false
-	if p.has_method("_find_adjacent_star_block") and p._find_adjacent_star_block()[0] != null:
+	if p.has_adjacent_star_block():
 		return false
 	return true
 
@@ -109,13 +92,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func return_to_glade() -> bool:
-	if _world != null and _world.has_method("_on_transition_requested"):
-		if _world._transitioning or _world._transition_cooldown > 0.0:
-			return false
-		SfxPlayer.play("teleport")
-		return_arch_entered.emit()
-		_world._on_transition_requested(RETURN_ROOM_PATH, RETURN_SPAWN_NAME, null)
-		return true
+	if _world != null and _world.has_method("request_transition"):
+		if _world.request_transition(RETURN_ROOM_PATH, RETURN_SPAWN_NAME):
+			SfxPlayer.play("teleport")
+			return_arch_entered.emit()
+			return true
 	return false
 
 
@@ -128,12 +109,6 @@ func read_shrine_sign() -> void:
 
 func _on_moon_button_locked(button_key: String) -> void:
 	if button_key == BUTTON_2_KEY and wizard_hat != null and not wizard_hat.is_dismissed:
-		for zap in get_tree().get_nodes_in_group("magic_zap"):
-			if is_instance_valid(zap):
-				if zap is MagicZap:
-					(zap as MagicZap)._dissipate("dismissed")
-				else:
-					zap.queue_free()
 		wizard_hat.dismiss(false)
 
 
@@ -166,27 +141,11 @@ func _on_sign_body_exited(body: Node2D) -> void:
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
-	if low_ceiling_tiles != null and low_ceiling_tiles.tile_set == null:
-		low_ceiling_tiles.tile_set = _create_glade_tileset(1, false)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges, low_ceiling_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main floor across room width (cols 0..39, row 14 => y=224).
-		for x in range(0, 40):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 39:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 39, 14)
 
 		# Sealed outer left & right sanctuary walls (cols 0 and 39, rows 0..13).
 		for y in range(0, 14):
@@ -194,13 +153,7 @@ func _build_tile_layers() -> void:
 			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
 
 		# Upper Bridge (cols 11..38 => x=176..624, row 6 => y=96, leaving 48px headroom above Mid Ledge y=160).
-		for x in range(11, 39):
-			var bridge_atlas := Vector2i(14, 4)
-			if x == 11:
-				bridge_atlas = Vector2i(13, 4)
-			elif x == 38:
-				bridge_atlas = Vector2i(15, 4)
-			solid_tiles.set_cell(Vector2i(x, 6), 0, bridge_atlas)
+		_place_solid_platform(solid_tiles, 11, 38, 6)
 
 		# Stone lintels above MoonWall1 (col 19..20, rows 0..2 => y=0..48) and MoonWall2 (col 34, rows 0..2).
 		for y in range(0, 3):

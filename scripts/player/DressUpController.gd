@@ -2,59 +2,7 @@ class_name DressUpController
 extends Node
 ## Applies GameState.equipped_outfit to Lily's 3-layer Dress-Up rig (AD-4, seam contract 5):
 ## Layer 1 palette_swap.gdshader uniforms, Layer 2 HeadSocket/BackSocket sprites,
-## Layer 3 SparkleTrail GPUParticles2D preset. Runs on _ready() and on GameState.outfit_changed.
-
-## Target colors per palette ID (hair ramp + tunic ramp).
-const PALETTES := {
-	"palette_pink": {
-		"hair_main": Color("ff9ecb"), "hair_shadow": Color("d6689e"),
-		"tunic_main": Color("3e9ada"), "tunic_shadow": Color("4665c8"),
-	},
-	"palette_lavender": {
-		"hair_main": Color("d9b8ff"), "hair_shadow": Color("a783e0"),
-		"tunic_main": Color("9a7be0"), "tunic_shadow": Color("6e52b8"),
-	},
-	"palette_gold": {
-		"hair_main": Color("ffe07a"), "hair_shadow": Color("d9a93a"),
-		"tunic_main": Color("f5b83d"), "tunic_shadow": Color("c2862a"),
-	},
-	"palette_turquoise": {
-		"hair_main": Color("8ff0e3"), "hair_shadow": Color("45bfb1"),
-		"tunic_main": Color("2ec4b6"), "tunic_shadow": Color("1d8c84"),
-	},
-}
-const DEFAULT_PALETTE := "palette_pink"
-
-## Head accessory textures (null = nothing shown).
-const HEAD_TEXTURES := {
-	"head_none": null,
-	"crown_gold": preload("res://assets/sprites/crown_gold.png"),
-	"outfit_sunflower": preload("res://assets/sprites/sunflower_wreath.png"),
-}
-## Per-item vertical/horizontal offsets relative to HeadSocket.
-const HEAD_OFFSETS := {
-	"head_none": Vector2.ZERO,
-	"crown_gold": Vector2.ZERO,
-	"outfit_sunflower": Vector2(0, 2),
-}
-## Back accessory textures (null = nothing shown).
-const BACK_TEXTURES := {
-	"back_none": null,
-	"wings_fairy": preload("res://assets/sprites/wings_fairy.png"),
-}
-
-const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
-const STAR_REGION := Rect2(136, 115, 7, 7)
-
-## Sparkle trail presets; an empty preset turns the trail off.
-const TRAILS := {
-	"trail_none": {},
-	"trail_stars": {
-		"amount": 14,
-		"lifetime": 0.7,
-		"color": Color(1.0, 1.0, 1.0, 1.0),
-	},
-}
+## Layer 3 SparkleTrail GPUParticles2D preset. Reads all outfit data from OutfitCatalog.
 
 @export var sprite_path: NodePath = ^"../Sprite2D"
 @export var head_socket_path: NodePath = ^"../HeadSocket"
@@ -75,14 +23,14 @@ func _ready() -> void:
 
 
 func apply_outfit(equipped: Dictionary) -> void:
-	_apply_palette(String(equipped.get("palette_id", DEFAULT_PALETTE)))
-	_apply_socket(_head_sprite, HEAD_TEXTURES, String(equipped.get("head_id", "head_none")), HEAD_OFFSETS)
-	_apply_socket(_back_sprite, BACK_TEXTURES, String(equipped.get("back_id", "back_none")))
+	_apply_palette(String(equipped.get("palette_id", OutfitCatalog.DEFAULT_PALETTE)))
+	_apply_socket(_head_sprite, String(equipped.get("head_id", "head_none")))
+	_apply_socket(_back_sprite, String(equipped.get("back_id", "back_none")))
 	_apply_trail(String(equipped.get("trail_id", "trail_none")))
 
 
 func _apply_palette(palette_id: String) -> void:
-	var palette: Dictionary = PALETTES.get(palette_id, PALETTES[DEFAULT_PALETTE])
+	var palette: Dictionary = OutfitCatalog.get_palette(palette_id)
 	var mat := _sprite.material as ShaderMaterial
 	if mat == null:
 		return
@@ -91,15 +39,16 @@ func _apply_palette(palette_id: String) -> void:
 		mat.set_shader_parameter(param, Vector3(c.r, c.g, c.b))
 
 
-func _apply_socket(target: Sprite2D, table: Dictionary, id: String, offsets: Dictionary = {}) -> void:
-	var tex: Texture2D = table.get(id, null)
+func _apply_socket(target: Sprite2D, id: String) -> void:
+	var item: Dictionary = OutfitCatalog.get_item(id)
+	var tex: Texture2D = item.get("texture", null) as Texture2D
 	target.texture = tex
-	target.offset = offsets.get(id, Vector2.ZERO)
+	target.offset = item.get("offset", Vector2.ZERO) as Vector2
 	target.visible = tex != null
 
 
 func _apply_trail(trail_id: String) -> void:
-	var preset: Dictionary = TRAILS.get(trail_id, {})
+	var preset: Dictionary = OutfitCatalog.get_item(trail_id).get("trail", {})
 	var should_emit := not preset.is_empty()
 	if trail_id == current_trail_id and _trail.emitting == should_emit:
 		return
@@ -108,10 +57,7 @@ func _apply_trail(trail_id: String) -> void:
 		_trail.emitting = false
 		_trail.visible = false
 		return
-	var star := AtlasTexture.new()
-	star.atlas = GLADE_TILES
-	star.region = STAR_REGION
-	_trail.texture = star
+	_trail.texture = OutfitCatalog.make_star_atlas_texture()
 	_trail.amount = int(preset["amount"])
 	_trail.lifetime = float(preset["lifetime"])
 	_trail.modulate = preset["color"]
@@ -132,10 +78,5 @@ func _make_star_material() -> ParticleProcessMaterial:
 	m.gravity = Vector3(0, 10, 0)
 	m.scale_min = 0.6
 	m.scale_max = 1.0
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 1))
-	fade.set_color(1, Color(1, 1, 1, 0))
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	m.color_ramp = ramp
+	m.color_ramp = OutfitCatalog.make_fade_ramp(Color(1, 1, 1, 1), Color(1, 1, 1, 0))
 	return m

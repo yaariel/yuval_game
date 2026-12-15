@@ -11,6 +11,7 @@ var current_room: RoomBase = null
 var _loading_room: bool = false
 var _transitioning: bool = false
 var _transition_cooldown: float = 0.0
+var _dialogue_on_finished: Callable = Callable()
 
 @export var transition_cooldown_duration: float = 0.2
 
@@ -22,7 +23,7 @@ var _transition_cooldown: float = 0.0
 
 
 func _ready() -> void:
-	dialogue_box.dialogue_finished.connect(_on_overlay_closed)
+	dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
 	dress_up_panel.closed.connect(_on_overlay_closed)
 	clue_popup.closed.connect(_on_overlay_closed)
 	GameState.clue_collected.connect(_on_clue_collected)
@@ -54,6 +55,7 @@ func load_room(room_path: String, spawn_name: String = "start") -> void:
 		return
 
 	_loading_room = true
+	_dialogue_on_finished = Callable()
 	if dialogue_box.is_open():
 		dialogue_box.close()
 	if dress_up_panel.is_open():
@@ -93,13 +95,21 @@ func load_room(room_path: String, spawn_name: String = "start") -> void:
 	current_room.on_room_entered(self, player)
 
 
-func show_dialogue(keys: Array[String]) -> void:
+func show_dialogue(keys: Array[String], on_finished: Callable = Callable()) -> void:
 	if keys.is_empty():
 		return
 	if dress_up_panel.is_open():
 		dress_up_panel.close()
+	_dialogue_on_finished = on_finished
 	player.set_input_enabled(false)
 	dialogue_box.show_lines(keys)
+
+
+func request_transition(target_room_path: String, target_spawn_name: String) -> bool:
+	if _transitioning or _transition_cooldown > 0.0:
+		return false
+	_on_transition_requested(target_room_path, target_spawn_name, null)
+	return true
 
 
 func open_dress_up() -> void:
@@ -144,6 +154,14 @@ func _on_transition_requested(target_room_path: String, target_spawn_name: Strin
 	call_deferred("load_room", target_room_path, target_spawn_name)
 
 
+func _on_dialogue_finished() -> void:
+	var cb := _dialogue_on_finished
+	_dialogue_on_finished = Callable()
+	if not _loading_room and cb.is_valid():
+		cb.call()
+	_on_overlay_closed()
+
+
 func _on_overlay_closed() -> void:
 	if _loading_room:
 		return
@@ -151,6 +169,8 @@ func _on_overlay_closed() -> void:
 
 
 func _unlock_player_input() -> void:
+	if _transitioning or _loading_room:
+		return
 	if not dialogue_box.is_open() and not dress_up_panel.is_open() and not clue_popup.is_open():
 		player.set_input_enabled(true)
 

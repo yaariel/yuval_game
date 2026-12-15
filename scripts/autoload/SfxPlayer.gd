@@ -74,12 +74,17 @@ func play(sfx_name: String, volume_db: float = -4.0) -> bool:
 
 
 func _get_stream(sfx_name: String) -> AudioStream:
+	if sfx_name.is_empty():
+		return null
 	if _stream_cache.has(sfx_name):
 		return _stream_cache[sfx_name] as AudioStream
 	var path := resolve_path(sfx_name)
 	if path.is_empty():
+		push_warning("SfxPlayer: missing audio clip '%s'" % sfx_name)
+		_stream_cache[sfx_name] = null
 		return null
 	var res := load(path) as AudioStream
-	if res != null:
-		_stream_cache[sfx_name] = res
+	if res == null:
+		push_warning("SfxPlayer: failed to load audio clip '%s' at '%s'" % [sfx_name, path])
+	_stream_cache[sfx_name] = res
 	return res

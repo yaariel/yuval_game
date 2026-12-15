@@ -30,15 +30,10 @@ var _shimmer_timer: float = 0.0
 
 
 func _ready() -> void:
-	if GameState.shattered_walls.get(wall_id, false):
+	if GameState.is_wall_shattered(wall_id):
 		queue_free()
 		return
-	prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	if prompt_panel != null:
-		prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-	if not hint_key.is_empty():
-		prompt_label.text = Loc.tr_safe(hint_key)
-	prompt_root.visible = false
+	Loc.configure_world_prompt(prompt_root, prompt_panel, prompt_label, hint_key, false)
 	shimmer_overlay.visible = false
 	touch_area.body_entered.connect(_on_touch_entered)
 	touch_area.body_exited.connect(_on_touch_exited)
@@ -51,13 +46,17 @@ func _is_player_dashing_toward_wall(p: Player) -> bool:
 	return is_zero_approx(dx) or signf(dx) == float(p.facing)
 
 
-func _process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if is_shattered:
 		return
 	if _player_near != null and is_instance_valid(_player_near) and _is_player_dashing_toward_wall(_player_near):
 		shatter()
+
+
+func _process(delta: float) -> void:
+	if is_shattered:
 		return
-	prompt_root.visible = (not hint_key.is_empty()) and _player_near != null and _player_near.input_enabled
+	prompt_root.visible = (not hint_key.is_empty()) and _player_near != null and is_instance_valid(_player_near) and _player_near.input_enabled
 	if is_shimmering:
 		_shimmer_timer -= delta
 		shimmer_overlay.visible = true
@@ -82,8 +81,7 @@ func shatter() -> void:
 	if is_shattered:
 		return
 	is_shattered = true
-	if not wall_id.is_empty():
-		GameState.shattered_walls[wall_id] = true
+	GameState.shatter_wall(wall_id)
 	if collision_shape != null:
 		collision_shape.set_deferred("disabled", true)
 	if touch_area != null:

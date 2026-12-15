@@ -1,0 +1,65 @@
+class_name PlayerVfx
+extends RefCounted
+## Handles Lily's transient VFX: Star-Ride bursts & flash tween, dash particles, and dizzy poof particles.
+
+var _star_ride_tween: Tween = null
+
+
+func cancel_star_ride_tween() -> void:
+	if _star_ride_tween != null and is_instance_valid(_star_ride_tween):
+		_star_ride_tween.kill()
+	_star_ride_tween = null
+
+
+func play_star_ride_fx(owner: Node2D, from_pos: Vector2, to_pos: Vector2) -> void:
+	cancel_star_ride_tween()
+	spawn_star_ride_burst(owner, from_pos + Vector2(0.0, -8.0))
+	spawn_star_ride_burst(owner, to_pos + Vector2(0.0, -8.0))
+	owner.modulate = Color(1.25, 1.15, 0.78, 1.0)
+	_star_ride_tween = owner.create_tween()
+	_star_ride_tween.tween_property(owner, "modulate", Color.WHITE, 0.22)
+
+
+func spawn_star_ride_burst(owner: Node2D, world_pos: Vector2) -> void:
+	var parent_node: Node = owner.get_parent()
+	if parent_node is World and (parent_node as World).current_room != null:
+		parent_node = (parent_node as World).current_room
+	if parent_node == null:
+		return
+	var burst := CPUParticles2D.new()
+	burst.z_index = 6
+	burst.global_position = world_pos
+	burst.emitting = false
+	burst.amount = 14
+	burst.lifetime = 0.45
+	burst.one_shot = true
+	burst.explosiveness = 0.92
+	burst.direction = Vector2(0.0, -1.0)
+	burst.spread = 180.0
+	burst.gravity = Vector2(0.0, 45.0)
+	burst.initial_velocity_min = 22.0
+	burst.initial_velocity_max = 52.0
+	burst.scale_amount_min = 2.0
+	burst.scale_amount_max = 3.5
+	burst.color = Color(1.0, 0.92, 0.48, 1.0)
+	parent_node.add_child(burst)
+	burst.emitting = true
+	owner.get_tree().create_timer(0.55).timeout.connect(func() -> void:
+		if is_instance_valid(burst):
+			burst.queue_free()
+	)
+
+
+func play_dizzy_poof(dizzy_particles: CPUParticles2D) -> void:
+	if dizzy_particles != null:
+		dizzy_particles.emitting = false
+		dizzy_particles.restart()
+		dizzy_particles.emitting = true
+
+
+func set_dash_particles(dash_particles: CPUParticles2D, emitting: bool, dash_dir: int = 1) -> void:
+	if dash_particles == null:
+		return
+	if emitting:
+		dash_particles.direction = Vector2(-dash_dir, 0.0)
+	dash_particles.emitting = emitting

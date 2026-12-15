@@ -40,25 +40,11 @@ func on_room_entered(world: Node, player: Player) -> void:
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224), dirt at rows 15..16.
-		for x in range(0, 40):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 5)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 39:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 39, 14)
 
 		# Full-height left border wall (col 0, rows 0..13) and right archway lintel (col 39, rows 0..10).
 		# Rows 11..13 at col 39 stay open as the doorway into Room 2.

@@ -28,24 +28,9 @@ var _player_at_shrine: Player = null
 
 func _ready() -> void:
 	_build_tile_layers()
-	if hint_root != null:
-		hint_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if hint_panel != null:
-			hint_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		hint_label.text = Loc.tr_safe("ROOM3_HINT")
-	if shrine_badge_root != null:
-		shrine_badge_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if shrine_badge_panel != null:
-			shrine_badge_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if shrine_badge_label != null:
-			shrine_badge_label.text = Loc.tr_safe("SHRINE_OPTIONAL_BADGE")
-	if shrine_prompt_root != null:
-		shrine_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if shrine_prompt_panel != null:
-			shrine_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if shrine_prompt_label != null:
-			shrine_prompt_label.text = Loc.tr_safe("SHRINE_ENTER_PROMPT")
-		shrine_prompt_root.visible = false
+	Loc.configure_world_prompt(hint_root, hint_panel, hint_label, "ROOM3_HINT", true)
+	Loc.configure_world_prompt(shrine_badge_root, shrine_badge_panel, shrine_badge_label, "SHRINE_OPTIONAL_BADGE", true)
+	Loc.configure_world_prompt(shrine_prompt_root, shrine_prompt_panel, shrine_prompt_label, "SHRINE_ENTER_PROMPT", false)
 	if star_shrine_arch != null:
 		star_shrine_arch.body_entered.connect(_on_shrine_body_entered)
 		star_shrine_arch.body_exited.connect(_on_shrine_body_exited)
@@ -84,12 +69,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func enter_star_shrine() -> bool:
 	if not GameState.is_moon_button_locked(BUTTON_KEY):
 		return false
-	if _world != null and _world.has_method("_on_transition_requested"):
-		if _world._transitioning or _world._transition_cooldown > 0.0:
-			return false
-		SfxPlayer.play("teleport")
-		_world._on_transition_requested(SHRINE_ROOM_PATH, SHRINE_SPAWN_NAME, null)
-		return true
+	if _world != null and _world.has_method("request_transition"):
+		if _world.request_transition(SHRINE_ROOM_PATH, SHRINE_SPAWN_NAME):
+			SfxPlayer.play("teleport")
+			return true
 	return false
 
 
@@ -109,34 +92,14 @@ func _on_shrine_body_exited(body: Node2D) -> void:
 
 func _on_moon_button_locked(button_key: String) -> void:
 	if button_key == BUTTON_KEY and wizard_hat != null and not wizard_hat.is_dismissed:
-		for zap in get_tree().get_nodes_in_group("magic_zap"):
-			if is_instance_valid(zap):
-				if zap is MagicZap:
-					(zap as MagicZap)._dissipate("dismissed")
-				else:
-					zap.queue_free()
 		wizard_hat.dismiss(false)
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		for x in range(0, 46):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 45:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 45, 14)
 
 		# Left & right doorway lintels (cols 0 & 45, rows 0..10); rows 11..13 open for doorways.
 		for y in range(0, 11):

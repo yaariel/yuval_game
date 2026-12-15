@@ -30,25 +30,9 @@ var _player_at_sign: Player = null
 
 func _ready() -> void:
 	_build_tile_layers()
-	if banner_root != null:
-		banner_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if banner_panel != null:
-			banner_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if banner_label != null:
-			banner_label.text = Loc.tr_safe("ROOM5_BANNER")
-	if sign_prompt_root != null:
-		sign_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if sign_prompt_panel != null:
-			sign_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if sign_prompt_label != null:
-			sign_prompt_label.text = Loc.tr_safe("CRYSTAL_CAVERNS_SIGN_PROMPT")
-		sign_prompt_root.visible = false
-	if arch_prompt_root != null:
-		arch_prompt_root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-		if arch_prompt_panel != null:
-			arch_prompt_panel.layout_direction = Control.LAYOUT_DIRECTION_LOCALE
-		if arch_prompt_label != null:
-			arch_prompt_label.text = Loc.tr_safe("FAIRY_ARCH_PROMPT")
+	Loc.configure_world_prompt(banner_root, banner_panel, banner_label, "ROOM5_BANNER", true)
+	Loc.configure_world_prompt(sign_prompt_root, sign_prompt_panel, sign_prompt_label, "CRYSTAL_CAVERNS_SIGN_PROMPT", false)
+	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", true)
 	if puff_cloud_catch != null:
 		puff_cloud_catch.body_entered.connect(_on_puff_cloud_body_entered)
 	if crystal_sign != null:
@@ -69,14 +53,14 @@ func _process(_delta: float) -> void:
 	if banner_root != null:
 		banner_root.visible = active_play
 	if sign_prompt_root != null:
-		sign_prompt_root.visible = _player_at_sign != null and _player_at_sign.input_enabled
+		sign_prompt_root.visible = _player_at_sign != null and _player_at_sign.input_enabled and _player_at_sign.state == Player.State.IDLE_RUN
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
-	if _player_at_sign == null or not _player_at_sign.input_enabled:
+	if _player_at_sign == null or not _player_at_sign.input_enabled or _player_at_sign.state != Player.State.IDLE_RUN:
 		return
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		read_crystal_sign()
 
@@ -113,40 +97,15 @@ func _on_fairy_arch_transition(_target_room_path: String, _target_spawn_name: St
 
 
 func _build_tile_layers() -> void:
-	if solid_tiles.tile_set == null:
-		solid_tiles.tile_set = _create_glade_tileset(1, false)
-	if one_way_ledges.tile_set == null:
-		one_way_ledges.tile_set = _create_glade_tileset(64, true)
+	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Left starting ledge (cols 0..10 => x=0..176).
-		for x in range(0, 11):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 0:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 10:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 0, 10, 14)
 
 		# Wide air-dash gap: cols 11..16 (x=176..272, 96px tile gap / ~86px edge-to-edge).
 		# Landing + practice + Crystal Caverns threshold (cols 17..49 => x=272..800).
-		for x in range(17, 50):
-			var top_atlas := Vector2i(14, 4)
-			var fill_atlas := Vector2i(14, 5)
-			if x == 17:
-				top_atlas = Vector2i(13, 4)
-				fill_atlas = Vector2i(13, 5)
-			elif x == 49:
-				top_atlas = Vector2i(15, 4)
-				fill_atlas = Vector2i(15, 5)
-			solid_tiles.set_cell(Vector2i(x, 14), 0, top_atlas)
-			solid_tiles.set_cell(Vector2i(x, 15), 0, fill_atlas)
-			solid_tiles.set_cell(Vector2i(x, 16), 0, Vector2i(14, 6))
+		_place_floor_span(solid_tiles, 17, 49, 14)
 
 		# Left doorway lintel (col 0, rows 0..10); rows 11..13 open for ExitToRoom4.
 		for y in range(0, 11):

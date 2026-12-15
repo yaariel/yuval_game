@@ -22,11 +22,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _dissipated or _is_player_frozen():
+	if _dissipated or Player.is_frozen_in_tree(get_tree()):
 		return
 	_elapsed += delta
 	if _elapsed >= max_lifetime:
-		_dissipate("timeout")
+		dissipate("timeout")
 		return
 	var prev_pos := global_position
 	var next_pos := Vector2(global_position.x + float(direction) * speed * delta, global_position.y)
@@ -51,29 +51,33 @@ func _physics_process(delta: float) -> void:
 		bolt_visual.scale = Vector2(pulse, pulse)
 
 
-func _is_player_frozen() -> bool:
-	var players := get_tree().get_nodes_in_group("player")
-	if not players.is_empty() and players[0] is Player:
-		return not (players[0] as Player).input_enabled
-	return false
-
-
 func _on_body_entered(body: Node2D) -> void:
 	if _dissipated:
 		return
 	if body is Player:
 		(body as Player).on_hit_by_zap()
-		_dissipate("player")
+		dissipate("player")
 	elif body is StarBlock:
-		_dissipate("star_block")
+		dissipate("star_block")
 	else:
-		_dissipate("world")
+		dissipate("world")
 
 
-func _dissipate(reason: String) -> void:
+func dissipate(reason: String) -> void:
 	if _dissipated:
 		return
 	_dissipated = true
 	set_deferred("monitoring", false)
 	dissipated.emit(reason)
 	queue_free()
+
+
+static func dissipate_all(tree: SceneTree, reason: String) -> void:
+	if tree == null:
+		return
+	for zap in tree.get_nodes_in_group("magic_zap"):
+		if is_instance_valid(zap):
+			if zap is MagicZap:
+				(zap as MagicZap).dissipate(reason)
+			else:
+				zap.queue_free()

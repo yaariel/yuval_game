@@ -43,7 +43,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_dismissed:
 		return
-	if not active or _is_player_frozen():
+	if not active or Player.is_frozen_in_tree(get_tree()):
 		if phase == Phase.WINDUP:
 			phase = Phase.COOLDOWN
 			_timer = cooldown_duration
@@ -89,13 +89,6 @@ func _physics_process(delta: float) -> void:
 					hat_visual.rotation = 0.0
 
 
-func _is_player_frozen() -> bool:
-	var players := get_tree().get_nodes_in_group("player")
-	if not players.is_empty() and players[0] is Player:
-		return not (players[0] as Player).input_enabled
-	return false
-
-
 func _spawn_zap() -> void:
 	var zap := MAGIC_ZAP_SCENE.instantiate() as MagicZap
 	if zap == null:
@@ -119,6 +112,7 @@ func dismiss(immediate: bool = false) -> void:
 	is_dismissed = true
 	active = false
 	phase = Phase.DISMISSED
+	MagicZap.dissipate_all(get_tree(), "dismissed")
 	if windup_glow != null:
 		windup_glow.visible = false
 	if immediate:
