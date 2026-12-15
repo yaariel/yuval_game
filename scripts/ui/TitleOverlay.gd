@@ -163,3 +163,9 @@ func cancel_new_game() -> void:
 	confirm_box.visible = false
 	main_box.visible = true
 	new_game_button.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_open() and is_confirm_open() and event.is_action_pressed("ui_cancel") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		cancel_new_game()

@@ -125,9 +125,14 @@ func save_to_slot(slot_name: String) -> bool:
 	if SaveManager.save_slot(slot_name):
 		SfxPlayer.play("chime")
 		_rebuild_saves()
+		var btn := _save_buttons.get(slot_name, null) as Button
+		if btn != null:
+			btn.grab_focus()
+		else:
+			resume_button.grab_focus()
 		show_notice("SAVE_SUCCESS_NOTICE", false)
 		return true
-	show_notice("SAVE_ERR_CORRUPT", true)
+	show_notice("SAVE_ERR_WRITE", true)
 	return false
 
 
@@ -225,11 +230,33 @@ func _on_map_canvas_draw() -> void:
 	if canvas_size.x <= 4.0 or canvas_size.y <= 4.0:
 		return
 
-	var cell_w := 34.0
-	var cell_h := 36.0
 	var node_w := 24.0
 	var node_h := 16.0
-	var grid_origin := Vector2(18.0, 26.0)
+	var min_x := INF
+	var max_x := -INF
+	var min_y := INF
+	var max_y := -INF
+	for room_id in _displayed_map_rooms:
+		var rinfo := RoomGraph.get_room(room_id)
+		var gp: Vector2 = rinfo.get("map_pos", Vector2.ZERO) as Vector2
+		min_x = minf(min_x, gp.x)
+		max_x = maxf(max_x, gp.x)
+		min_y = minf(min_y, gp.y)
+		max_y = maxf(max_y, gp.y)
+	if min_x == INF:
+		return
+	var margin_x := node_w * 0.5 + 8.0
+	var margin_y := node_h * 0.5 + 14.0
+	var span_x := maxf(max_x - min_x, 1.0)
+	var span_y := maxf(max_y - min_y, 1.0)
+	var cell_w := minf(34.0, (canvas_size.x - margin_x * 2.0) / span_x)
+	var cell_h := minf(36.0, (canvas_size.y - margin_y * 2.0) / span_y)
+	var content_w := (max_x - min_x) * cell_w
+	var content_h := (max_y - min_y) * cell_h
+	var grid_origin := Vector2(
+		(canvas_size.x - content_w) * 0.5 - min_x * cell_w,
+		(canvas_size.y - content_h) * 0.5 - min_y * cell_h - 4.0
+	)
 
 	# Draw connections between visited rooms first.
 	var drawn_edges: Dictionary = {}
@@ -249,6 +276,8 @@ func _on_map_canvas_draw() -> void:
 			var pos_b := _room_map_center(target_info, grid_origin, cell_w, cell_h)
 			var is_shortcut := (room_id == "room_5" and target_id == "room_1") or (room_id == "room_1" and target_id == "room_5")
 			if is_shortcut:
+				if not GameState.fairy_arch_unlocked:
+					continue
 				# Draw fairy arch arc beneath the main glade row.
 				var mid_a := Vector2(pos_a.x, pos_a.y + 20.0)
 				var mid_b := Vector2(pos_b.x, pos_b.y + 20.0)

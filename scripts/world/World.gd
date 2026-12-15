@@ -60,6 +60,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if current_room != null and current_room.is_camera_pan_active():
 		return
+	if player == null or not player.input_enabled:
+		return
+	if player.state == Player.State.DIZZY_POOF or player.state == Player.State.DASH:
+		return
 	get_viewport().set_input_as_handled()
 	open_pause_menu()
 
@@ -114,6 +118,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 	# Refresh exact world spawn position once in tree.
 	spawn_pos = current_room.get_spawn_position(spawn_name)
 	player.place_at(spawn_pos)
+	player.visible = true
 	var pause_or_title := pause_menu.is_open() or title_overlay.is_open()
 	player.set_physics_process(not pause_or_title)
 	player.set_input_enabled(not _is_any_modal_open())
@@ -140,10 +145,12 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 
 
 func show_dialogue(keys: Array[String], on_finished: Callable = Callable()) -> void:
-	if keys.is_empty():
+	if keys.is_empty() or title_overlay.is_open():
 		return
 	if dress_up_panel.is_open():
 		dress_up_panel.close()
+	if clue_popup.is_open():
+		clue_popup.close()
 	if pause_menu.is_open():
 		pause_menu.close()
 	_dialogue_on_finished = on_finished
@@ -178,6 +185,8 @@ func open_pause_menu() -> void:
 
 func open_title_overlay() -> void:
 	SaveManager.auto_save_enabled = false
+	_loading_room = true
+	_dialogue_on_finished = Callable()
 	if current_room != null:
 		current_room.cancel_camera_pan(false)
 	if pause_menu.is_open():
@@ -188,8 +197,11 @@ func open_title_overlay() -> void:
 		dialogue_box.close()
 	if clue_popup.is_open():
 		clue_popup.close()
+	_loading_room = false
 	player.set_input_enabled(false)
 	player.set_physics_process(false)
+	if current_room == null:
+		player.visible = false
 	title_overlay.open()
 	_sync_room_hud_visibility()
 
@@ -206,7 +218,8 @@ func _is_any_modal_open() -> bool:
 
 func _sync_room_hud_visibility() -> void:
 	if room_hud != null:
-		room_hud.set_modal_hidden(_is_any_modal_open())
+		var pan_active := current_room != null and current_room.is_camera_pan_active()
+		room_hud.set_modal_hidden(_is_any_modal_open() or pan_active)
 
 
 func _on_room_banner_changed(banner_key: String) -> void:
@@ -216,8 +229,12 @@ func _on_room_banner_changed(banner_key: String) -> void:
 
 
 func _on_clue_collected(clue_id: String) -> void:
+	if title_overlay.is_open():
+		return
 	if dress_up_panel.is_open():
 		dress_up_panel.close()
+	if dialogue_box.is_open():
+		dialogue_box.close()
 	if pause_menu.is_open():
 		pause_menu.close()
 	player.set_input_enabled(false)
@@ -243,8 +260,6 @@ func _on_load_slot_requested(slot_name: String) -> void:
 		target_spawn = initial_spawn_name
 	if title_overlay.is_open():
 		title_overlay.close()
-	if pause_menu.is_open():
-		pause_menu.close()
 	SaveManager.auto_save_enabled = true
 	load_room(target_path, target_spawn, false)
 

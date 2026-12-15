@@ -86,7 +86,7 @@ func _run_checks() -> void:
 		"LOCKET_EMPTY_SLOT", "LOCKET_CLUE_1_SHORT", "LOCKET_CLUE_2_SHORT", "LOCKET_CLUE_3_SHORT",
 		"MAP_CURRENT_MARKER", "MAP_ROOM_1", "MAP_ROOM_2", "MAP_ROOM_3", "MAP_ROOM_4", "MAP_ROOM_5", "MAP_ROOM_6",
 		"SAVE_SLOT_AUTOSAVE", "SAVE_SLOT_1", "SAVE_SLOT_2", "SAVE_EMPTY", "SAVE_BTN_SAVE", "SAVE_BTN_LOAD",
-		"SAVE_SUCCESS_NOTICE", "SAVE_LOADED_NOTICE", "SAVE_ERR_MISSING", "SAVE_ERR_CORRUPT", "SAVE_ERR_VERSION",
+		"SAVE_SUCCESS_NOTICE", "SAVE_LOADED_NOTICE", "SAVE_ERR_MISSING", "SAVE_ERR_CORRUPT", "SAVE_ERR_VERSION", "SAVE_ERR_WRITE",
 	]
 	for k in s1_keys:
 		var val := Loc.tr_safe(k)
@@ -392,6 +392,92 @@ func _run_checks() -> void:
 	await process_frame
 	_check(not world.pause_menu.is_open() and world.player.input_enabled and world.player.is_physics_processing(),
 		"REQ-03: Pressing Esc must close PauseMenu and restore player input and physics")
+
+	# 10. PauseMenu exclusion guards against DressUpPanel, DialogueBox, CluePopup, TitleOverlay, DIZZY_POOF, and airborne StarBlock freeze.
+	world.open_dress_up()
+	await process_frame
+	world._unhandled_input(_action_event("locket_map", true))
+	world._unhandled_input(_action_event("ui_cancel", true))
+	_check(world.dress_up_panel.is_open() and not world.pause_menu.is_open(),
+		"PauseMenu must not open over DressUpPanel (closet interface)")
+	world.dress_up_panel.close()
+	await process_frame
+	await process_frame
+
+	var callback_fired: Array[bool] = []
+	var dlg_keys: Array[String] = ["ROOM2_TUTORIAL_1"]
+	world.show_dialogue(dlg_keys, func() -> void: callback_fired.append(true))
+	await process_frame
+	world._unhandled_input(_action_event("locket_map", true))
+	world._unhandled_input(_action_event("ui_cancel", true))
+	_check(world.dialogue_box.is_open() and not world.pause_menu.is_open(),
+		"PauseMenu must not open over DialogueBox (tutorial/cutscene text)")
+	# Opening TitleOverlay while DialogueBox has a callback must NOT fire the callback.
+	world.open_title_overlay()
+	await process_frame
+	_check(callback_fired.is_empty() and not world.clue_popup.is_open(),
+		"open_title_overlay must suppress active dialogue completion callbacks")
+	world._unhandled_input(_action_event("locket_map", true))
+	_check(world.title_overlay.is_open() and not world.pause_menu.is_open(),
+		"PauseMenu must not open over TitleOverlay")
+
+	# End-to-end manual slot load from TitleOverlay (slot_2 -> Room4) and PauseMenu (slot_1 -> Room2).
+	world.title_overlay.press_load_slot(sm.SLOT_MANUAL_2)
+	await process_frame
+	await process_frame
+	_check(not world.title_overlay.is_open() and world.current_room.room_id == "room_4" and world.player.input_enabled and world.player.is_physics_processing(),
+		"TitleOverlay press_load_slot(slot_2) must close overlay, load Room4, and restore input/physics")
+
+	# Verify airborne StarBlock stays frozen while PauseMenu is open.
+	var r4_sb = world.current_room.get_node_or_null("StarBlock2")
+	if r4_sb != null:
+		r4_sb.global_position = Vector2(320.0, 140.0)
+		var sb_before: Vector2 = r4_sb.global_position
+		world.open_pause_menu()
+		await process_frame
+		for _f in range(8):
+			await physics_frame
+		_check(r4_sb.global_position.distance_to(sb_before) < 0.01,
+			"StarBlock must stay frozen mid-air while PauseMenu is open")
+		# Load slot_1 (Room2) from PauseMenu end-to-end.
+		world.pause_menu.request_load_slot(sm.SLOT_MANUAL_1)
+		await process_frame
+		await process_frame
+		if world.dialogue_box.is_open():
+			world.dialogue_box.close()
+			await process_frame
+			await process_frame
+		_check(not world.pause_menu.is_open() and world.current_room.room_id == "room_2" and world.player.input_enabled and world.player.is_physics_processing(),
+			"PauseMenu request_load_slot(slot_1) must close PauseMenu, load Room2, and restore input/physics")
+
+	# Verify PauseMenu does not open during DIZZY_POOF.
+	world.player.state = world.player.State.DIZZY_POOF
+	world._unhandled_input(_action_event("locket_map", true))
+	_check(not world.pause_menu.is_open(), "PauseMenu must not open during Player.State.DIZZY_POOF")
+	world.player.state = world.player.State.IDLE_RUN
+
+	# Verify signal-driven autosave actually persists progression mutations (flush deferred autosave).
+	gs.unlock_outfit("outfit_sunflower")
+	gs.shatter_wall("room_2:auto_test_wall")
+	await process_frame
+	await process_frame
+	sm.run_without_autosave(gs.reset_for_tests)
+	_check(sm.load_slot(sm.SLOT_AUTOSAVE), "Signal-driven autosave must be loadable")
+	_check(gs.is_wall_shattered("room_2:auto_test_wall") and gs.unlocked_outfits.has("outfit_sunflower"),
+		"Signal-driven autosave must persist mid-room progression mutations")
+
+	# Verify fractional version (1.5) and non-room resource path are rejected cleanly.
+	var bad_path: String = sm.get_slot_path(sm.SLOT_MANUAL_2)
+	var bf := FileAccess.open(bad_path, FileAccess.WRITE)
+	bf.store_string(JSON.stringify({"version": 1.5, "current_room_path": "res://scenes/world/Room1.tscn"}))
+	bf.close()
+	_check(not sm.load_slot(sm.SLOT_MANUAL_2) and sm.last_error_key == "SAVE_ERR_VERSION",
+		"Fractional version 1.5 must be rejected with SAVE_ERR_VERSION")
+	var bf2 := FileAccess.open(bad_path, FileAccess.WRITE)
+	bf2.store_string(JSON.stringify({"version": 1, "current_room_path": "res://assets/sprites/sunflower_necklace.png"}))
+	bf2.close()
+	_check(not sm.load_slot(sm.SLOT_MANUAL_2) and sm.last_error_key == "SAVE_ERR_CORRUPT",
+		"Non-room resource path must be rejected with SAVE_ERR_CORRUPT")
 
 	# Cleanup test saves and world.
 	sm.clear_all_saves()

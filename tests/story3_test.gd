@@ -146,12 +146,15 @@ func _run_checks() -> void:
 	var r1_arch_sparkles = r1.get_node_or_null("FairyArchLandmark/ArchSparkles")
 	_check(r1_arch_glow != null and not r1_arch_glow.visible and r1_arch_sparkles != null and not r1_arch_sparkles.emitting,
 		"Room1 FairyArchLandmark should start dormant before Room 5 shortcut is used")
-	# Pressing locket_map (M/Tab) must NOT open any overlay in Story 3 (INV-2).
+	# Pressing locket_map (M/Tab) now opens PauseMenu (Phase 2 Story 1) without opening CluePopup/Dialogue/DressUp.
 	Input.parse_input_event(_action_event("locket_map", true))
 	Input.flush_buffered_events()
 	await process_frame
-	_check(not clue_popup.is_open() and not dbox.is_open() and not panel.is_open(),
-		"INV-2: locket_map must not open a mid-game Locket overlay in Story 3")
+	_check(world.pause_menu.is_open() and not clue_popup.is_open() and not dbox.is_open() and not panel.is_open(),
+		"locket_map must open PauseMenu without opening CluePopup/DialogueBox/DressUpPanel")
+	world.pause_menu.close()
+	await process_frame
+	await process_frame
 
 	# 5. REQ-09-F1: Room 2 pre-unlock CrackedWall shimmer (no SFX spam) + visible SunflowerChest behind wall.
 	world.load_room("res://scenes/world/Room2.tscn", "from_room_1")

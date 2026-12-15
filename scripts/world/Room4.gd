@@ -47,6 +47,8 @@ func _ready() -> void:
 			wizard_hat.dismiss(true)
 		if unicorn_cage != null:
 			unicorn_cage.free_unicorn(true)
+		if not GameState.has_clue(CLUE_ID):
+			GameState.collect_clue(CLUE_ID)
 
 
 func _process(_delta: float) -> void:

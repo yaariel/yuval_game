@@ -75,7 +75,7 @@ func _on_prompt_exited(body: Node2D) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_locked_on_button:
+	if is_locked_on_button or Player.is_frozen_in_tree(get_tree()):
 		velocity = Vector2.ZERO
 		return
 	velocity.x = 0.0

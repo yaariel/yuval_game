@@ -97,6 +97,8 @@ func play_camera_pan(waypoints: Array, on_complete: Callable = Callable(), retur
 	_camera_pan_active = true
 	_camera_pan_on_complete = on_complete
 	p.set_input_enabled(false)
+	p.velocity = Vector2.ZERO
+	p.set_physics_process(false)
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_SINE)
@@ -145,6 +147,7 @@ func cancel_camera_pan(restore_input: bool = true) -> void:
 		if p.camera != null:
 			p.camera.offset = Vector2.ZERO
 		if was_active and restore_input:
+			p.set_physics_process(true)
 			p.set_input_enabled(true)
 
 
@@ -160,6 +163,7 @@ func _finish_camera_pan() -> void:
 		cb.call()
 	if camera_pan_finished.get_connections().is_empty():
 		if p != null:
+			p.set_physics_process(true)
 			p.set_input_enabled(true)
 	else:
 		camera_pan_finished.emit()

@@ -19,6 +19,7 @@ var auto_save_enabled: bool = true
 var last_error_key: String = ""
 
 var _suppress_autosave: bool = false
+var _autosave_pending: bool = false
 
 
 func _ready() -> void:
@@ -40,6 +41,16 @@ func _connect_game_state_signals() -> void:
 
 
 func _on_progression_changed(_arg: Variant = null) -> void:
+	if not auto_save_enabled or _suppress_autosave:
+		return
+	if _autosave_pending:
+		return
+	_autosave_pending = true
+	call_deferred("_flush_deferred_autosave")
+
+
+func _flush_deferred_autosave() -> void:
+	_autosave_pending = false
 	save_autosave()
 
 
@@ -94,13 +105,21 @@ func save_slot(slot_name: String) -> bool:
 	f.flush()
 	f.close()
 
+	var backup_path := target_path + ".bak"
+	var had_backup := false
 	if FileAccess.file_exists(target_path):
-		DirAccess.remove_absolute(target_path)
+		if FileAccess.file_exists(backup_path):
+			DirAccess.remove_absolute(backup_path)
+		had_backup = (DirAccess.rename_absolute(target_path, backup_path) == OK)
 	var rename_err := DirAccess.rename_absolute(tmp_path, target_path)
 	if rename_err != OK:
 		# Fallback to direct write if atomic rename fails on host filesystem.
 		var df := FileAccess.open(target_path, FileAccess.WRITE)
 		if df == null:
+			if had_backup and not FileAccess.file_exists(target_path):
+				DirAccess.rename_absolute(backup_path, target_path)
+			if FileAccess.file_exists(tmp_path):
+				DirAccess.remove_absolute(tmp_path)
 			push_warning("SaveManager: failed to write '%s' (rename_err=%d)" % [target_path, rename_err])
 			return false
 		df.store_string(json_text)
@@ -108,6 +127,8 @@ func save_slot(slot_name: String) -> bool:
 		df.close()
 		if FileAccess.file_exists(tmp_path):
 			DirAccess.remove_absolute(tmp_path)
+	if had_backup and FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_path)
 
 	last_error_key = ""
 	save_completed.emit(slot_name)
@@ -138,19 +159,24 @@ func read_slot_data(slot_name: String) -> Dictionary:
 	var data: Dictionary = parsed as Dictionary
 	if not data.has("version") or not (data["version"] is int or data["version"] is float):
 		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
-	if int(data["version"]) != SAVE_VERSION:
+	if not is_equal_approx(float(data["version"]), float(SAVE_VERSION)):
 		return {"ok": false, "error_key": "SAVE_ERR_VERSION", "exists": true}
 
 	var room_path := String(data.get("current_room_path", ""))
-	if room_path.is_empty() or not ResourceLoader.exists(room_path):
+	if (
+		room_path.is_empty()
+		or not room_path.ends_with(".tscn")
+		or RoomGraph.get_room_by_path(room_path).is_empty()
+		or not ResourceLoader.exists(room_path, "PackedScene")
+	):
 		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
 
-	if data.has("unlocked_abilities") and not (data["unlocked_abilities"] is Dictionary):
-		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
-	if data.has("equipped_outfit") and not (data["equipped_outfit"] is Dictionary):
-		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
-	if data.has("visited_rooms") and not (data["visited_rooms"] is Array):
-		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	for dict_key in ["unlocked_abilities", "locked_moon_buttons", "shattered_walls", "opened_chests", "equipped_outfit", "seen_cutscenes"]:
+		if data.has(dict_key) and not (data[dict_key] is Dictionary):
+			return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	for arr_key in ["unlocked_outfits", "collected_clues", "visited_rooms"]:
+		if data.has(arr_key) and not (data[arr_key] is Array):
+			return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
 
 	return {"ok": true, "data": data, "exists": true, "error_key": ""}
 
