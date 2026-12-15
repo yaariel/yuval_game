@@ -1,0 +1,107 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/Player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Ye_Oldy_Girl_02_0.png" id="2_sheet"]
+[ext_resource type="Shader" path="res://shaders/palette_swap.gdshader" id="3_shader"]
+[ext_resource type="Script" path="res://scripts/player/DressUpController.gd" id="4_dressup"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_palette"]
+shader = ExtResource("3_shader")
+shader_parameter/hair_main = Vector3(1, 0.6196, 0.7961)
+shader_parameter/hair_shadow = Vector3(0.8392, 0.4078, 0.6196)
+shader_parameter/tunic_main = Vector3(0.2431, 0.6039, 0.8549)
+shader_parameter/tunic_shadow = Vector3(0.2745, 0.3961, 0.7843)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(10, 16)
+
+[sub_resource type="Gradient" id="Gradient_rainbow"]
+offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
+colors = PackedColorArray(1, 0.45, 0.72, 1, 1, 0.88, 0.36, 1, 0.42, 0.94, 0.76, 1, 0.58, 0.76, 1, 1, 0.84, 0.56, 1, 0)
+
+[node name="Player" type="CharacterBody2D"]
+z_index = 5
+collision_layer = 2
+collision_mask = 101
+script = ExtResource("1_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_palette")
+texture = ExtResource("2_sheet")
+offset = Vector2(0, -9.5)
+region_enabled = true
+region_rect = Rect2(26, 18, 20, 19)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="HeadSocket" type="Marker2D" parent="."]
+position = Vector2(0, -18)
+
+[node name="Accessory" type="Sprite2D" parent="HeadSocket"]
+visible = false
+
+[node name="BackSocket" type="Marker2D" parent="."]
+position = Vector2(0, -9)
+
+[node name="Accessory" type="Sprite2D" parent="BackSocket"]
+visible = false
+z_index = -1
+
+[node name="SparkleTrail" type="GPUParticles2D" parent="."]
+visible = false
+position = Vector2(0, -8)
+z_index = -1
+emitting = false
+
+[node name="DressUpController" type="Node" parent="."]
+script = ExtResource("4_dressup")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -12)
+process_callback = 1
+limit_smoothed = true
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="PushRayRight" type="RayCast2D" parent="."]
+position = Vector2(0, -8)
+target_position = Vector2(10, 0)
+collision_mask = 4
+
+[node name="PushRayLeft" type="RayCast2D" parent="."]
+position = Vector2(0, -8)
+target_position = Vector2(-10, 0)
+collision_mask = 4
+
+[node name="DizzyPoofParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -10)
+emitting = false
+amount = 12
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.9
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 40)
+initial_velocity_min = 18.0
+initial_velocity_max = 46.0
+scale_amount_min = 2.0
+scale_amount_max = 3.5
+color = Color(0.95, 0.72, 1, 1)
+
+[node name="DashParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -8)
+z_index = -1
+emitting = false
+amount = 20
+lifetime = 0.35
+direction = Vector2(-1, 0)
+spread = 35.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 24.0
+initial_velocity_max = 62.0
+scale_amount_min = 2.0
+scale_amount_max = 3.5
+color_ramp = SubResource("Gradient_rainbow")

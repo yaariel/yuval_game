@@ -1,0 +1,118 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/TreasureChest.gd" id="1_chest"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crown_gold.png" id="2_crown"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="3_tiles"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
+size = Vector2(32, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sparkle"]
+atlas = ExtResource("3_tiles")
+region = Rect2(136, 115, 7, 7)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.85, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[node name="TreasureChest" type="Area2D"]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_chest")
+
+[node name="ClosedVisual" type="Node2D" parent="."]
+
+[node name="Base" type="Polygon2D" parent="ClosedVisual"]
+color = Color(0.56, 0.31, 0.15, 1)
+polygon = PackedVector2Array(-9, -8, 9, -8, 9, 0, -9, 0)
+
+[node name="Lid" type="Polygon2D" parent="ClosedVisual"]
+color = Color(0.68, 0.39, 0.19, 1)
+polygon = PackedVector2Array(-9, -13, -7, -15, 7, -15, 9, -13, 9, -8, -9, -8)
+
+[node name="GoldTrim" type="Polygon2D" parent="ClosedVisual"]
+color = Color(0.96, 0.78, 0.24, 1)
+polygon = PackedVector2Array(-9, -9, 9, -9, 9, -7, -9, -7)
+
+[node name="Clasp" type="Polygon2D" parent="ClosedVisual"]
+color = Color(1, 0.9, 0.42, 1)
+polygon = PackedVector2Array(-2, -10, 2, -10, 2, -5, -2, -5)
+
+[node name="IdleGlint" type="Sprite2D" parent="ClosedVisual"]
+position = Vector2(6, -15)
+texture = SubResource("AtlasTexture_sparkle")
+
+[node name="OpenVisual" type="Node2D" parent="."]
+visible = false
+
+[node name="BackLid" type="Polygon2D" parent="OpenVisual"]
+color = Color(0.45, 0.23, 0.12, 1)
+polygon = PackedVector2Array(-9, -16, 9, -16, 9, -9, -9, -9)
+
+[node name="InsideGlow" type="Polygon2D" parent="OpenVisual"]
+color = Color(0.98, 0.85, 0.42, 0.45)
+polygon = PackedVector2Array(-7, -9, 7, -9, 7, -6, -7, -6)
+
+[node name="Base" type="Polygon2D" parent="OpenVisual"]
+color = Color(0.56, 0.31, 0.15, 1)
+polygon = PackedVector2Array(-9, -8, 9, -8, 9, 0, -9, 0)
+
+[node name="GoldTrim" type="Polygon2D" parent="OpenVisual"]
+color = Color(0.96, 0.78, 0.24, 1)
+polygon = PackedVector2Array(-9, -8, 9, -8, 9, -6, -9, -6)
+
+[node name="RewardSprite" type="Sprite2D" parent="OpenVisual"]
+visible = false
+position = Vector2(0, -14)
+texture = ExtResource("2_crown")
+
+[node name="SparkleBurst" type="GPUParticles2D" parent="."]
+position = Vector2(0, -10)
+emitting = false
+one_shot = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_area")
+
+[node name="PromptRoot" type="Control" parent="."]
+visible = false
+z_index = 10
+layout_direction = 1
+layout_mode = 3
+anchors_preset = 0
+offset_left = -64.0
+offset_top = -44.0
+offset_right = 64.0
+offset_bottom = -22.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptRoot"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -50.0
+offset_right = 50.0
+offset_bottom = 20.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptLabel" type="Label" parent="PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+horizontal_alignment = 1

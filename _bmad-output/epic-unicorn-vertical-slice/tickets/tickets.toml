@@ -1,0 +1,62 @@
+# Phase 1: The Unicorn Vertical Slice — agreed stories in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Godot foundation, Hebrew Nikud UI, and Room 1 Dress-Up Mirror"
+description = "Set up the Godot 4 project with chosen free assets, vocalized Hebrew RTL dialogue from CSV keys, forgiving player movement, and Room 1 featuring the live 3-layer Dress-Up Mirror. A person selects and downloads the free starter asset pack and Hebrew font into CREDITS.md first."
+verify = "In Godot 4, Lily runs and jumps smoothly in Room 1, opens a vocalized Hebrew RTL dialogue box with clean Nikud, and swaps hair/dress color, a pinned crown, and a sparkle trail at the Dress-Up Mirror."
+covers = ["REQ-01", "REQ-02", "REQ-11"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md", "architecture — _bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Star Blocks, Rooms 2-4, and Wizard Hat Unicorn rescue boss"
+description = "Lily pushes, pulls, and resets kinematic Star Blocks across Rooms 2-4 to reach ledges, block slow telegraphed Wizard Hat zaps, lock 3 Moon Buttons, and free the Unicorn to unlock Wall-Break Dash."
+verify = "Lily navigates Rooms 2-4, resets a stuck Star Block without resetting locked Moon Buttons, survives a dizzy-poof zap with progress intact, locks all 3 Moon Buttons to send the Wizard Hat fleeing, and receives Wall-Break Dash."
+covers = ["REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md", "architecture — _bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Wall-Break Dash backtrack, rewards, and kid-playtest gate build"
+description = "Lily backtracks with Unicorn Dash to smash the cracked crystal wall into Room 5, collects Outfit Piece #1 and Mom's Sunflower Necklace clue, equips the outfit at the Dress-Up Mirror, and completes the 5-item kid-playtest build. A person runs the 5-minute kid playtest and records results."
+verify = "Lily smashes the Room 2 cracked wall, collects Outfit Piece #1 and Parent Clue #1 in Room 5, equips Outfit Piece #1 at the Room 1 mirror with light SFX, and passes at least 4 of 5 kid-playtest checklist items."
+covers = ["REQ-09", "REQ-10", "REQ-12"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md", "architecture — _bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+after = [2]
+hitl = true
+risk = "low"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Optional Star Shrine mastery trial and earned Star Sparkle Trail"
+description = "After banishing Room 3's Wizard Hat, Lily can enter the optional Shrine of Stars via an interactable doorway, solve a two-block drop-and-chime-recall puzzle without Unicorn Dash, and earn the Star Sparkle Trail instead of starting with it unlocked."
+verify = "Before Room 3's Wizard Hat is banished the Star Shrine entrance cannot be reached or triggered; after banishing the Hat Lily presses interact at the Shrine arch, reads the spoiler-free optional-trial sign inside, solves the pure-Star-Block recall puzzle, collects the Star Sparkle Trail chest, and equips the newly unlocked trail at Room 1's Dress-Up Mirror."
+covers = ["REQ-13", "REQ-14", "REQ-15"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md", "architecture — _bmad-output/epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice/arch-epic-unicorn-vertical-slice.md"]
+after = [3]
+hitl = false
+risk = "low"
+refine = true

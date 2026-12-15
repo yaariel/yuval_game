@@ -1,0 +1,255 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/Room5.gd" id="1_room5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
+[ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="3_crackedwall"]
+[ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="4_exit"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
+atlas = ExtResource("2_tiles")
+region = Rect2(0, 176, 160, 128)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_room5_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.85, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cloud_catch"]
+size = Vector2(96, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sign"]
+size = Vector2(36, 36)
+
+[node name="Room5" type="Node2D"]
+script = ExtResource("1_room5")
+room_id = "room_5"
+camera_bounds = Rect2i(0, 0, 800, 270)
+default_spawn_name = "from_room_4"
+
+[node name="SkyParallax" type="Parallax2D" parent="."]
+z_index = -30
+scroll_scale = Vector2(0.15, 0.0)
+repeat_size = Vector2(160, 0)
+repeat_times = 10
+
+[node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
+color = Color(0.2394, 0.4282, 0.7032, 1)
+polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+
+[node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
+modulate = Color(0.86, 0.84, 0.98, 1)
+position = Vector2(0, 96)
+texture = SubResource("AtlasTexture_sky")
+centered = false
+
+[node name="LowerHillFill" type="Polygon2D" parent="SkyParallax"]
+color = Color(0.2125, 0.4711, 0.4228, 1)
+polygon = PackedVector2Array(0, 220, 160, 220, 160, 270, 0, 270)
+
+[node name="CrystalCavernsVista" type="Node2D" parent="."]
+z_index = -6
+
+[node name="CavernGlow" type="Polygon2D" parent="CrystalCavernsVista"]
+color = Color(0.24, 0.22, 0.4, 0.45)
+polygon = PackedVector2Array(736, 224, 742, 164, 758, 144, 774, 156, 784, 184, 784, 224)
+
+[node name="CrystalSpire1" type="Polygon2D" parent="CrystalCavernsVista"]
+color = Color(0.54, 0.82, 1, 0.85)
+polygon = PackedVector2Array(748, 224, 756, 152, 768, 224)
+
+[node name="CrystalSpire2" type="Polygon2D" parent="CrystalCavernsVista"]
+color = Color(0.76, 0.58, 1, 0.85)
+polygon = PackedVector2Array(760, 224, 772, 168, 782, 224)
+
+[node name="SolidTiles" type="TileMapLayer" parent="."]
+
+[node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="PuffCloudCatch" type="Area2D" parent="."]
+position = Vector2(224, 254)
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PuffCloudCatch"]
+shape = SubResource("RectangleShape2D_cloud_catch")
+
+[node name="CloudLeft" type="Polygon2D" parent="PuffCloudCatch"]
+color = Color(0.97, 0.95, 1, 0.94)
+polygon = PackedVector2Array(-44, 6, -38, -8, -22, -12, -8, -6, 0, 6)
+
+[node name="CloudMid" type="Polygon2D" parent="PuffCloudCatch"]
+color = Color(1, 0.98, 1, 0.96)
+polygon = PackedVector2Array(-20, 8, -14, -10, 0, -14, 14, -10, 20, 8)
+
+[node name="CloudRight" type="Polygon2D" parent="PuffCloudCatch"]
+color = Color(0.95, 0.93, 1, 0.94)
+polygon = PackedVector2Array(0, 6, 10, -6, 26, -12, 40, -8, 44, 6)
+
+[node name="PracticeWall1" parent="." instance=ExtResource("3_crackedwall")]
+position = Vector2(376, 224)
+wall_id = "room_5:practice_wall_1"
+
+[node name="PracticeWall2" parent="." instance=ExtResource("3_crackedwall")]
+position = Vector2(504, 224)
+wall_id = "room_5:practice_wall_2"
+
+[node name="FairyArchVisual" type="Node2D" parent="."]
+position = Vector2(724, 224)
+z_index = -2
+
+[node name="ArchOuter" type="Polygon2D" parent="FairyArchVisual"]
+color = Color(0.86, 0.78, 0.96, 1)
+polygon = PackedVector2Array(-20, 0, -20, -34, -12, -46, 0, -50, 12, -46, 20, -34, 20, 0, 13, 0, 13, -31, 8, -40, 0, -43, -8, -40, -13, -31, -13, 0)
+
+[node name="ArchPortalGlow" type="Polygon2D" parent="FairyArchVisual"]
+color = Color(1, 0.9, 0.55, 0.65)
+polygon = PackedVector2Array(-13, 0, -13, -31, -8, -40, 0, -43, 8, -40, 13, -31, 13, 0)
+
+[node name="ArchSparkles" type="CPUParticles2D" parent="FairyArchVisual"]
+position = Vector2(0, -24)
+amount = 12
+lifetime = 0.9
+emission_shape = 3
+emission_rect_extents = Vector2(12, 18)
+direction = Vector2(0, -1)
+spread = 40.0
+gravity = Vector2(0, -10)
+initial_velocity_min = 6.0
+initial_velocity_max = 16.0
+scale_amount_min = 1.5
+scale_amount_max = 2.5
+color = Color(1, 0.94, 0.62, 1)
+
+[node name="PromptRoot" type="Control" parent="FairyArchVisual"]
+z_index = 8
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -64.0
+offset_top = -74.0
+offset_right = 64.0
+offset_bottom = -54.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="FairyArchVisual/PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_room5_prompt")
+
+[node name="PromptLabel" type="Label" parent="FairyArchVisual/PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FairyArchExit" parent="." instance=ExtResource("4_exit")]
+position = Vector2(724, 200)
+target_room_path = "res://scenes/world/Room1.tscn"
+target_spawn_name = "from_fairy_arch"
+
+[node name="CrystalCavernsSign" type="Area2D" parent="."]
+position = Vector2(612, 224)
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CrystalCavernsSign"]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_sign")
+
+[node name="Post" type="Polygon2D" parent="CrystalCavernsSign"]
+color = Color(0.52, 0.34, 0.2, 1)
+polygon = PackedVector2Array(-3, 0, 3, 0, 3, -18, -3, -18)
+
+[node name="Board" type="Polygon2D" parent="CrystalCavernsSign"]
+color = Color(0.76, 0.56, 0.34, 1)
+polygon = PackedVector2Array(-14, -14, 14, -14, 14, -30, -14, -30)
+
+[node name="CrystalBadge" type="Polygon2D" parent="CrystalCavernsSign"]
+color = Color(0.62, 0.86, 1, 1)
+polygon = PackedVector2Array(0, -28, 5, -22, 0, -16, -5, -22)
+
+[node name="PromptRoot" type="Control" parent="CrystalCavernsSign"]
+visible = false
+z_index = 8
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -64.0
+offset_top = -58.0
+offset_right = 64.0
+offset_bottom = -38.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="CrystalCavernsSign/PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_room5_prompt")
+
+[node name="PromptLabel" type="Label" parent="CrystalCavernsSign/PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExitToRoom4" parent="." instance=ExtResource("4_exit")]
+position = Vector2(8, 200)
+target_room_path = "res://scenes/world/Room4.tscn"
+target_spawn_name = "from_room_5"
+
+[node name="BannerRoot" type="Control" parent="."]
+z_index = 8
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = 120.0
+offset_top = 18.0
+offset_right = 360.0
+offset_bottom = 42.0
+mouse_filter = 2
+
+[node name="BannerPanel" type="PanelContainer" parent="BannerRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_room5_prompt")
+
+[node name="BannerLabel" type="Label" parent="BannerRoot/BannerPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_room_4" type="Marker2D" parent="Spawns"]
+position = Vector2(48, 224)
+
+[node name="safe_ledge" type="Marker2D" parent="Spawns"]
+position = Vector2(148, 224)

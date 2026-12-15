@@ -1,0 +1,41 @@
+class_name RoomExit
+extends Area2D
+## Transition trigger placed at room doorways (arch seam contract 4 & 5).
+
+signal transition_requested(target_room_path: String, target_spawn_name: String)
+
+@export_file("*.tscn") var target_room_path: String = ""
+@export var target_spawn_name: String = "start"
+
+var _triggered: bool = false
+
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
+
+func _physics_process(_delta: float) -> void:
+	if _triggered or target_room_path.is_empty():
+		return
+	for body in get_overlapping_bodies():
+		if body is Player and body.input_enabled:
+			_on_body_entered(body)
+			return
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if _triggered or target_room_path.is_empty():
+		return
+	if body is Player and body.input_enabled:
+		_triggered = true
+		transition_requested.emit(target_room_path, target_spawn_name)
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body is Player:
+		_triggered = false
+
+
+func reset_trigger() -> void:
+	_triggered = false

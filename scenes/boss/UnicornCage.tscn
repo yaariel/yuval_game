@@ -1,0 +1,169 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/UnicornCage.gd" id="1_cage"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_interact"]
+size = Vector2(40, 40)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plea"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.88, 0.56, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[node name="UnicornCage" type="Node2D"]
+z_index = 3
+script = ExtResource("1_cage")
+
+[node name="UnicornVisual" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.98, 0.97, 1, 1)
+polygon = PackedVector2Array(-10, -18, 8, -18, 10, -8, -10, -8)
+
+[node name="LegFront" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.94, 0.92, 0.98, 1)
+polygon = PackedVector2Array(-8, -8, -4, -8, -4, 0, -8, 0)
+
+[node name="LegBack" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.94, 0.92, 0.98, 1)
+polygon = PackedVector2Array(4, -8, 8, -8, 8, 0, 4, 0)
+
+[node name="Head" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.98, 0.97, 1, 1)
+polygon = PackedVector2Array(-14, -26, -5, -26, -4, -16, -12, -16)
+
+[node name="Horn" type="Polygon2D" parent="UnicornVisual"]
+color = Color(1, 0.86, 0.32, 1)
+polygon = PackedVector2Array(-12, -26, -9, -26, -15, -35)
+
+[node name="Mane" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.84, 0.58, 0.98, 1)
+polygon = PackedVector2Array(-6, -26, -2, -25, -2, -16, -6, -16)
+
+[node name="Tail" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.84, 0.58, 0.98, 1)
+polygon = PackedVector2Array(8, -17, 14, -14, 13, -7, 8, -11)
+
+[node name="Eye" type="Polygon2D" parent="UnicornVisual"]
+color = Color(0.22, 0.16, 0.36, 1)
+polygon = PackedVector2Array(-11, -23, -9, -23, -9, -21, -11, -21)
+
+[node name="CageBars" type="Node2D" parent="."]
+
+[node name="TopBeam" type="Polygon2D" parent="CageBars"]
+color = Color(0.46, 0.32, 0.68, 1)
+polygon = PackedVector2Array(-18, -38, 18, -38, 18, -34, -18, -34)
+
+[node name="Bar1" type="Polygon2D" parent="CageBars"]
+color = Color(0.58, 0.44, 0.82, 0.9)
+polygon = PackedVector2Array(-16, -34, -14, -34, -14, 0, -16, 0)
+
+[node name="Bar2" type="Polygon2D" parent="CageBars"]
+color = Color(0.58, 0.44, 0.82, 0.9)
+polygon = PackedVector2Array(-6, -34, -4, -34, -4, 0, -6, 0)
+
+[node name="Bar3" type="Polygon2D" parent="CageBars"]
+color = Color(0.58, 0.44, 0.82, 0.9)
+polygon = PackedVector2Array(4, -34, 6, -34, 6, 0, 4, 0)
+
+[node name="Bar4" type="Polygon2D" parent="CageBars"]
+color = Color(0.58, 0.44, 0.82, 0.9)
+polygon = PackedVector2Array(14, -34, 16, -34, 16, 0, 14, 0)
+
+[node name="LockGem" type="Polygon2D" parent="CageBars"]
+color = Color(1, 0.86, 0.38, 1)
+polygon = PackedVector2Array(-3, -22, 3, -22, 4, -17, 0, -14, -4, -17)
+
+[node name="PleaRoot" type="Control" parent="."]
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -168.0
+offset_top = -88.0
+offset_right = 20.0
+offset_bottom = -42.0
+mouse_filter = 2
+
+[node name="PleaPanel" type="PanelContainer" parent="PleaRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_plea")
+
+[node name="PleaLabel" type="Label" parent="PleaRoot/PleaPanel"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FreeSparkles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -18)
+emitting = false
+amount = 24
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.9
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 40)
+initial_velocity_min = 24.0
+initial_velocity_max = 64.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color = Color(1, 0.92, 0.56, 1)
+
+[node name="InteractArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_interact")
+
+[node name="FeedPromptRoot" type="Control" parent="."]
+visible = false
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -84.0
+offset_top = -62.0
+offset_right = 84.0
+offset_bottom = -42.0
+mouse_filter = 2
+
+[node name="FeedPromptPanel" type="PanelContainer" parent="FeedPromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_plea")
+
+[node name="FeedPromptLabel" type="Label" parent="FeedPromptRoot/FeedPromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1

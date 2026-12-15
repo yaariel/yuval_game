@@ -1,0 +1,38 @@
+# Credits — Lily's Magical Adventure (*הַמַּסָּע הַקָּסוּם שֶׁל לִילִי*)
+
+Every file under `assets/` is listed here with its source, author, and license (`INV-5`).
+Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, integer pixel density.
+
+## Sprites (`assets/sprites/`)
+
+| File | What it is | Source URL | Author | License |
+| :--- | :--- | :--- | :--- | :--- |
+| `Ye_Oldy_Girl_02_0.png` | Lily — "Plucky Girl Adventuror [Animated]" sprite sheet (unmodified download; hair recolored at runtime to soft pink `#FF9ECB` / `#D6689E` by `shaders/palette_swap.gdshader`) | https://opengameart.org/content/plucky-girl-adventuror-animated | Disthron (after GrafxKid) | CC0 1.0 |
+| `crown_gold.png` | Gold crown accessory (8x4 px), cropped from the princess frame of `Ye_Oldy_Girl_02_0.png`, magenta background made transparent | https://opengameart.org/content/plucky-girl-adventuror-animated | Disthron (after GrafxKid); crop by this project | CC0 1.0 |
+| `arcade_platformerV2.png` | "Arcade Platformer Assets" — 16x16 glade tileset, sky/hills background, sparkles (unmodified download) | https://opengameart.org/content/arcade-platformer-assets | GrafxKid | CC0 1.0 |
+| `glade_tiles.png` | Derivative of `arcade_platformerV2.png` with the opaque purple background (`#8658D6`) made transparent; used for Room 1 tiles, lake/castle vista, mirror glass, and sparkle-trail star | https://opengameart.org/content/arcade-platformer-assets | GrafxKid; background removal by this project | CC0 1.0 |
+| `wings_fairy.png` | Fairy wings back accessory (18x12 px), original 16x16-grid pixel art for Lily's `BackSocket` | Original asset created in this repository | This project | CC0 1.0 |
+| `sunflower_wreath.png` | Birthday wreath head accessory (12x6 px, red/yellow/purple flowers), original 16x16-grid pixel art for Lily's `HeadSocket` (`outfit_sunflower`) | Original asset created in this repository | This project | CC0 1.0 |
+| `sunflower_necklace.png` | Mom's Sunflower Necklace parent clue illustration (16x16 px), original 16x16-grid pixel art for `CluePopup` | Original asset created in this repository | This project | CC0 1.0 |
+
+## Fonts (`assets/fonts/`)
+
+| File | What it is | Source URL | Author | License |
+| :--- | :--- | :--- | :--- | :--- |
+| `Rubik-Variable.ttf` | Rubik variable font (Latin + Hebrew with Nikud), default UI font | https://fonts.google.com/specimen/Rubik (file: https://github.com/google/fonts/tree/main/ofl/rubik) | The Rubik Project Authors (https://github.com/googlefonts/rubik) | SIL Open Font License 1.1 |
+| `OFL.txt` | License text shipped with Rubik | https://github.com/google/fonts/blob/main/ofl/rubik/OFL.txt | The Rubik Project Authors | SIL Open Font License 1.1 |
+
+## Audio (`assets/audio/`)
+
+| File | What it is | Source URL | Author | License |
+| :--- | :--- | :--- | :--- | :--- |
+| `jump.mp3` | Jump boing SFX (`phaseJump1.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `dash.mp3` | Unicorn Dash swoosh SFX (`phaserUp4.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `wall_shimmer.mp3` | Cracked Crystal Wall shimmer hint SFX (`highUp.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `wall_shatter.mp3` | Cracked Crystal Wall shatter SFX (`spaceTrash3.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `chime.mp3` | Sparkle chime SFX for MoonButton lock, Reset Chime, Dress-Up equip, and golden clue line (`twoTone2.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `chest_open.mp3` | Treasure chest reward fanfare SFX (`powerUp7.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `dizzy_poof.mp3` | Non-punishing Dizzy Poof / puff-cloud recovery SFX (`phaserDown2.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `zap.mp3` | Wizard's Enchanted Hat magic zap SFX (`zap1.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `teleport.mp3` | Fairy Arch magical warp SFX (`powerUp11.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
+| `crunch_bite.ogg` | Crunchy apple bite SFX when feeding the freed Unicorn (`apple_bite.ogg`) | https://opengameart.org/content/apple-bite | AntumDeluge (from Freesound #333825) | CC0 1.0 |

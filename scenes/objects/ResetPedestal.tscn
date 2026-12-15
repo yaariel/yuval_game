@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[node name="ResetPedestal" type="Node2D"]
+z_index = -1
+
+[node name="BasePad" type="Polygon2D" parent="."]
+color = Color(0.72, 0.64, 0.86, 1)
+polygon = PackedVector2Array(-10, -3, 10, -3, 11, 0, -11, 0)
+
+[node name="GoldTrim" type="Polygon2D" parent="."]
+color = Color(0.96, 0.84, 0.44, 1)
+polygon = PackedVector2Array(-8, -4, 8, -4, 9, -2, -9, -2)
+
+[node name="RuneDot" type="Polygon2D" parent="."]
+color = Color(1, 0.96, 0.72, 1)
+polygon = PackedVector2Array(-2, -3, 2, -3, 2, -1, -2, -1)

@@ -1,0 +1,108 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/StarBlock.gd" id="1_starblock"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_block"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_prompt"]
+size = Vector2(36, 22)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.85, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+
+[node name="StarBlock" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 4
+collision_mask = 101
+script = ExtResource("1_starblock")
+
+[node name="BodyPoly" type="Polygon2D" parent="."]
+color = Color(0.45, 0.36, 0.68, 1)
+polygon = PackedVector2Array(-8, -16, 8, -16, 8, 0, -8, 0)
+
+[node name="InnerPoly" type="Polygon2D" parent="."]
+color = Color(0.62, 0.52, 0.84, 1)
+polygon = PackedVector2Array(-6, -14, 6, -14, 6, -2, -6, -2)
+
+[node name="TopHighlight" type="Polygon2D" parent="."]
+color = Color(0.84, 0.78, 0.98, 1)
+polygon = PackedVector2Array(-7, -15, 7, -15, 7, -13, -7, -13)
+
+[node name="StarEmblem" type="Polygon2D" parent="."]
+position = Vector2(0, -8)
+color = Color(1, 0.88, 0.42, 1)
+polygon = PackedVector2Array(0, -5, 1.5, -1.5, 5, -1.5, 2.2, 0.8, 3.2, 4.5, 0, 2.2, -3.2, 4.5, -2.2, 0.8, -5, -1.5, -1.5, -1.5)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_block")
+
+[node name="ResetSparkles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -8)
+emitting = false
+amount = 10
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.85
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 60)
+initial_velocity_min = 18.0
+initial_velocity_max = 42.0
+scale_amount_min = 2.0
+scale_amount_max = 3.0
+color = Color(1, 0.94, 0.56, 1)
+
+[node name="PromptArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+monitoring = true
+monitorable = false
+
+[node name="PromptShape" type="CollisionShape2D" parent="PromptArea"]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_prompt")
+
+[node name="PromptRoot" type="Control" parent="."]
+visible = false
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -66.0
+offset_top = -42.0
+offset_right = 66.0
+offset_bottom = -20.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptRoot"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -62.0
+offset_right = 62.0
+offset_bottom = 20.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptLabel" type="Label" parent="PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1

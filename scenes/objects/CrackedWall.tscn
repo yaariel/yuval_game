@@ -1,0 +1,116 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/CrackedWall.gd" id="1_cracked"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_solid"]
+size = Vector2(16, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_touch"]
+size = Vector2(28, 50)
+
+[sub_resource type="Gradient" id="Gradient_shatter"]
+offsets = PackedFloat32Array(0, 0.3, 0.65, 1)
+colors = PackedColorArray(1, 0.96, 0.82, 1, 0.64, 0.88, 1, 1, 0.96, 0.56, 0.88, 1, 1, 1, 1, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.74, 0.88, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[node name="CrackedWall" type="StaticBody2D"]
+z_index = 2
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1_cracked")
+
+[node name="CrystalBody" type="Polygon2D" parent="."]
+color = Color(0.56, 0.78, 0.98, 1)
+polygon = PackedVector2Array(-8, -48, 8, -48, 8, 0, -8, 0)
+
+[node name="CrystalFacet" type="Polygon2D" parent="."]
+color = Color(0.76, 0.9, 1, 1)
+polygon = PackedVector2Array(-6, -46, 2, -46, -2, -22, -6, -22)
+
+[node name="CrackLine1" type="Polygon2D" parent="."]
+color = Color(0.24, 0.36, 0.62, 1)
+polygon = PackedVector2Array(-5, -38, 1, -30, -3, -22, 4, -12, 2, -10, -5, -22, -1, -30, -7, -37)
+
+[node name="CrackLine2" type="Polygon2D" parent="."]
+color = Color(0.24, 0.36, 0.62, 1)
+polygon = PackedVector2Array(5, -40, 1, -32, 3, -31, 7, -39)
+
+[node name="ShimmerOverlay" type="Polygon2D" parent="."]
+visible = false
+color = Color(1, 0.98, 0.86, 0.75)
+polygon = PackedVector2Array(-8, -48, 8, -48, 8, 0, -8, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_solid")
+
+[node name="TouchArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+monitoring = true
+monitorable = false
+
+[node name="TouchShape" type="CollisionShape2D" parent="TouchArea"]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_touch")
+
+[node name="PromptRoot" type="Control" parent="."]
+visible = false
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -84.0
+offset_top = -76.0
+offset_right = 84.0
+offset_bottom = -52.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptRoot"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -74.0
+offset_right = 74.0
+offset_bottom = 22.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
+
+[node name="PromptLabel" type="Label" parent="PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="ShatterParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -24)
+emitting = false
+amount = 28
+lifetime = 0.55
+one_shot = true
+explosiveness = 0.92
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 120)
+initial_velocity_min = 36.0
+initial_velocity_max = 110.0
+scale_amount_min = 2.0
+scale_amount_max = 4.5
+color_ramp = SubResource("Gradient_shatter")

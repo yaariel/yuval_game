@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/MagicZap.gd" id="1_zap"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_zap"]
+radius = 5.0
+
+[node name="MagicZap" type="Area2D"]
+z_index = 6
+collision_layer = 16
+collision_mask = 7
+monitoring = true
+monitorable = false
+script = ExtResource("1_zap")
+
+[node name="BoltVisual" type="Node2D" parent="."]
+
+[node name="OuterGlow" type="Polygon2D" parent="BoltVisual"]
+color = Color(0.76, 0.34, 0.98, 0.55)
+polygon = PackedVector2Array(-7, 0, -4, -5, 4, -5, 7, 0, 4, 5, -4, 5)
+
+[node name="CoreStar" type="Polygon2D" parent="BoltVisual"]
+color = Color(1, 0.88, 0.98, 1)
+polygon = PackedVector2Array(-5, 0, -2, -2, 0, -5, 2, -2, 5, 0, 2, 2, 0, 5, -2, 2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_zap")
