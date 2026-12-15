@@ -279,11 +279,14 @@ func _run_checks() -> void:
 		var preview_mat := preview_sprite.material as ShaderMaterial
 		var preview_hair: Vector3 = preview_mat.get_shader_parameter("hair_main")
 		var preview_head := panel.preview_rig.get_node("HeadSocket/Accessory") as Sprite2D
+		var preview_back := panel.preview_rig.get_node("BackSocket/Accessory") as Sprite2D
 		var preview_trail := panel.preview_rig.get_node("SparkleTrail") as GPUParticles2D
 		_check(preview_sprite.visible and preview_hair.distance_to(Vector3(expected_lav.r, expected_lav.g, expected_lav.b)) < 0.01,
 			"DressUpPanel live preview sprite should update hair_main to lavender in real time")
 		_check(preview_head.visible and preview_head.texture != null,
 			"DressUpPanel live preview HeadSocket/Accessory should show crown_gold in real time")
+		_check(preview_back.z_index >= 0 and preview_trail.z_index >= 0,
+			"DressUpPanel preview BackSocket/Accessory and SparkleTrail must not use negative z_index behind PreviewFrame")
 		_check(preview_trail.visible and preview_trail.emitting,
 			"DressUpPanel live preview SparkleTrail should emit for trail_stars in real time")
 

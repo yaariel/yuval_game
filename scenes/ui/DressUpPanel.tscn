@@ -97,6 +97,18 @@ mouse_filter = 2
 position = Vector2(94, 58)
 scale = Vector2(2.5, 2.5)
 
+[node name="SparkleTrail" type="GPUParticles2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
+visible = false
+position = Vector2(0, -8)
+emitting = false
+
+[node name="BackSocket" type="Marker2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
+position = Vector2(0, -9)
+
+[node name="Accessory" type="Sprite2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig/BackSocket"]
+visible = false
+texture_filter = 1
+
 [node name="Sprite2D" type="Sprite2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
 texture_filter = 1
 material = SubResource("ShaderMaterial_preview_palette")
@@ -111,20 +123,6 @@ position = Vector2(0, -18)
 [node name="Accessory" type="Sprite2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig/HeadSocket"]
 visible = false
 texture_filter = 1
-
-[node name="BackSocket" type="Marker2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
-position = Vector2(0, -9)
-
-[node name="Accessory" type="Sprite2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig/BackSocket"]
-visible = false
-z_index = -1
-texture_filter = 1
-
-[node name="SparkleTrail" type="GPUParticles2D" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
-visible = false
-position = Vector2(0, -8)
-z_index = -1
-emitting = false
 
 [node name="DressUpController" type="Node" parent="Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig"]
 script = ExtResource("4_dressup")
