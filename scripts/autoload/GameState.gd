@@ -278,7 +278,8 @@ func from_save_dict(data: Dictionary) -> bool:
 	if raw_abilities is Dictionary:
 		for ability_id in raw_abilities.keys():
 			var key := String(ability_id)
-			if KNOWN_ABILITIES.has(key) and bool(raw_abilities[ability_id]):
+			var val = raw_abilities[ability_id]
+			if KNOWN_ABILITIES.has(key) and val is bool and val:
 				next_abilities[key] = true
 
 	var next_buttons := _sanitize_bool_dict(data.get("locked_moon_buttons", {}))
@@ -320,6 +321,9 @@ func from_save_dict(data: Dictionary) -> bool:
 
 	current_room_path = String(data.get("current_room_path", ""))
 	current_room_id = String(data.get("current_room_id", ""))
+	var room_info := RoomGraph.get_room_by_path(current_room_path)
+	if not room_info.is_empty():
+		current_room_id = String(room_info.get("room_id", current_room_id))
 	current_spawn_name = String(data.get("current_spawn_name", "start"))
 	if current_spawn_name.is_empty():
 		current_spawn_name = "start"
@@ -346,7 +350,8 @@ func _sanitize_bool_dict(raw: Variant) -> Dictionary:
 	if raw is Dictionary:
 		for k in raw.keys():
 			var key := String(k)
-			if not key.is_empty() and bool(raw[k]):
+			var val = raw[k]
+			if not key.is_empty() and val is bool and val:
 				result[key] = true
 	return result
 

@@ -143,6 +143,7 @@ size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_map_frame")
 
 [node name="MapCanvas" type="Control" parent="Root/Center/Panel/Margin/VBox/Columns/RightCol/MapFrame"]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

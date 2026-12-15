@@ -27,6 +27,7 @@ var _dialogue_on_finished: Callable = Callable()
 
 
 func _ready() -> void:
+	add_to_group("world")
 	dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
 	dress_up_panel.closed.connect(_on_overlay_closed)
 	clue_popup.closed.connect(_on_overlay_closed)
@@ -68,13 +69,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	open_pause_menu()
 
 
-func load_room(room_path: String, spawn_name: String = "start", should_autosave: bool = true) -> void:
+func load_room(room_path: String, spawn_name: String = "start", should_autosave: bool = true) -> bool:
 	var packed := load(room_path) as PackedScene
 	if packed == null:
 		_transitioning = false
 		_unlock_player_input()
 		push_error("World: failed to load room scene at %s" % room_path)
-		return
+		return false
 
 	var instance := packed.instantiate()
 	if not (instance is RoomBase):
@@ -83,7 +84,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 		push_error("World: room %s does not inherit RoomBase" % room_path)
 		if instance != null:
 			instance.queue_free()
-		return
+		return false
 
 	_loading_room = true
 	_dialogue_on_finished = Callable()
@@ -142,6 +143,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 
 	if should_autosave and not title_overlay.is_open():
 		SaveManager.save_autosave()
+	return true
 
 
 func show_dialogue(keys: Array[String], on_finished: Callable = Callable()) -> void:
@@ -185,6 +187,7 @@ func open_pause_menu() -> void:
 
 func open_title_overlay() -> void:
 	SaveManager.auto_save_enabled = false
+	SaveManager.cancel_pending_autosave()
 	_loading_room = true
 	_dialogue_on_finished = Callable()
 	if current_room != null:
@@ -204,6 +207,16 @@ func open_title_overlay() -> void:
 		player.visible = false
 	title_overlay.open()
 	_sync_room_hud_visibility()
+
+
+static func is_paused_in_tree(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	for node in tree.get_nodes_in_group("world"):
+		if node is World:
+			var w := node as World
+			return w.pause_menu.is_open() or w.title_overlay.is_open()
+	return false
 
 
 func _is_any_modal_open() -> bool:
@@ -231,12 +244,16 @@ func _on_room_banner_changed(banner_key: String) -> void:
 func _on_clue_collected(clue_id: String) -> void:
 	if title_overlay.is_open():
 		return
+	var prev_loading := _loading_room
+	_loading_room = true
+	_dialogue_on_finished = Callable()
 	if dress_up_panel.is_open():
 		dress_up_panel.close()
 	if dialogue_box.is_open():
 		dialogue_box.close()
 	if pause_menu.is_open():
 		pause_menu.close()
+	_loading_room = prev_loading
 	player.set_input_enabled(false)
 	clue_popup.show_clue(clue_id)
 	_sync_room_hud_visibility()
@@ -261,13 +278,17 @@ func _on_load_slot_requested(slot_name: String) -> void:
 	if title_overlay.is_open():
 		title_overlay.close()
 	SaveManager.auto_save_enabled = true
-	load_room(target_path, target_spawn, false)
+	if not load_room(target_path, target_spawn, false) and current_room == null:
+		open_title_overlay()
+		title_overlay.show_notice("SAVE_ERR_CORRUPT", true)
 
 
 func _on_save_load_failed(_slot_name: String, error_key: String) -> void:
 	if title_overlay.is_open():
+		title_overlay.refresh()
 		title_overlay.show_notice(error_key, true)
 	elif pause_menu.is_open():
+		pause_menu.refresh()
 		pause_menu.show_notice(error_key, true)
 
 
@@ -318,9 +339,10 @@ func _unlock_player_input() -> void:
 	if _transitioning or _loading_room:
 		return
 	_sync_room_hud_visibility()
-	if not pause_menu.is_open() and not title_overlay.is_open():
+	var pan_active := current_room != null and current_room.is_camera_pan_active()
+	if not pause_menu.is_open() and not title_overlay.is_open() and not pan_active:
 		player.set_physics_process(true)
-	if not _is_any_modal_open() and (current_room == null or not current_room.is_camera_pan_active()):
+	if not _is_any_modal_open() and not pan_active:
 		player.set_input_enabled(true)
 
 

@@ -37,6 +37,7 @@ func _ready() -> void:
 	root.visible = false
 	confirm_box.visible = false
 	notice_label.visible = false
+	set_process_input(false)
 	continue_button.pressed.connect(press_continue)
 	new_game_button.pressed.connect(press_new_game)
 	confirm_yes_button.pressed.connect(confirm_new_game)
@@ -57,6 +58,7 @@ func open() -> void:
 	clear_notice()
 	refresh()
 	root.visible = true
+	set_process_input(true)
 	if not continue_button.disabled:
 		continue_button.grab_focus()
 	else:
@@ -69,6 +71,7 @@ func close() -> void:
 	confirm_box.visible = false
 	main_box.visible = true
 	root.visible = false
+	set_process_input(false)
 
 
 func refresh() -> void:
@@ -93,6 +96,8 @@ func refresh() -> void:
 	for meta in SaveManager.list_slots_metadata():
 		var slot_name := String(meta.get("slot", ""))
 		var btn := Button.new()
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.add_theme_font_size_override("font_size", 11)
 		var slot_label := Loc.tr_safe(String(SLOT_TITLE_KEYS.get(slot_name, slot_name)))
 		if bool(meta.get("valid", false)):
@@ -165,7 +170,7 @@ func cancel_new_game() -> void:
 	new_game_button.grab_focus()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if is_open() and is_confirm_open() and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		cancel_new_game()

@@ -20,6 +20,7 @@ var last_error_key: String = ""
 
 var _suppress_autosave: bool = false
 var _autosave_pending: bool = false
+var _autosave_generation: int = 0
 
 
 func _ready() -> void:
@@ -40,16 +41,24 @@ func _connect_game_state_signals() -> void:
 	GameState.outfit_changed.connect(_on_progression_changed)
 
 
+func cancel_pending_autosave() -> void:
+	_autosave_pending = false
+	_autosave_generation += 1
+
+
 func _on_progression_changed(_arg: Variant = null) -> void:
 	if not auto_save_enabled or _suppress_autosave:
 		return
 	if _autosave_pending:
 		return
 	_autosave_pending = true
-	call_deferred("_flush_deferred_autosave")
+	var gen := _autosave_generation
+	call_deferred("_flush_deferred_autosave", gen)
 
 
-func _flush_deferred_autosave() -> void:
+func _flush_deferred_autosave(gen: int) -> void:
+	if gen != _autosave_generation:
+		return
 	_autosave_pending = false
 	save_autosave()
 
@@ -80,7 +89,7 @@ func save_slot(slot_name: String) -> bool:
 	if not VALID_SLOTS.has(slot_name):
 		push_warning("SaveManager: unknown save slot '%s'" % slot_name)
 		return false
-	if GameState == null:
+	if GameState == null or RoomGraph.get_room_by_path(GameState.current_room_path).is_empty():
 		return false
 
 	var err := ensure_saves_dir()
@@ -140,6 +149,9 @@ func read_slot_data(slot_name: String) -> Dictionary:
 		return {"ok": false, "error_key": "SAVE_ERR_MISSING", "exists": false}
 
 	var path := get_slot_path(slot_name)
+	var backup_path := path + ".bak"
+	if not FileAccess.file_exists(path) and FileAccess.file_exists(backup_path):
+		DirAccess.rename_absolute(backup_path, path)
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "error_key": "SAVE_ERR_MISSING", "exists": false}
 
@@ -190,6 +202,7 @@ func load_slot(slot_name: String) -> bool:
 		load_failed.emit(slot_name, err_key)
 		return false
 
+	cancel_pending_autosave()
 	_suppress_autosave = true
 	var applied := GameState.from_save_dict(result["data"] as Dictionary)
 	_suppress_autosave = false
@@ -233,7 +246,8 @@ func get_slot_metadata(slot_name: String) -> Dictionary:
 		var data: Dictionary = result["data"] as Dictionary
 		meta["room_id"] = String(data.get("current_room_id", ""))
 		meta["room_path"] = String(data.get("current_room_path", ""))
-		meta["updated_unix"] = int(data.get("updated_unix", 0))
+		var raw_ts = data.get("updated_unix", 0)
+		meta["updated_unix"] = int(raw_ts) if (raw_ts is int or raw_ts is float) else 0
 		var clues = data.get("collected_clues", [])
 		meta["clues_count"] = clues.size() if clues is Array else 0
 	return meta
@@ -263,9 +277,12 @@ func delete_slot(slot_name: String) -> bool:
 	if not VALID_SLOTS.has(slot_name):
 		return false
 	var path := get_slot_path(slot_name)
-	if not FileAccess.file_exists(path):
-		return false
-	return DirAccess.remove_absolute(path) == OK
+	var removed := false
+	for candidate in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(candidate):
+			if DirAccess.remove_absolute(candidate) == OK and candidate == path:
+				removed = true
+	return removed
 
 
 func clear_all_saves() -> void:
@@ -274,6 +291,7 @@ func clear_all_saves() -> void:
 
 
 func run_without_autosave(fn: Callable) -> void:
+	cancel_pending_autosave()
 	var prev := _suppress_autosave
 	_suppress_autosave = true
 	if fn.is_valid():

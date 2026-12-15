@@ -479,6 +479,47 @@ func _run_checks() -> void:
 	_check(not sm.load_slot(sm.SLOT_MANUAL_2) and sm.last_error_key == "SAVE_ERR_CORRUPT",
 		"Non-room resource path must be rejected with SAVE_ERR_CORRUPT")
 
+	# 11. Regression checks: live DressUpController visual sync, newest-slot timestamp ordering, .bak recovery,
+	# non-numeric updated_unix resilience, and rescued Room 4 missing-clue recovery.
+	sm.run_without_autosave(gs.reset_for_new_game)
+	_check(not world.player.head_accessory.visible,
+		"reset_for_new_game must clear Lily's live HeadSocket accessory via outfit_changed")
+	_check(sm.load_slot(sm.SLOT_MANUAL_1), "Reloading slot_1 with crown_gold should succeed")
+	_check(world.player.head_accessory.visible,
+		"from_save_dict must re-apply crown_gold to Lily's live HeadSocket via outfit_changed")
+
+	# Write autosave (room_1, ts=1000) and slot_1 (room_2, ts=2000) and verify get_newest_valid_slot picks slot_1.
+	var auto_file := FileAccess.open(sm.get_slot_path(sm.SLOT_AUTOSAVE), FileAccess.WRITE)
+	auto_file.store_string(JSON.stringify({"version": 1, "current_room_path": "res://scenes/world/Room1.tscn", "current_room_id": "room_1", "updated_unix": 1000}))
+	auto_file.close()
+	var s1_file := FileAccess.open(sm.get_slot_path(sm.SLOT_MANUAL_1), FileAccess.WRITE)
+	s1_file.store_string(JSON.stringify({"version": 1, "current_room_path": "res://scenes/world/Room2.tscn", "current_room_id": "room_2", "updated_unix": 2000}))
+	s1_file.close()
+	var s2_file := FileAccess.open(sm.get_slot_path(sm.SLOT_MANUAL_2), FileAccess.WRITE)
+	s2_file.store_string(JSON.stringify({"version": 1, "current_room_path": "res://scenes/world/Room1.tscn", "updated_unix": null}))
+	s2_file.close()
+	_check(sm.get_slot_metadata(sm.SLOT_MANUAL_2)["updated_unix"] == 0,
+		"Non-numeric updated_unix must default safely to 0 without crashing")
+	_check(sm.get_newest_valid_slot() == sm.SLOT_MANUAL_1,
+		"get_newest_valid_slot must pick the slot with the highest updated_unix (slot_1)")
+
+	# Verify .bak recovery when primary slot file is missing.
+	var s1_path: String = sm.get_slot_path(sm.SLOT_MANUAL_1)
+	DirAccess.rename_absolute(s1_path, s1_path + ".bak")
+	_check(sm.has_valid_save(sm.SLOT_MANUAL_1), "read_slot_data must recover from .bak when primary save is missing")
+
+	# Verify entering rescued Room 4 without Clue #1 auto-collects clue_sunflower_necklace after room setup.
+	sm.run_without_autosave(gs.reset_for_tests)
+	gs.unlock_ability("unicorn_dash")
+	gs.mark_cutscene_seen("room_4", "intro")
+	world.load_room("res://scenes/world/Room4.tscn", "from_room_3", false)
+	await process_frame
+	_check(gs.has_clue("clue_sunflower_necklace"),
+		"Entering a rescued Room4 without Clue #1 must auto-collect clue_sunflower_necklace")
+	if world.clue_popup.is_open():
+		world.clue_popup.close()
+		await process_frame
+
 	# Cleanup test saves and world.
 	sm.clear_all_saves()
 	world.queue_free()

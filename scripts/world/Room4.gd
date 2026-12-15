@@ -47,8 +47,6 @@ func _ready() -> void:
 			wizard_hat.dismiss(true)
 		if unicorn_cage != null:
 			unicorn_cage.free_unicorn(true)
-		if not GameState.has_clue(CLUE_ID):
-			GameState.collect_clue(CLUE_ID)
 
 
 func _process(_delta: float) -> void:
@@ -69,6 +67,9 @@ func _process(_delta: float) -> void:
 func on_room_entered(world: Node, player: Player) -> void:
 	super.on_room_entered(world, player)
 	_world = world
+	if _rescued and not GameState.has_clue(CLUE_ID):
+		GameState.collect_clue(CLUE_ID)
+		return
 	if _should_play_intro_pan():
 		GameState.mark_cutscene_seen(room_id, "intro")
 		var target := Vector2(534.0, 176.0)

@@ -30,7 +30,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if is_locked or Player.is_frozen_in_tree(get_tree()):
+	if is_locked or World.is_paused_in_tree(get_tree()):
 		return
 	for body in get_overlapping_bodies():
 		if body is StarBlock:
@@ -40,7 +40,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if is_locked:
+	if is_locked or World.is_paused_in_tree(get_tree()):
 		return
 	if body is StarBlock:
 		_try_lock_with_block(body as StarBlock)

@@ -184,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("reset_chime") or event.is_echo():
 		return
 	var p := _get_active_player()
-	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF or not p.is_on_floor():
+	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF or p.state == Player.State.DASH or not p.is_on_floor():
 		return
 	var blocks := get_star_blocks()
 	if blocks.is_empty():
@@ -230,7 +230,10 @@ func reset_unpinned_blocks() -> int:
 func _get_active_player() -> Player:
 	if _active_player != null and is_instance_valid(_active_player):
 		return _active_player
-	var players := get_tree().get_nodes_in_group("player")
+	var tree := get_tree()
+	if tree == null:
+		return null
+	var players := tree.get_nodes_in_group("player")
 	if not players.is_empty() and players[0] is Player:
 		_active_player = players[0] as Player
 		return _active_player

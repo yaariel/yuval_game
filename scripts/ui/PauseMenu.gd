@@ -230,8 +230,6 @@ func _on_map_canvas_draw() -> void:
 	if canvas_size.x <= 4.0 or canvas_size.y <= 4.0:
 		return
 
-	var node_w := 24.0
-	var node_h := 16.0
 	var min_x := INF
 	var max_x := -INF
 	var min_y := INF
@@ -245,12 +243,12 @@ func _on_map_canvas_draw() -> void:
 		max_y = maxf(max_y, gp.y)
 	if min_x == INF:
 		return
-	var margin_x := node_w * 0.5 + 8.0
-	var margin_y := node_h * 0.5 + 14.0
-	var span_x := maxf(max_x - min_x, 1.0)
-	var span_y := maxf(max_y - min_y, 1.0)
-	var cell_w := minf(34.0, (canvas_size.x - margin_x * 2.0) / span_x)
-	var cell_h := minf(36.0, (canvas_size.y - margin_y * 2.0) / span_y)
+	var avail_w := maxf(canvas_size.x - 16.0, 1.0)
+	var avail_h := maxf(canvas_size.y - 28.0, 1.0)
+	var cell_w := clampf(avail_w / maxf(max_x - min_x + 1.0, 1.0), 12.0, 34.0)
+	var cell_h := clampf(avail_h / maxf(max_y - min_y + 1.0, 1.0), 12.0, 36.0)
+	var node_w := clampf(cell_w * 0.7, 10.0, 24.0)
+	var node_h := clampf(cell_h * 0.55, 8.0, 16.0)
 	var content_w := (max_x - min_x) * cell_w
 	var content_h := (max_y - min_y) * cell_h
 	var grid_origin := Vector2(
@@ -322,6 +320,8 @@ func _rebuild_saves() -> void:
 
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.add_theme_font_size_override("font_size", 10)
 		var slot_title := Loc.tr_safe(String(SLOT_TITLE_KEYS.get(slot_name, slot_name)))
 		if bool(meta.get("valid", false)):
