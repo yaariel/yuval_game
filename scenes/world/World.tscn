@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/World.gd" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DialogueBox.tscn" id="3_dialogue"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DressUpPanel.tscn" id="4_dressup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CluePopup.tscn" id="5_clue"]
+[ext_resource type="PackedScene" path="res://scenes/ui/RoomHud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="7_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/TitleOverlay.tscn" id="8_title"]
 
 [node name="World" type="Node2D"]
 script = ExtResource("1_world")
@@ -13,8 +16,14 @@ script = ExtResource("1_world")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
+[node name="RoomHud" parent="." instance=ExtResource("6_hud")]
+
 [node name="DialogueBox" parent="." instance=ExtResource("3_dialogue")]
 
 [node name="DressUpPanel" parent="." instance=ExtResource("4_dressup")]
 
 [node name="CluePopup" parent="." instance=ExtResource("5_clue")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("7_pause")]
+
+[node name="TitleOverlay" parent="." instance=ExtResource("8_title")]

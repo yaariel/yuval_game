@@ -67,6 +67,29 @@ func _process(_delta: float) -> void:
 func on_room_entered(world: Node, player: Player) -> void:
 	super.on_room_entered(world, player)
 	_world = world
+	if _should_play_intro_pan():
+		GameState.mark_cutscene_seen(room_id, "intro")
+		var target := Vector2(534.0, 176.0)
+		if wizard_hat != null and unicorn_cage != null:
+			target = (wizard_hat.global_position + unicorn_cage.global_position) * 0.5 + Vector2(0.0, -32.0)
+		play_camera_pan([{"target": target, "duration": 0.85, "hold": 0.8}], Callable(), 0.65)
+
+
+func _should_play_intro_pan() -> bool:
+	if _rescued:
+		return false
+	if GameState.has_seen_cutscene(room_id, "intro"):
+		return false
+	if _any_button_locked():
+		return false
+	return true
+
+
+func _any_button_locked() -> bool:
+	for key in REQUIRED_BUTTONS:
+		if GameState.is_moon_button_locked(key):
+			return true
+	return false
 
 
 func _all_buttons_locked() -> bool:
@@ -84,6 +107,7 @@ func _on_moon_button_locked(_button_key: String) -> void:
 
 
 func _trigger_unicorn_rescue() -> void:
+	cancel_camera_pan(false)
 	_rescued = true
 	if wizard_hat != null:
 		wizard_hat.dismiss(false)

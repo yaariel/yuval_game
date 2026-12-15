@@ -33,14 +33,10 @@ var _player_at_sign: Player = null
 @onready var sign_prompt_root: Control = $ShrineSign/PromptRoot
 @onready var sign_prompt_panel: PanelContainer = $ShrineSign/PromptRoot/PromptPanel
 @onready var sign_prompt_label: Label = $ShrineSign/PromptRoot/PromptPanel/PromptLabel
-@onready var banner_root: Control = $BannerRoot
-@onready var banner_panel: PanelContainer = $BannerRoot/BannerPanel
-@onready var banner_label: Label = $BannerRoot/BannerPanel/BannerLabel
 
 
 func _ready() -> void:
 	_build_tile_layers()
-	Loc.configure_world_prompt(banner_root, banner_panel, banner_label, "ROOM6_BANNER", true)
 	Loc.configure_world_prompt(return_prompt_root, return_prompt_panel, return_prompt_label, "SHRINE_RETURN_PROMPT", false)
 	Loc.configure_world_prompt(sign_prompt_root, sign_prompt_panel, sign_prompt_label, "SHRINE_SIGN_PROMPT", false)
 	if return_arch != null:
@@ -68,10 +64,6 @@ func _can_use_shrine_interactable(p: Player) -> bool:
 
 
 func _process(_delta: float) -> void:
-	var p := _get_active_player()
-	var active_play := (p == null or p.input_enabled)
-	if banner_root != null:
-		banner_root.visible = active_play
 	if return_prompt_root != null:
 		return_prompt_root.visible = _can_use_shrine_interactable(_player_at_return)
 	if sign_prompt_root != null:

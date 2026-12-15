@@ -23,14 +23,10 @@ var _player_at_sign: Player = null
 @onready var arch_prompt_root: Control = $FairyArchVisual/PromptRoot
 @onready var arch_prompt_panel: PanelContainer = $FairyArchVisual/PromptRoot/PromptPanel
 @onready var arch_prompt_label: Label = $FairyArchVisual/PromptRoot/PromptPanel/PromptLabel
-@onready var banner_root: Control = $BannerRoot
-@onready var banner_panel: PanelContainer = $BannerRoot/BannerPanel
-@onready var banner_label: Label = $BannerRoot/BannerPanel/BannerLabel
 
 
 func _ready() -> void:
 	_build_tile_layers()
-	Loc.configure_world_prompt(banner_root, banner_panel, banner_label, "ROOM5_BANNER", true)
 	Loc.configure_world_prompt(sign_prompt_root, sign_prompt_panel, sign_prompt_label, "CRYSTAL_CAVERNS_SIGN_PROMPT", false)
 	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", true)
 	if puff_cloud_catch != null:
@@ -48,10 +44,6 @@ func on_room_entered(world: Node, player: Player) -> void:
 
 
 func _process(_delta: float) -> void:
-	var p := _get_active_player()
-	var active_play := (p == null or p.input_enabled)
-	if banner_root != null:
-		banner_root.visible = active_play
 	if sign_prompt_root != null:
 		sign_prompt_root.visible = _player_at_sign != null and _player_at_sign.input_enabled and _player_at_sign.state == Player.State.IDLE_RUN
 

@@ -14,9 +14,6 @@ var _player_at_shrine: Player = null
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var wizard_hat: WizardHat = $WizardHat
-@onready var hint_root: Control = $HintRoot
-@onready var hint_panel: PanelContainer = $HintRoot/HintPanel
-@onready var hint_label: Label = $HintRoot/HintPanel/HintLabel
 @onready var star_shrine_arch: Area2D = $StarShrineArch
 @onready var shrine_badge_root: Control = $StarShrineArch/OptionalBadgeRoot
 @onready var shrine_badge_panel: PanelContainer = $StarShrineArch/OptionalBadgeRoot/OptionalBadgePanel
@@ -28,7 +25,6 @@ var _player_at_shrine: Player = null
 
 func _ready() -> void:
 	_build_tile_layers()
-	Loc.configure_world_prompt(hint_root, hint_panel, hint_label, "ROOM3_HINT", true)
 	Loc.configure_world_prompt(shrine_badge_root, shrine_badge_panel, shrine_badge_label, "SHRINE_OPTIONAL_BADGE", true)
 	Loc.configure_world_prompt(shrine_prompt_root, shrine_prompt_panel, shrine_prompt_label, "SHRINE_ENTER_PROMPT", false)
 	if star_shrine_arch != null:
@@ -39,6 +35,12 @@ func _ready() -> void:
 		wizard_hat.dismiss(true)
 
 
+func get_active_banner_key() -> String:
+	if GameState.is_moon_button_locked(BUTTON_KEY):
+		return ""
+	return banner_key
+
+
 func on_room_entered(world: Node, player: Player) -> void:
 	super.on_room_entered(world, player)
 	_world = world
@@ -47,8 +49,6 @@ func on_room_entered(world: Node, player: Player) -> void:
 func _process(_delta: float) -> void:
 	var p := _get_active_player()
 	var hat_banished := GameState.is_moon_button_locked(BUTTON_KEY)
-	if hint_root != null:
-		hint_root.visible = (not hat_banished) and (p == null or p.input_enabled)
 	if shrine_badge_root != null:
 		shrine_badge_root.visible = (p == null or p.input_enabled)
 	if shrine_prompt_root != null:
@@ -91,8 +91,10 @@ func _on_shrine_body_exited(body: Node2D) -> void:
 
 
 func _on_moon_button_locked(button_key: String) -> void:
-	if button_key == BUTTON_KEY and wizard_hat != null and not wizard_hat.is_dismissed:
-		wizard_hat.dismiss(false)
+	if button_key == BUTTON_KEY:
+		if wizard_hat != null and not wizard_hat.is_dismissed:
+			wizard_hat.dismiss(false)
+		banner_changed.emit(get_active_banner_key())
 
 
 func _build_tile_layers() -> void:

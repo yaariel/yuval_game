@@ -12,20 +12,10 @@ const TUTORIAL_DIALOGUE_KEYS: Array[String] = [
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
-@onready var hint_root: Control = $HintRoot
-@onready var hint_panel: PanelContainer = $HintRoot/HintPanel
-@onready var hint_label: Label = $HintRoot/HintPanel/HintLabel
 
 
 func _ready() -> void:
 	_build_tile_layers()
-	Loc.configure_world_prompt(hint_root, hint_panel, hint_label, "ROOM2_HINT", true)
-
-
-func _process(_delta: float) -> void:
-	if hint_root != null:
-		var p := _get_active_player()
-		hint_root.visible = (p == null or p.input_enabled)
 
 
 func on_room_entered(world: Node, player: Player) -> void:

@@ -97,13 +97,14 @@ func _run_checks() -> void:
 	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("ROOM2_TUTORIAL_1"),
 		"Entering Room2 for the first time should open Star Block tutorial dialogue")
 	await process_frame
-	_check(not world.current_room.hint_root.visible, "Room2 HintRoot should hide while tutorial dialogue is open")
+	_check(not world.room_hud.is_banner_visible(), "RoomHud banner should hide while tutorial dialogue is open")
 	for _line in range(2):
 		dbox._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(not dbox.is_open() and player.input_enabled, "Closing Room2 tutorial should re-enable player input")
-	_check(world.current_room.hint_root.visible, "Room2 HintRoot should show during gameplay after tutorial closes")
+	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == Loc.tr_safe("ROOM2_HINT"),
+		"RoomHud banner should show Room2 hint during gameplay after tutorial closes")
 
 	# Verify rapid bounce during transition cooldown is ignored cleanly and exit trigger resets.
 	var r2_exit_r1 = world.current_room.get_node("ExitToRoom1")
@@ -308,7 +309,8 @@ func _run_checks() -> void:
 	_check(r3_moon_wall != null and not r3_moon_wall.is_open,
 		"Room3 MoonWall should block exit to Room4 before room_3:moon_1 is locked")
 	await process_frame
-	_check(room3.hint_root.visible, "Room3 HintRoot should be visible before room_3:moon_1 is locked")
+	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == Loc.tr_safe("ROOM3_HINT"),
+		"RoomHud should show Room3 hint before room_3:moon_1 is locked")
 
 	# 9. REQ-06: Telegraphed zap & StarBlock shield (no displacement, harmless dissipation).
 	var zap_scene := load("res://scenes/boss/MagicZap.tscn") as PackedScene
@@ -413,7 +415,7 @@ func _run_checks() -> void:
 	_check(r3_moon.is_locked and r3_hat.is_dismissed and r3_moon_wall.is_open,
 		"Locking Room3 MoonButton1 must dismiss WizardHat and open Room3 MoonWall")
 	await process_frame
-	_check(not room3.hint_root.visible, "Room3 HintRoot should hide after room_3:moon_1 is locked")
+	_check(not world.room_hud.is_banner_visible(), "RoomHud should hide Room3 hint after room_3:moon_1 is locked")
 
 	# 11. REQ-08: Room 3 -> Room 4 transition, Unicorn plea bounds, elevation-mismatch soft-lock guard, and 3-MoonButton Unicorn rescue + Dash unlock.
 	world._transition_cooldown = 0.0

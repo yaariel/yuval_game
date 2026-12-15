@@ -1,0 +1,163 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/PauseMenu.gd" id="1_pause"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_panel"]
+bg_color = Color(0.145, 0.105, 0.25, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.86, 0.36, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_frame"]
+bg_color = Color(0.09, 0.07, 0.18, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.48, 0.78, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="PauseMenu" type="CanvasLayer"]
+layer = 15
+script = ExtResource("1_pause")
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_direction = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.04, 0.12, 0.65)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(448, 240)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Root/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Root/Center/Panel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+
+[node name="HintLabel" type="Label" parent="Root/Center/Panel/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.8, 0.96, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+
+[node name="ResumeButton" type="Button" parent="Root/Center/Panel/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="Columns" type="HBoxContainer" parent="Root/Center/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="LeftCol" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="LocketHeader" type="Label" parent="Root/Center/Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="LocketRow" type="HBoxContainer" parent="Root/Center/Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SavesHeader" type="Label" parent="Root/Center/Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="SavesList" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox/Columns/LeftCol"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="RightCol" type="VBoxContainer" parent="Root/Center/Panel/Margin/VBox/Columns"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="MapHeader" type="Label" parent="Root/Center/Panel/Margin/VBox/Columns/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="MapFrame" type="PanelContainer" parent="Root/Center/Panel/Margin/VBox/Columns/RightCol"]
+custom_minimum_size = Vector2(176, 108)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_map_frame")
+
+[node name="MapCanvas" type="Control" parent="Root/Center/Panel/Margin/VBox/Columns/RightCol/MapFrame"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MapCurrentLabel" type="Label" parent="Root/Center/Panel/Margin/VBox/Columns/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="NoticeLabel" type="Label" parent="Root/Center/Panel/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 1, 0.78, 1)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1

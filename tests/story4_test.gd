@@ -228,8 +228,8 @@ func _run_checks() -> void:
 	var rigid_bodies: Array[Node] = []
 	_find_rigid_bodies(room6, rigid_bodies)
 	_check(rigid_bodies.is_empty(), "INV-4: Room6 must contain zero RigidBody2D nodes")
-	_check(room6.banner_label.text == "הֵיכַל הַכּוֹכָבִים (ר מַחֲזִיר קֻבִּיּוֹת)",
-		"Room6 banner text mismatch: '%s'" % room6.banner_label.text)
+	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == "הֵיכַל הַכּוֹכָבִים (ר מַחֲזִיר קֻבִּיּוֹת)",
+		"Room6 banner text mismatch: '%s'" % world.room_hud.get_banner_text())
 
 	var shrine_sign: Area2D = room6.get_node("ShrineSign")
 	_check(absf(shrine_sign.position.x - room6.get_node("ReturnArch").position.x) >= 64.0,

@@ -36,6 +36,7 @@ script = ExtResource("1_room5")
 room_id = "room_5"
 camera_bounds = Rect2i(0, 0, 800, 270)
 default_spawn_name = "from_room_4"
+banner_key = "ROOM5_BANNER"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
@@ -218,33 +219,6 @@ vertical_alignment = 1
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_5"
-
-[node name="BannerRoot" type="Control" parent="."]
-z_index = 8
-layout_direction = 2
-layout_mode = 3
-anchors_preset = 0
-offset_left = 120.0
-offset_top = 18.0
-offset_right = 360.0
-offset_bottom = 42.0
-mouse_filter = 2
-
-[node name="BannerPanel" type="PanelContainer" parent="BannerRoot"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_room5_prompt")
-
-[node name="BannerLabel" type="Label" parent="BannerRoot/BannerPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
-theme_override_font_sizes/font_size = 10
-text = ""
-horizontal_alignment = 1
 
 [node name="Spawns" type="Node2D" parent="."]
 

@@ -1,0 +1,255 @@
+extends Node
+## JSON persistence autoload for autosave and two manual slots (REQ-01, REQ-01-F1).
+## Stores schema v1 JSON files under saves_dir (default: user://saves/).
+
+signal save_completed(slot_name: String)
+signal load_failed(slot_name: String, error_key: String)
+
+const SAVE_VERSION: int = 1
+const SLOT_AUTOSAVE := "autosave"
+const SLOT_MANUAL_1 := "slot_1"
+const SLOT_MANUAL_2 := "slot_2"
+const VALID_SLOTS: Array[String] = [SLOT_AUTOSAVE, SLOT_MANUAL_1, SLOT_MANUAL_2]
+
+## Directory where save JSON files are written. Configurable for isolated headless tests.
+var saves_dir: String = "user://saves/"
+## Enabled once active gameplay begins (paused while TitleOverlay is open).
+var auto_save_enabled: bool = true
+## Last localization error key from a failed load_slot() call.
+var last_error_key: String = ""
+
+var _suppress_autosave: bool = false
+
+
+func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		saves_dir = "user://headless_saves/"
+		auto_save_enabled = false
+	_connect_game_state_signals()
+
+
+func _connect_game_state_signals() -> void:
+	if GameState == null:
+		return
+	GameState.ability_unlocked.connect(_on_progression_changed)
+	GameState.moon_button_locked.connect(_on_progression_changed)
+	GameState.clue_collected.connect(_on_progression_changed)
+	GameState.wall_shattered.connect(_on_progression_changed)
+	GameState.chest_opened.connect(_on_progression_changed)
+	GameState.outfit_changed.connect(_on_progression_changed)
+
+
+func _on_progression_changed(_arg: Variant = null) -> void:
+	save_autosave()
+
+
+func get_slot_path(slot_name: String) -> String:
+	var dir_path := saves_dir
+	if not dir_path.ends_with("/"):
+		dir_path += "/"
+	return dir_path + slot_name + ".json"
+
+
+func ensure_saves_dir() -> Error:
+	var dir_path := saves_dir.trim_suffix("/")
+	if dir_path.is_empty():
+		return ERR_INVALID_PARAMETER
+	return DirAccess.make_dir_recursive_absolute(dir_path)
+
+
+func save_autosave() -> bool:
+	if not auto_save_enabled or _suppress_autosave:
+		return false
+	if GameState == null or GameState.current_room_path.is_empty():
+		return false
+	return save_slot(SLOT_AUTOSAVE)
+
+
+func save_slot(slot_name: String) -> bool:
+	if not VALID_SLOTS.has(slot_name):
+		push_warning("SaveManager: unknown save slot '%s'" % slot_name)
+		return false
+	if GameState == null:
+		return false
+
+	var err := ensure_saves_dir()
+	if err != OK:
+		push_warning("SaveManager: failed to create saves directory '%s' (err=%d)" % [saves_dir, err])
+		return false
+
+	var payload: Dictionary = GameState.to_save_dict()
+	payload["version"] = SAVE_VERSION
+	payload["updated_unix"] = int(Time.get_unix_time_from_system())
+	payload["slot_name"] = slot_name
+
+	var json_text := JSON.stringify(payload, "\t")
+	var target_path := get_slot_path(slot_name)
+	var tmp_path := target_path + ".tmp"
+
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if f == null:
+		push_warning("SaveManager: could not open '%s' for writing" % tmp_path)
+		return false
+	f.store_string(json_text)
+	f.flush()
+	f.close()
+
+	if FileAccess.file_exists(target_path):
+		DirAccess.remove_absolute(target_path)
+	var rename_err := DirAccess.rename_absolute(tmp_path, target_path)
+	if rename_err != OK:
+		# Fallback to direct write if atomic rename fails on host filesystem.
+		var df := FileAccess.open(target_path, FileAccess.WRITE)
+		if df == null:
+			push_warning("SaveManager: failed to write '%s' (rename_err=%d)" % [target_path, rename_err])
+			return false
+		df.store_string(json_text)
+		df.flush()
+		df.close()
+		if FileAccess.file_exists(tmp_path):
+			DirAccess.remove_absolute(tmp_path)
+
+	last_error_key = ""
+	save_completed.emit(slot_name)
+	return true
+
+
+func read_slot_data(slot_name: String) -> Dictionary:
+	if not VALID_SLOTS.has(slot_name):
+		return {"ok": false, "error_key": "SAVE_ERR_MISSING", "exists": false}
+
+	var path := get_slot_path(slot_name)
+	if not FileAccess.file_exists(path):
+		return {"ok": false, "error_key": "SAVE_ERR_MISSING", "exists": false}
+
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	var raw := f.get_as_text()
+	f.close()
+
+	var json := JSON.new()
+	if json.parse(raw) != OK:
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	var parsed: Variant = json.data
+	if not (parsed is Dictionary):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+
+	var data: Dictionary = parsed as Dictionary
+	if not data.has("version") or not (data["version"] is int or data["version"] is float):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	if int(data["version"]) != SAVE_VERSION:
+		return {"ok": false, "error_key": "SAVE_ERR_VERSION", "exists": true}
+
+	var room_path := String(data.get("current_room_path", ""))
+	if room_path.is_empty() or not ResourceLoader.exists(room_path):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+
+	if data.has("unlocked_abilities") and not (data["unlocked_abilities"] is Dictionary):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	if data.has("equipped_outfit") and not (data["equipped_outfit"] is Dictionary):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+	if data.has("visited_rooms") and not (data["visited_rooms"] is Array):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+
+	return {"ok": true, "data": data, "exists": true, "error_key": ""}
+
+
+func load_slot(slot_name: String) -> bool:
+	var result := read_slot_data(slot_name)
+	if not bool(result.get("ok", false)):
+		var err_key := String(result.get("error_key", "SAVE_ERR_CORRUPT"))
+		last_error_key = err_key
+		push_warning("SaveManager: rejected load for '%s' (%s)" % [slot_name, err_key])
+		load_failed.emit(slot_name, err_key)
+		return false
+
+	_suppress_autosave = true
+	var applied := GameState.from_save_dict(result["data"] as Dictionary)
+	_suppress_autosave = false
+	if not applied:
+		last_error_key = "SAVE_ERR_CORRUPT"
+		push_warning("SaveManager: failed to apply save data for '%s'" % slot_name)
+		load_failed.emit(slot_name, last_error_key)
+		return false
+
+	last_error_key = ""
+	return true
+
+
+func has_valid_save(slot_name: String) -> bool:
+	return bool(read_slot_data(slot_name).get("ok", false))
+
+
+func has_any_valid_save() -> bool:
+	for slot in VALID_SLOTS:
+		if has_valid_save(slot):
+			return true
+	return false
+
+
+func get_slot_metadata(slot_name: String) -> Dictionary:
+	var result := read_slot_data(slot_name)
+	var exists := bool(result.get("exists", false))
+	var valid := bool(result.get("ok", false))
+	var meta := {
+		"slot": slot_name,
+		"exists": exists,
+		"valid": valid,
+		"corrupt": exists and not valid,
+		"room_id": "",
+		"room_path": "",
+		"updated_unix": 0,
+		"clues_count": 0,
+		"error_key": String(result.get("error_key", "")),
+	}
+	if valid:
+		var data: Dictionary = result["data"] as Dictionary
+		meta["room_id"] = String(data.get("current_room_id", ""))
+		meta["room_path"] = String(data.get("current_room_path", ""))
+		meta["updated_unix"] = int(data.get("updated_unix", 0))
+		var clues = data.get("collected_clues", [])
+		meta["clues_count"] = clues.size() if clues is Array else 0
+	return meta
+
+
+func list_slots_metadata() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	for slot in VALID_SLOTS:
+		items.append(get_slot_metadata(slot))
+	return items
+
+
+func get_newest_valid_slot() -> String:
+	var best_slot := ""
+	var best_time := -1
+	for slot in VALID_SLOTS:
+		var meta := get_slot_metadata(slot)
+		if bool(meta.get("valid", false)):
+			var ts := int(meta.get("updated_unix", 0))
+			if best_slot.is_empty() or ts > best_time:
+				best_time = ts
+				best_slot = slot
+	return best_slot
+
+
+func delete_slot(slot_name: String) -> bool:
+	if not VALID_SLOTS.has(slot_name):
+		return false
+	var path := get_slot_path(slot_name)
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(path) == OK
+
+
+func clear_all_saves() -> void:
+	for slot in VALID_SLOTS:
+		delete_slot(slot)
+
+
+func run_without_autosave(fn: Callable) -> void:
+	var prev := _suppress_autosave
+	_suppress_autosave = true
+	if fn.is_valid():
+		fn.call()
+	_suppress_autosave = prev

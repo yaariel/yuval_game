@@ -5,19 +5,26 @@ extends Node2D
 ## shared glade tileset helpers, Reset Chime handling (REQ-04), and safe-ledge tracking (REQ-07).
 
 signal reset_chime_triggered(reset_count: int)
+signal banner_changed(banner_key: String)
+signal camera_pan_finished
 
 const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
 const TILE_SIZE := Vector2i(16, 16)
+const VIEWPORT_SIZE := Vector2(480.0, 270.0)
 
 static var _glade_tileset_cache: Dictionary = {}
 
 @export var room_id: String = ""
 @export var camera_bounds: Rect2i = Rect2i(0, 0, 640, 270)
 @export var default_spawn_name: String = "start"
+@export var banner_key: String = ""
 
 ## Set to the room's entry spawn by World.load_room() for non-punishing hazard recovery (AD-6).
 var last_safe_position: Vector2 = Vector2.ZERO
 var _active_player: Player = null
+var _camera_pan_tween: Tween = null
+var _camera_pan_active: bool = false
+var _camera_pan_on_complete: Callable = Callable()
 
 
 func get_spawn_position(spawn_name: String) -> Vector2:
@@ -65,11 +72,115 @@ func _collect_star_blocks(node: Node, blocks: Array[Node]) -> void:
 		_collect_star_blocks(child, blocks)
 
 
+func _exit_tree() -> void:
+	cancel_camera_pan(false)
+
+
+func get_active_banner_key() -> String:
+	return banner_key
+
+
+func is_camera_pan_active() -> bool:
+	return _camera_pan_active
+
+
+## Smoothly pans the player's Camera2D across world waypoints while freezing player & room hazards (REQ-06, AD-9).
+## Each waypoint is either a Vector2 or a Dictionary: {target: Vector2, duration: float, hold: float, callback: Callable}.
+func play_camera_pan(waypoints: Array, on_complete: Callable = Callable(), return_duration: float = 0.55) -> bool:
+	var p := _get_active_player()
+	if p == null or p.camera == null or waypoints.is_empty():
+		if on_complete.is_valid():
+			on_complete.call()
+		return false
+
+	cancel_camera_pan(false)
+	_camera_pan_active = true
+	_camera_pan_on_complete = on_complete
+	p.set_input_enabled(false)
+
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	_camera_pan_tween = tween
+
+	var base_center := _clamp_camera_center(p.camera.global_position)
+	for wp in waypoints:
+		var target_pos := p.global_position
+		var duration := 0.7
+		var hold := 0.6
+		var step_cb := Callable()
+		if wp is Vector2:
+			target_pos = wp as Vector2
+		elif wp is Dictionary:
+			var d := wp as Dictionary
+			target_pos = d.get("target", p.global_position) as Vector2
+			duration = float(d.get("duration", 0.7))
+			hold = float(d.get("hold", 0.6))
+			var raw_cb = d.get("callback", Callable())
+			if raw_cb is Callable:
+				step_cb = raw_cb as Callable
+
+		var clamped_center := _clamp_camera_center(target_pos)
+		var target_offset := clamped_center - base_center
+		tween.tween_property(p.camera, "offset", target_offset, maxf(duration, 0.01))
+		if step_cb.is_valid():
+			tween.tween_callback(step_cb)
+		if hold > 0.0:
+			tween.tween_interval(hold)
+
+	tween.tween_property(p.camera, "offset", Vector2.ZERO, maxf(return_duration, 0.01))
+	tween.tween_callback(_finish_camera_pan)
+	return true
+
+
+func cancel_camera_pan(restore_input: bool = true) -> void:
+	if _camera_pan_tween != null and _camera_pan_tween.is_valid():
+		_camera_pan_tween.kill()
+	_camera_pan_tween = null
+	_camera_pan_on_complete = Callable()
+	var was_active := _camera_pan_active
+	_camera_pan_active = false
+	var p := _get_active_player()
+	if p != null:
+		if p.camera != null:
+			p.camera.offset = Vector2.ZERO
+		if was_active and restore_input:
+			p.set_input_enabled(true)
+
+
+func _finish_camera_pan() -> void:
+	var cb := _camera_pan_on_complete
+	_camera_pan_on_complete = Callable()
+	_camera_pan_tween = null
+	_camera_pan_active = false
+	var p := _get_active_player()
+	if p != null and p.camera != null:
+		p.camera.offset = Vector2.ZERO
+	if cb.is_valid():
+		cb.call()
+	if camera_pan_finished.get_connections().is_empty():
+		if p != null:
+			p.set_input_enabled(true)
+	else:
+		camera_pan_finished.emit()
+
+
+func _clamp_camera_center(world_pos: Vector2) -> Vector2:
+	var half_vp := VIEWPORT_SIZE * 0.5
+	var min_x := float(camera_bounds.position.x) + half_vp.x
+	var max_x := float(camera_bounds.end.x) - half_vp.x
+	var min_y := float(camera_bounds.position.y) + half_vp.y
+	var max_y := float(camera_bounds.end.y) - half_vp.y
+	var cx := float(camera_bounds.position.x + camera_bounds.end.x) * 0.5 if min_x > max_x else clampf(world_pos.x, min_x, max_x)
+	var cy := float(camera_bounds.position.y + camera_bounds.end.y) * 0.5 if min_y > max_y else clampf(world_pos.y, min_y, max_y)
+	return Vector2(cx, cy)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("reset_chime") or event.is_echo():
 		return
 	var p := _get_active_player()
-	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF:
+	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF or not p.is_on_floor():
 		return
 	var blocks := get_star_blocks()
 	if blocks.is_empty():
