@@ -6,6 +6,7 @@ extends Area2D
 signal lit_changed(is_lit: bool)
 
 var is_lit: bool = false
+var last_change_silent: bool = false
 var _lit_emitters: Dictionary = {}
 
 @onready var glow_aura: Polygon2D = $GlowAura
@@ -27,6 +28,7 @@ func set_lit_by(emitter_id: int, lit: bool, silent: bool = false) -> void:
 	var now_lit := not _lit_emitters.is_empty()
 	if now_lit != is_lit:
 		is_lit = now_lit
+		last_change_silent = silent
 		_update_visuals()
 		if is_lit and not silent:
 			SfxPlayer.play("chime", -8.0)

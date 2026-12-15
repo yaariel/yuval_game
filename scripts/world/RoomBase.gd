@@ -381,3 +381,11 @@ func _create_glade_tileset(collision_layer_bits: int, is_one_way: bool) -> TileS
 
 	_glade_tileset_cache[cache_key] = ts
 	return ts
+
+
+## Shared single-source helper for world-space AABB of a RectangleShape2D CollisionShape2D.
+static func get_rect_shape_bounds(shape_node: CollisionShape2D, fallback: Rect2) -> Rect2:
+	if shape_node != null and shape_node.shape is RectangleShape2D:
+		var size := (shape_node.shape as RectangleShape2D).size
+		return Rect2(shape_node.global_position - size * 0.5, size)
+	return fallback

@@ -14,6 +14,14 @@ func set_beam_shimmer(active: bool) -> void:
 		_beam_shimmer_phase = 0.0
 
 
+func reset_beam_shimmer(owner: Node2D) -> void:
+	_beam_shimmer_active = false
+	_beam_shimmer_phase = 0.0
+	_shimmer_applied = false
+	if owner != null:
+		owner.modulate = Color.WHITE
+
+
 func is_beam_shimmer_active() -> bool:
 	return _beam_shimmer_active
 

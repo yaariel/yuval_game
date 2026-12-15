@@ -14,6 +14,7 @@ func _ready() -> void:
 
 func _build_tile_layers() -> void:
 	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
+	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
 		_place_cavern_shell(solid_tiles, 45, true, true)
@@ -30,10 +31,16 @@ func _build_tile_layers() -> void:
 		for y in range(1, 5):
 			solid_tiles.set_cell(Vector2i(26, y), 0, TILE_CAVERN_MID)
 
+		# Solid ceiling baffle (col 36, rows 1..9) prevents jumping/air-dashing horizontally from the
+		# upper balcony (row 8) into SunDoorExit's return gap (col 38, rows 5..7), while leaving
+		# col 37 open for dropping from the return gap and rows 10..13 open along the main hall floor.
+		for y in range(1, 10):
+			solid_tiles.set_cell(Vector2i(36, y), 0, TILE_CAVERN_MID)
+
 		# SunDoorExit divider wall at col 38 with always-open right-side one-way return ledges.
 		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 38, 40, 42, 39, 41)
 
-	if one_way_ledges.get_used_cells().size() <= 6:
+	if one_way_was_empty:
 		# Step-up ledges to reach MirrorToggle (row 11) and upper chest balcony (row 8).
 		_place_one_way_ledge(one_way_ledges, 13, 17, 12)
 		_place_one_way_ledge(one_way_ledges, 13, 16, 9)

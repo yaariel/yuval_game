@@ -58,6 +58,7 @@ var _animator := PlayerAnimator.new()
 var _vfx := PlayerVfx.new()
 
 @onready var sprite: Sprite2D = $Sprite2D
+@onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var camera: Camera2D = $Camera2D
 @onready var head_socket: Marker2D = $HeadSocket
 @onready var head_accessory: Sprite2D = $HeadSocket/Accessory
@@ -108,12 +109,10 @@ func place_at(pos: Vector2) -> void:
 	_can_air_dash = true
 	_beam_shimmer_sources.clear()
 	_beam_shimmer_manual = false
-	_vfx.set_beam_shimmer(false)
-	modulate = Color.WHITE
+	_vfx.reset_beam_shimmer(self)
 	_vfx.set_dash_particles(dash_particles, false)
 	if sprite != null:
 		sprite.rotation = 0.0
-	modulate = Color.WHITE
 	if sparkle_trail.emitting:
 		sparkle_trail.restart()
 	reset_physics_interpolation()
@@ -213,11 +212,10 @@ func _sync_beam_shimmer() -> void:
 
 ## Returns Lily's axis-aligned world-space collision bounds from CollisionShape2D (single source of truth).
 func get_world_bounds() -> Rect2:
-	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if cs != null and cs.shape is RectangleShape2D:
-		var size := (cs.shape as RectangleShape2D).size
-		return Rect2(cs.global_position - size * 0.5, size)
-	return Rect2(global_position + Vector2(-5.0, -16.0), Vector2(10.0, 16.0))
+	return RoomBase.get_rect_shape_bounds(
+		collision_shape,
+		Rect2(global_position + Vector2(-5.0, -16.0), Vector2(10.0, 16.0))
+	)
 
 
 ## Returns true if an unpinned StarBlock is immediately beside Lily.
@@ -458,7 +456,7 @@ func _process_dash(delta: float) -> void:
 		var collider := col.get_collider()
 		if collider is CrackedWall:
 			(collider as CrackedWall).shatter()
-		elif collider is CrystalMirror and absf(col.get_normal().x) > 0.5:
+		elif collider is CrystalMirror and col.get_normal().x * float(_dash_dir) < -0.5:
 			(collider as CrystalMirror).try_flip_from_dash(_dash_id)
 			hit_mirror = true
 

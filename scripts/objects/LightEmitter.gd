@@ -30,6 +30,12 @@ var _has_traced_once: bool = false
 func _ready() -> void:
 	add_to_group("light_emitter")
 	_sync_emitter_visual()
+	call_deferred("_initial_trace_if_needed")
+
+
+func _initial_trace_if_needed() -> void:
+	if is_inside_tree() and not _has_traced_once:
+		trace_beam()
 
 
 func _exit_tree() -> void:
@@ -38,6 +44,8 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _has_traced_once and World.is_paused_in_tree(get_tree()):
+		return
 	trace_beam()
 
 
@@ -84,12 +92,13 @@ func trace_beam() -> void:
 		var collider = hit["collider"]
 		if collider is CrystalMirror:
 			var mirror := collider as CrystalMirror
-			beam_points.append(mirror.global_position)
+			var reflect_pt := Vector2(mirror.global_position.x, origin.y) if dir.x != 0 else Vector2(origin.x, mirror.global_position.y)
+			beam_points.append(reflect_pt)
 			if bounce_count >= MAX_BOUNCES:
 				break
 			bounce_count += 1
 			dir = mirror.reflect(dir)
-			origin = mirror.global_position
+			origin = reflect_pt
 			exclude_rids = [mirror.get_rid()]
 			continue
 		elif collider is SunCrystal:

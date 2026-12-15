@@ -25,11 +25,14 @@ func _ready() -> void:
 	add_to_group("sun_door")
 	set_physics_process(false)
 	if overlap_area != null:
-		overlap_area.body_exited.connect(_on_overlap_body_exited)
+		overlap_area.monitoring = false
+		overlap_area.monitorable = false
 	if not crystal_path.is_empty():
 		var node := get_node_or_null(crystal_path)
 		if node is SunCrystal:
 			bind_crystal(node as SunCrystal)
+	if collision_shape != null:
+		collision_shape.disabled = is_open
 	_sync_visuals()
 
 
@@ -54,7 +57,7 @@ func is_solid_blocking() -> bool:
 	return collision_shape != null and not collision_shape.disabled
 
 
-func set_lit(lit: bool) -> void:
+func set_lit(lit: bool, silent: bool = false) -> void:
 	_desired_open = lit
 	if lit:
 		_pending_close = false
@@ -64,7 +67,8 @@ func set_lit(lit: bool) -> void:
 			if collision_shape != null:
 				collision_shape.disabled = true
 			_sync_visuals()
-			opened.emit()
+			if not silent:
+				opened.emit()
 		else:
 			_sync_visuals()
 	else:
@@ -80,23 +84,16 @@ func set_lit(lit: bool) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if World.is_paused_in_tree(get_tree()):
+		return
 	if _pending_close and not _desired_open:
 		if not _has_blocking_overlap():
 			_complete_close()
 
 
 func _on_crystal_lit_changed(lit: bool) -> void:
-	set_lit(lit)
-
-
-func _on_overlap_body_exited(_body: Node2D) -> void:
-	if _pending_close and not _desired_open:
-		call_deferred("_try_finish_pending_close")
-
-
-func _try_finish_pending_close() -> void:
-	if is_inside_tree() and _pending_close and not _desired_open and not _has_blocking_overlap():
-		_complete_close()
+	var silent := _linked_crystal != null and is_instance_valid(_linked_crystal) and _linked_crystal.last_change_silent
+	set_lit(lit, silent)
 
 
 func _complete_close() -> void:
@@ -110,10 +107,10 @@ func _complete_close() -> void:
 
 
 func _get_doorway_bounds() -> Rect2:
-	if overlap_shape != null and overlap_shape.shape is RectangleShape2D:
-		var size := (overlap_shape.shape as RectangleShape2D).size
-		return Rect2(overlap_shape.global_position - size * 0.5, size)
-	return Rect2(global_position + Vector2(-9.0, -48.0), Vector2(18.0, 48.0))
+	return RoomBase.get_rect_shape_bounds(
+		overlap_shape,
+		Rect2(global_position + Vector2(-9.0, -48.0), Vector2(18.0, 48.0))
+	)
 
 
 func _has_blocking_overlap() -> bool:
@@ -124,10 +121,10 @@ func _has_blocking_overlap() -> bool:
 		return false
 	var door_rect := _get_doorway_bounds()
 	for p_node in tree.get_nodes_in_group("player"):
-		if p_node is Player and door_rect.intersects((p_node as Player).get_world_bounds()):
+		if p_node is Player and door_rect.intersects((p_node as Player).get_world_bounds(), true):
 			return true
 	for b_node in tree.get_nodes_in_group("star_block"):
-		if b_node is StarBlock and door_rect.intersects((b_node as StarBlock).get_world_bounds()):
+		if b_node is StarBlock and door_rect.intersects((b_node as StarBlock).get_world_bounds(), true):
 			return true
 	return false
 

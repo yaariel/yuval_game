@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern3.gd" id="1_cavern3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -10,25 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonButton.tscn" id="8_button"]
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="9_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="10_exit"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_c3_prompt"]
-bg_color = Color(0.145, 0.11, 0.24, 0.88)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.74, 0.88, 1, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-content_margin_left = 6.0
-content_margin_top = 2.0
-content_margin_right = 6.0
-content_margin_bottom = 2.0
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_preview_sign"]
-size = Vector2(40, 44)
+[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="11_signpost"]
 
 [node name="Cavern3" type="Node2D"]
 script = ExtResource("1_cavern3")
@@ -99,55 +81,13 @@ polygon = PackedVector2Array(-24, 0, -24, -40, -14, -54, 0, -58, 14, -54, 24, -4
 color = Color(0.68, 0.84, 1, 0.42)
 polygon = PackedVector2Array(-15, 0, -15, -36, -9, -46, 0, -49, 9, -46, 15, -36, 15, 0)
 
-[node name="Cavern4PreviewSign" type="Area2D" parent="."]
+[node name="Cavern4PreviewSign" parent="." instance=ExtResource("11_signpost")]
 position = Vector2(604, 224)
-collision_layer = 8
-collision_mask = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Cavern4PreviewSign"]
-position = Vector2(0, -20)
-shape = SubResource("RectangleShape2D_preview_sign")
-
-[node name="Post" type="Polygon2D" parent="Cavern4PreviewSign"]
-color = Color(0.46, 0.36, 0.58, 1)
-polygon = PackedVector2Array(-3, 0, 3, 0, 3, -18, -3, -18)
-
-[node name="Board" type="Polygon2D" parent="Cavern4PreviewSign"]
-color = Color(0.66, 0.74, 0.94, 1)
-polygon = PackedVector2Array(-14, -14, 14, -14, 14, -30, -14, -30)
-
-[node name="CrystalEmblem" type="Polygon2D" parent="Cavern4PreviewSign"]
-color = Color(0.96, 0.88, 0.54, 1)
-polygon = PackedVector2Array(0, -28, 5, -22, 0, -16, -5, -22)
-
-[node name="PromptRoot" type="Control" parent="Cavern4PreviewSign"]
-visible = false
-z_index = 8
-layout_direction = 2
-layout_mode = 3
-anchors_preset = 0
-offset_left = -74.0
-offset_top = -60.0
-offset_right = 74.0
-offset_bottom = -40.0
-mouse_filter = 2
-
-[node name="PromptPanel" type="PanelContainer" parent="Cavern4PreviewSign/PromptRoot"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_c3_prompt")
-
-[node name="PromptLabel" type="Label" parent="Cavern4PreviewSign/PromptRoot/PromptPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_font_sizes/font_size = 9
-text = ""
-horizontal_alignment = 1
-vertical_alignment = 1
+prompt_key = "CAVERN4_PREVIEW_PROMPT"
+dialogue_key = "CAVERN4_PREVIEW_SIGN"
+post_color = Color(0.46, 0.36, 0.58, 1)
+board_color = Color(0.66, 0.74, 0.94, 1)
+emblem_color = Color(0.96, 0.88, 0.54, 1)
 
 [node name="ExitToCavern2" parent="." instance=ExtResource("10_exit")]
 position = Vector2(8, 200)

@@ -17,6 +17,7 @@ var home_position: Vector2 = Vector2.ZERO
 var is_locked_on_button: bool = false
 var _player_near: Player = null
 
+@onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var body_poly: Polygon2D = $BodyPoly
 @onready var inner_poly: Polygon2D = $InnerPoly
 @onready var star_emblem: Polygon2D = $StarEmblem
@@ -46,11 +47,10 @@ func _ready() -> void:
 
 ## Returns the StarBlock's axis-aligned world-space collision bounds from CollisionShape2D.
 func get_world_bounds() -> Rect2:
-	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if cs != null and cs.shape is RectangleShape2D:
-		var size := (cs.shape as RectangleShape2D).size
-		return Rect2(cs.global_position - size * 0.5, size)
-	return Rect2(global_position + Vector2(-8.0, -16.0), Vector2(16.0, 16.0))
+	return RoomBase.get_rect_shape_bounds(
+		collision_shape,
+		Rect2(global_position + Vector2(-8.0, -16.0), Vector2(16.0, 16.0))
+	)
 
 
 func _process(_delta: float) -> void:

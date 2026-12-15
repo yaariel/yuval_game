@@ -1,0 +1,72 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/Signpost.gd" id="1_signpost"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_signpost"]
+size = Vector2(40, 44)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_signpost_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.74, 0.88, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[node name="Signpost" type="Area2D"]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_signpost")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_signpost")
+
+[node name="Post" type="Polygon2D" parent="."]
+color = Color(0.52, 0.34, 0.2, 1)
+polygon = PackedVector2Array(-3, 0, 3, 0, 3, -18, -3, -18)
+
+[node name="Board" type="Polygon2D" parent="."]
+color = Color(0.76, 0.56, 0.34, 1)
+polygon = PackedVector2Array(-14, -14, 14, -14, 14, -30, -14, -30)
+
+[node name="Emblem" type="Polygon2D" parent="."]
+color = Color(0.62, 0.86, 1, 1)
+polygon = PackedVector2Array(0, -28, 5, -22, 0, -16, -5, -22)
+
+[node name="PromptRoot" type="Control" parent="."]
+visible = false
+z_index = 8
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -74.0
+offset_top = -60.0
+offset_right = 74.0
+offset_bottom = -40.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_signpost_prompt")
+
+[node name="PromptLabel" type="Label" parent="PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -398,9 +398,46 @@ func _run() -> void:
 	_check(c2_door_chest.is_open and not c2_door_exit.is_open,
 		"Shattering Cavern2CrackedWall must open SunDoorChest while SunDoorExit stays closed")
 
-	# Open MidCavernChest -> unlocks palette_crystal!
+	# REQ-10: Climb Cavern 2 step-up ledges (row 12 -> row 9 -> row 8 balcony across UpperMirror)
+	# via real physics, walk through open SunDoorChest to MidCavernChest, and press interact to unlock palette_crystal!
 	var mid_chest = c2.get_node("MidCavernChest")
-	mid_chest.open_chest()
+	player.place_at(Vector2(232.0, 224.0))
+	player.facing = 1
+	await physics_frame
+	# Jump onto row 12 ledge (y=192).
+	Input.action_press("jump")
+	for _c2_j1 in range(24):
+		await physics_frame
+	Input.action_release("jump")
+	for _c2_s1 in range(18):
+		await physics_frame
+	_check(player.global_position.y <= 194.0 and player.is_on_floor(),
+		"REQ-10: Lily must reach Cavern2 row 12 ledge via real-physics jump (y=%.1f)" % player.global_position.y)
+	# Jump onto row 9 ledge (y=144).
+	Input.action_press("jump")
+	for _c2_j2 in range(28):
+		await physics_frame
+	Input.action_release("jump")
+	for _c2_s2 in range(20):
+		await physics_frame
+	_check(player.global_position.y <= 146.0 and player.is_on_floor(),
+		"REQ-10: Lily must reach Cavern2 row 9 ledge via real-physics jump (y=%.1f)" % player.global_position.y)
+	# Jump right across UpperMirror onto row 8 balcony (y=128) and walk through open SunDoorChest to MidCavernChest.
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	for _c2_j3 in range(24):
+		await physics_frame
+	Input.action_release("jump")
+	for _c2_walk in range(135):
+		await physics_frame
+		if player.global_position.x >= 486.0 and absf(player.global_position.y - 128.0) < 2.0:
+			break
+	Input.action_release("move_right")
+	for _c2_settle_chest in range(10):
+		await physics_frame
+	_check(player.global_position.x >= 470.0 and absf(player.global_position.y - 128.0) < 2.0 and player.is_on_floor(),
+		"REQ-10: Lily must reach Cavern2 MidCavernChest on upper balcony via real-physics platforming (pos=%s)" % str(player.global_position))
+	mid_chest._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(gs.is_chest_opened("cavern_2:crystal_palette_chest"), "MidCavernChest must persist opened in GameState")
 	_check(gs.unlocked_outfits.has("palette_crystal"), "MidCavernChest must unlock palette_crystal")
@@ -408,21 +445,44 @@ func _run() -> void:
 		world.dialogue_box.close()
 		await process_frame
 
-	# REQ-10-F1: Behind Cavern2 SunDoorChest, press grounded R and walk right off the one-way drop back to main hall (y=224).
-	player.place_at(Vector2(488.0, 128.0))
-	await physics_frame
+	# REQ-10-F1 + baffle guard: Behind Cavern2 SunDoorChest, press grounded R and attempt to jump + air-dash
+	# right off the balcony toward SunDoorExit's return gap -> solid col 36 baffle must block sequence-break
+	# and drop Lily cleanly onto the main hall floor (y=224, left of SunDoorExit).
 	c2._unhandled_input(_action_event("reset_chime", true))
 	await physics_frame
 	Input.action_press("move_right")
-	for _c2_drop in range(55):
+	for _c2_drop in range(38):
 		await physics_frame
+		if _c2_drop == 22:
+			Input.action_press("jump")
+		elif _c2_drop == 28:
+			Input.action_release("jump")
+			Input.action_press("dash")
+		elif _c2_drop == 30:
+			Input.action_release("dash")
 	Input.action_release("move_right")
-	for _c2_settle in range(30):
+	for _c2_settle in range(60):
 		await physics_frame
+		if player.is_on_floor():
+			break
 	_check(absf(player.global_position.y - 224.0) < 2.0 and player.global_position.x < c2_door_exit.global_position.x - 16.0 and player.is_on_floor(),
-		"REQ-10-F1: Real-physics return behind Cavern2 SunDoorChest must drop cleanly to main hall (pos=%s)" % str(player.global_position))
+		"REQ-10-F1: Cavern2 balcony baffle must prevent skipping SunDoorExit and drop Lily to main hall (pos=%s)" % str(player.global_position))
 
-	# Dash MirrorToggle on the one-way ledge -> toggles beam to LowerMirror -> SunCrystalExit -> opens SunDoorExit!
+	# Verify dashing AWAY while flush against a CrystalMirror does NOT flip it behind Lily.
+	var c2_toggle = c2.get_node("MirrorToggle")
+	player.place_at(Vector2(280.0, 192.0))
+	player.facing = -1
+	await physics_frame
+	Input.action_press("dash")
+	for _away_f in range(10):
+		await physics_frame
+		if _away_f == 1:
+			Input.action_release("dash")
+	await physics_frame
+	_check(c2_toggle.angle_state == 0 and player.global_position.x < 260.0,
+		"Dashing away from flush CrystalMirror must not flip it behind Lily (angle=%d, x=%.1f)" % [c2_toggle.angle_state, player.global_position.x])
+
+	# Dash MirrorToggle head-on on the one-way ledge -> toggles beam to LowerMirror -> SunCrystalExit -> opens SunDoorExit!
 	player.place_at(Vector2(268.0, 192.0))
 	player.facing = 1
 	await physics_frame
@@ -437,7 +497,6 @@ func _run() -> void:
 		"Flipping Cavern2 MirrorToggle must close SunDoorChest and open SunDoorExit")
 
 	# REQ-10-F1: Behind Cavern2 SunDoorExit (even after flipping beam away so door closes), grounded R + real-physics return over ledges works!
-	var c2_toggle = c2.get_node("MirrorToggle")
 	c2_toggle.angle_state = 0
 	await physics_frame
 	await physics_frame
@@ -497,12 +556,62 @@ func _run() -> void:
 		"REQ-07/REQ-10: Cavern3 StarBlock1 must block CrossingEmitter vertical beam (got end y=%.1f)" % c3_end.y)
 	_check(not c3_door.is_open, "Cavern3 SunDoorC3 must start closed")
 
-	# Push StarBlock1 onto MoonButton1 -> locks permanently, opens MoonWall1, and clears vertical beam through OneWayLedges!
-	c3_block.global_position = c3_button.global_position
+	# REQ-07: Verify closed MoonWall1 blocks CrossingEmitter's reflected beam before MoonButton1 locks!
+	c3_block.global_position = Vector2(200.0, 160.0)
+	c3_mirror.angle_state = 1
+	await physics_frame
+	await physics_frame
+	var mw_end: Vector2 = c3_emitter.beam_points[c3_emitter.beam_points.size() - 1]
+	_check(mw_end.x <= 472.0 and not c3_crystal.is_lit and not c3_door.is_open,
+		"REQ-07: Closed MoonWall1 must block CrossingEmitter beam before MoonButton1 locks (end_x=%.1f)" % mw_end.x)
+	c3_mirror.angle_state = 0
+	c3_block.global_position = Vector2(248.0, 160.0)
+	await physics_frame
+	await physics_frame
+
+	# Climb Cavern 3 step-up ledges (row 12 -> row 10) via real physics and push StarBlock1 onto MoonButton1!
+	player.place_at(Vector2(128.0, 224.0))
+	player.facing = 1
+	await physics_frame
+	Input.action_press("jump")
+	for _c3_j1 in range(24):
+		await physics_frame
+	Input.action_release("jump")
+	for _c3_s1 in range(18):
+		await physics_frame
+	_check(player.global_position.y <= 194.0 and player.is_on_floor(),
+		"REQ-10: Lily must reach Cavern3 row 12 step-up ledge via real-physics jump (y=%.1f)" % player.global_position.y)
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	for _c3_j2 in range(26):
+		await physics_frame
+	Input.action_release("jump")
+	for _c3_s2 in range(25):
+		await physics_frame
+		if player.global_position.x >= 184.0 and player.is_on_floor():
+			break
+	Input.action_release("move_right")
+	for _c3_settle_top in range(8):
+		await physics_frame
+	_check(absf(player.global_position.y - 160.0) < 2.0 and player.is_on_floor(),
+		"REQ-10: Lily must reach Cavern3 row 10 one-way bridge via real-physics platforming (pos=%s)" % str(player.global_position))
+	# Walk right until adjacent to StarBlock1, then hold interact + move_right to push it onto MoonButton1!
+	Input.action_press("move_right")
+	for _c3_approach in range(60):
+		await physics_frame
+		if player.has_adjacent_star_block():
+			break
+	Input.action_press("interact")
+	for _c3_push in range(140):
+		await physics_frame
+		if c3_button.is_locked:
+			break
+	Input.action_release("move_right")
+	Input.action_release("interact")
 	await physics_frame
 	await physics_frame
 	_check(c3_button.is_locked and gs.is_moon_button_locked("cavern_3:beam_clear_moon"),
-		"REQ-10: StarBlock1 on MoonButton1 must permanently lock cavern_3:beam_clear_moon")
+		"REQ-10: Pushing StarBlock1 onto MoonButton1 via real physics must permanently lock cavern_3:beam_clear_moon")
 	await physics_frame
 	var c3_end_cleared: Vector2 = c3_emitter.beam_points[c3_emitter.beam_points.size() - 1]
 	_check(c3_emitter.bounce_count == 1 and absf(c3_end_cleared.y - 216.0) < 2.0,
@@ -545,14 +654,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(c3_prompt.visible, "REQ-10: Cavern4PreviewSign prompt must appear when Lily stands at sign")
-	c3._unhandled_input(_action_event("interact", true))
+	c3.get_node("Cavern4PreviewSign")._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CAVERN4_PREVIEW_SIGN"),
 		"REQ-10: Pressing interact at Cavern4PreviewSign must display spoiler-free CAVERN4_PREVIEW_SIGN")
 	world.dialogue_box.close()
 	await process_frame
 
-	# REQ-10: PauseMenu World Map registers cavern_1, cavern_2, cavern_3 with 0 chest icons.
+	# REQ-10: PauseMenu World Map registers cavern_1, cavern_2, cavern_3 with 0 chest icons and displays MAP_BIOME_CAVERNS.
 	world.open_pause_menu()
 	await process_frame
 	var map_rooms: Array = world.pause_menu.get_displayed_map_rooms()
@@ -560,8 +669,39 @@ func _run() -> void:
 		"REQ-10: PauseMenu map must display cavern_1, cavern_2, cavern_3; got %s" % str(map_rooms))
 	_check(world.pause_menu.get_displayed_chest_icon_count() == 0,
 		"PauseMenu map must show 0 chest icons while has_treasure_compass == false")
+	_check(world.pause_menu.map_current_label.text.contains(Loc.tr_safe("MAP_BIOME_CAVERNS")),
+		"PauseMenu current room label must display MAP_BIOME_CAVERNS in Crystal Caverns; got '%s'" % world.pause_menu.map_current_label.text)
 	world.pause_menu.close()
 	await process_frame
+
+	# Backtracking exits: Cavern3 -> Cavern2 -> Cavern1 -> Room5 (verifies from_cavern_* spawns and no bounce-back / arch hijack).
+	world._transition_cooldown = 0.0
+	c3.get_node("ExitToCavern2")._on_body_entered(player)
+	await process_frame
+	await process_frame
+	await physics_frame
+	_check(world.current_room.room_id == "cavern_2" and player.global_position.distance_to(world.current_room.get_spawn_position("from_cavern_3")) < 2.0,
+		"Cavern3 ExitToCavern2 must return Lily to Cavern2 Spawns/from_cavern_3")
+	world._transition_cooldown = 0.0
+	world.current_room.get_node("ExitToCavern1")._on_body_entered(player)
+	await process_frame
+	await process_frame
+	await physics_frame
+	_check(world.current_room.room_id == "cavern_1" and player.global_position.distance_to(world.current_room.get_spawn_position("from_cavern_2")) < 2.0,
+		"Cavern2 ExitToCavern1 must return Lily to Cavern1 Spawns/from_cavern_2")
+	world._transition_cooldown = 0.0
+	world.current_room.get_node("ExitToRoom5")._on_body_entered(player)
+	await process_frame
+	await process_frame
+	await physics_frame
+	_check(world.current_room.room_id == "room_5" and player.global_position.distance_to(world.current_room.get_spawn_position("from_cavern_1")) < 2.0,
+		"Cavern1 ExitToRoom5 must return Lily to Room5 Spawns/from_cavern_1 without bounce-back")
+	Input.action_press("move_left")
+	for _back_f in range(60):
+		await physics_frame
+	Input.action_release("move_left")
+	_check(world.current_room.room_id == "room_5" and player.global_position.x < 700.0,
+		"Walking left from Room5 from_cavern_1 past elevated FairyArchExit must stay in room_5 (room=%s, x=%.1f)" % [world.current_room.room_id, player.global_position.x])
 
 	# REQ-10: Mid-cavern outfit (palette_crystal) equips cleanly via Room 1 Dress-Up Mirror.
 	_check(gs.set_equipped("palette_id", "palette_crystal"),
@@ -688,6 +828,22 @@ func _test_five_bounce_loop_and_multi_emitter() -> void:
 	await physics_frame
 	_check(not door.is_open and door.is_solid_blocking(),
 		"REQ-09-F1: SunDoor must close cleanly once StarBlock clears doorway")
+
+	# REQ-07: Verify a closed SunDoor blocks a LightEmitter beam from reaching a SunCrystal behind it.
+	var behind_crystal = crystal_scene.instantiate()
+	behind_crystal.position = Vector2(420, 100)
+	arena.add_child(behind_crystal)
+
+	var door_blocker_emitter = emitter_scene.instantiate()
+	door_blocker_emitter.position = Vector2(320, 100)
+	door_blocker_emitter.direction = Vector2i.RIGHT
+	arena.add_child(door_blocker_emitter)
+
+	await physics_frame
+	await physics_frame
+	var door_beam_end: Vector2 = door_blocker_emitter.beam_points[door_blocker_emitter.beam_points.size() - 1]
+	_check(door_beam_end.x <= door.position.x + 2.0 and not behind_crystal.is_lit,
+		"REQ-07: Closed SunDoor must block rainbow beam from reaching SunCrystal behind it (end_x=%.1f)" % door_beam_end.x)
 
 	arena.queue_free()
 	await process_frame

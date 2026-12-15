@@ -10,6 +10,12 @@ const BIOME_COLORS := {
 	"caverns": Color(0.48, 0.8, 1.0, 1.0),
 }
 
+const BIOME_TITLE_KEYS := {
+	"glade": "MAP_BIOME_GLADE",
+	"shrine": "MAP_BIOME_SHRINE",
+	"caverns": "MAP_BIOME_CAVERNS",
+}
+
 const ROOM_ORDER: Array[String] = [
 	"room_1",
 	"room_2",
@@ -116,3 +122,7 @@ static func get_all_room_ids() -> Array[String]:
 
 static func get_biome_color(biome: String) -> Color:
 	return BIOME_COLORS.get(biome, Color(0.8, 0.8, 0.9, 1.0)) as Color
+
+
+static func get_biome_title_key(biome: String) -> String:
+	return String(BIOME_TITLE_KEYS.get(biome, ""))

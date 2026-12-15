@@ -218,7 +218,12 @@ func _rebuild_map() -> void:
 	var current_info := RoomGraph.get_room(GameState.current_room_id)
 	if not current_info.is_empty():
 		var room_name := Loc.tr_safe(String(current_info.get("title_key", GameState.current_room_id)))
-		map_current_label.text = "%s: %s" % [Loc.tr_safe("MAP_CURRENT_MARKER"), room_name]
+		var biome_key := RoomGraph.get_biome_title_key(String(current_info.get("biome", "")))
+		var biome_name := Loc.tr_safe(biome_key) if not biome_key.is_empty() else ""
+		if not biome_name.is_empty() and biome_name != room_name:
+			map_current_label.text = "%s: %s — %s" % [Loc.tr_safe("MAP_CURRENT_MARKER"), biome_name, room_name]
+		else:
+			map_current_label.text = "%s: %s" % [Loc.tr_safe("MAP_CURRENT_MARKER"), room_name]
 	else:
 		map_current_label.text = ""
 

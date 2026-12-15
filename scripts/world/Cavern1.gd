@@ -14,6 +14,7 @@ func _ready() -> void:
 
 func _build_tile_layers() -> void:
 	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
+	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
 		_place_cavern_shell(solid_tiles, 40, true, true)
@@ -29,6 +30,6 @@ func _build_tile_layers() -> void:
 		# SunDoor1 divider wall at col 31 with always-open right-side one-way return ledges.
 		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 31, 33, 36, 32, 35)
 
-	if one_way_ledges.get_used_cells().size() <= 8:
+	if one_way_was_empty:
 		# Entry one-way ledge crossed vertically by EntryEmitter (col 7) to demonstrate pass-through.
 		_place_one_way_ledge(one_way_ledges, 5, 9, 11)
