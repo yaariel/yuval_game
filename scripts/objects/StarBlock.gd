@@ -44,6 +44,15 @@ func _ready() -> void:
 	_update_visuals()
 
 
+## Returns the StarBlock's axis-aligned world-space collision bounds from CollisionShape2D.
+func get_world_bounds() -> Rect2:
+	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs != null and cs.shape is RectangleShape2D:
+		var size := (cs.shape as RectangleShape2D).size
+		return Rect2(cs.global_position - size * 0.5, size)
+	return Rect2(global_position + Vector2(-8.0, -16.0), Vector2(16.0, 16.0))
+
+
 func _process(_delta: float) -> void:
 	if prompt_root == null:
 		return

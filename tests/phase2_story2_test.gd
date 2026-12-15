@@ -127,6 +127,39 @@ func _run() -> void:
 	_check(r5_bounds.encloses(fp_rect),
 		"Room5 FairyArchVisual/PromptRoot %s must stay inside camera_bounds %s" % [str(fp_rect), str(r5_bounds)])
 
+	# Verify Lily can jump up Room 5's new one-way ledges (row 12 -> row 10) and reach elevated FairyArchExit -> Room 1.
+	world._transition_cooldown = 0.0
+	player.place_at(Vector2(656.0, 224.0))
+	await physics_frame
+	Input.action_press("jump")
+	for _r5j1 in range(28):
+		await physics_frame
+	Input.action_release("jump")
+	for _r5s1 in range(18):
+		await physics_frame
+	_check(player.global_position.y <= 194.0 and player.is_on_floor(),
+		"Room5: Lily must reach FairyArch step-up ledge row 12 (y=%.1f)" % player.global_position.y)
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	for _r5j2 in range(48):
+		await physics_frame
+		if _r5j2 == 26:
+			Input.action_release("jump")
+		if world.current_room.room_id != "room_5":
+			break
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	await process_frame
+	await process_frame
+	_check(world.current_room.room_id == "room_1",
+		"Room5: Climbing new one-way ledges must reach elevated FairyArchExit and transition to room_1 (got %s)" % world.current_room.room_id)
+
+	# Reload Room 5 to test walking along the unobstructed main floor (y=224) past FairyArchExit into ExitToCavern1.
+	world.load_room("res://scenes/world/Room5.tscn", "from_room_4", false)
+	await process_frame
+	await process_frame
+	await physics_frame
+	room5 = world.current_room
 	var exit_to_c1 = room5.get_node_or_null("ExitToCavern1")
 	_check(exit_to_c1 != null, "Room5 must have ExitToCavern1")
 	world._transition_cooldown = 0.0
@@ -150,8 +183,16 @@ func _run() -> void:
 	_check(not _has_wizard_hat(c1), "Cavern1 must contain zero WizardHat spoilers")
 	_check(world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN1_BANNER"), "RoomHud must show CAVERN1_BANNER")
 
+	# REQ-07: Initial spawn (from_room_5 at x=40) must NOT shimmer; PuzzleEmitter's initial reflection stops on plinth.
+	_check(not player.is_beam_shimmering() and player.modulate == Color.WHITE,
+		"Cavern1: Entry spawn from_room_5 must start shimmer-free (modulate=%s)" % str(player.modulate))
+	var puzzle_emitter = c1.get_node("PuzzleEmitter")
+	var puzzle_end: Vector2 = puzzle_emitter.beam_points[puzzle_emitter.beam_points.size() - 1]
+	_check(puzzle_end.x >= 208.0,
+		"Cavern1: PuzzleEmitter initial reflection must stop inside Cavern1 at plinth (got end x=%.1f)" % puzzle_end.x)
+
 	# REQ-07: EntryEmitter passes through OneWayLedges (y=176) and Player (y=224), reaching floor y=224,
-	# and applies soft visual shimmer while Lily stands in the beam.
+	# and applies soft visual shimmer (modulate != Color.WHITE) while Lily stands in the beam.
 	var entry_emitter = c1.get_node("EntryEmitter")
 	_check(entry_emitter.beam_points.size() >= 2, "Cavern1 EntryEmitter must project a beam")
 	var entry_end: Vector2 = entry_emitter.beam_points[entry_emitter.beam_points.size() - 1]
@@ -161,16 +202,18 @@ func _run() -> void:
 	player.place_at(Vector2(120.0, 224.0))
 	await physics_frame
 	await physics_frame
-	_check(player.is_beam_shimmering(), "REQ-07: Standing inside EntryEmitter beam must enable Lily's visual shimmer")
+	_check(player.is_beam_shimmering() and player.modulate != Color.WHITE,
+		"REQ-07: Standing inside EntryEmitter beam must enable Lily's visual shimmer tint")
 	var entry_end_with_player: Vector2 = entry_emitter.beam_points[entry_emitter.beam_points.size() - 1]
 	_check(absf(entry_end_with_player.y - 224.0) < 2.0,
 		"REQ-07: EntryEmitter beam must pass unbroken through Lily to floor y=224, got y=%.1f" % entry_end_with_player.y)
 
-	# Step out of both EntryEmitter (x=120) and PuzzleEmitter's reflected beam (y=216) onto the one-way ledge -> shimmer clears.
+	# Step out of EntryEmitter onto the one-way ledge -> shimmer clears and modulate returns to Color.WHITE.
 	player.place_at(Vector2(88.0, 176.0))
 	await physics_frame
 	await physics_frame
-	_check(not player.is_beam_shimmering(), "REQ-07: Leaving beam must clear Lily's visual shimmer")
+	_check(not player.is_beam_shimmering() and player.modulate == Color.WHITE,
+		"REQ-07: Leaving beam must clear Lily's visual shimmer and restore Color.WHITE")
 
 	# REQ-10: FlightTeaseChest sits high on ceiling alcove (y=80), unreachable by single jump from y=176 ledge (~57px).
 	var tease_chest = c1.get_node("FlightTeaseChest")
@@ -227,6 +270,8 @@ func _run() -> void:
 			Input.action_release("dash")
 	_check(mirror1.angle_state == 1,
 		"REQ-08: Unicorn Dash into Mirror1 must flip angle_state to `\\` (1) exactly once")
+	_check(not mirror1.try_flip_from_dash(player._dash_id),
+		"REQ-08: Duplicate dash_id must not double-flip CrystalMirror")
 	_check(sfx.last_played == "chime", "REQ-08: Flipping CrystalMirror must play chime SFX")
 	_check(player.global_position.x < mirror1.global_position.x,
 		"REQ-08: Lily must bounce-stop cleanly without overshooting Mirror1 (player.x=%.1f, mirror.x=%.1f)" % [player.global_position.x, mirror1.global_position.x])
@@ -235,6 +280,27 @@ func _run() -> void:
 	await physics_frame
 	_check(sun_crystal1.is_lit and sun_door1.is_open,
 		"REQ-09: Routing beam onto SunCrystal1 must immediately open SunDoor1")
+
+	# Verify a second Unicorn Dash after cooldown toggles Mirror1 back to `/` (0), then dash once more to re-open.
+	player.place_at(Vector2(268.0, 224.0))
+	player.facing = 1
+	await physics_frame
+	Input.action_press("dash")
+	for f2 in range(14):
+		await physics_frame
+		if f2 == 1:
+			Input.action_release("dash")
+	_check(mirror1.angle_state == 0, "REQ-08: Second Unicorn Dash must toggle Mirror1 back to `/` (0)")
+	player.place_at(Vector2(268.0, 224.0))
+	player.facing = 1
+	await physics_frame
+	Input.action_press("dash")
+	for f3 in range(14):
+		await physics_frame
+		if f3 == 1:
+			Input.action_release("dash")
+	await physics_frame
+	_check(mirror1.angle_state == 1 and sun_door1.is_open, "REQ-08: Third Unicorn Dash must re-open SunDoor1")
 
 	# REQ-09-F1: Stand Lily inside open SunDoor1 doorway and cut the beam -> SunDoor1 must NOT entomb her!
 	player.place_at(Vector2(sun_door1.global_position.x, 224.0))
@@ -245,7 +311,23 @@ func _run() -> void:
 	_check(not sun_crystal1.is_lit, "Flipping Mirror1 away must unlight SunCrystal1")
 	_check(sun_door1.is_pending_close() and not sun_door1.is_solid_blocking(),
 		"REQ-09-F1: SunDoor1 must defer solid re-enable while Lily occupies doorway")
-	# Move Lily clear of doorway -> SunDoor1 closes cleanly!
+	# Re-lighting SunCrystal1 while in _pending_close must cancel pending close and keep door open after Lily leaves.
+	mirror1.angle_state = 1
+	await physics_frame
+	await physics_frame
+	_check(not sun_door1.is_pending_close() and sun_door1.is_open,
+		"REQ-09-F1: Re-lighting SunCrystal1 during pending close must cancel pending close")
+	player.place_at(Vector2(sun_door1.global_position.x + 32.0, 224.0))
+	await physics_frame
+	await physics_frame
+	_check(sun_door1.is_open and not sun_door1.is_solid_blocking(),
+		"REQ-09-F1: SunDoor1 must stay open after Lily exits when re-lit")
+	# Now re-enter doorway, cut beam, and exit -> SunDoor1 snaps shut cleanly!
+	player.place_at(Vector2(sun_door1.global_position.x, 224.0))
+	await physics_frame
+	mirror1.angle_state = 0
+	await physics_frame
+	await physics_frame
 	player.place_at(Vector2(sun_door1.global_position.x + 32.0, 224.0))
 	await physics_frame
 	await physics_frame
@@ -450,16 +532,23 @@ func _run() -> void:
 	_check(c3_block.is_locked_on_button and c3_door.is_open,
 		"REQ-10-F1: Grounded R behind Cavern3 SunDoorC3 must keep StarBlock1 pinned and SunDoorC3 open")
 
-	# REQ-10: Interact with Cavern4PreviewSign -> spoiler-free Hebrew preview dialogue, and PromptRoot inside camera_bounds.
+	# REQ-10: Walk Lily to Cavern4PreviewSign -> PromptRoot becomes visible inside camera_bounds,
+	# and pressing interact opens spoiler-free Hebrew preview dialogue.
 	var c3_prompt = c3.get_node("Cavern4PreviewSign/PromptRoot")
 	var c3_bounds: Rect2 = Rect2(c3.camera_bounds)
 	var c3_prompt_rect := Rect2(c3_prompt.global_position, c3_prompt.size)
 	_check(c3_bounds.encloses(c3_prompt_rect),
 		"Cavern4PreviewSign/PromptRoot %s must stay inside Cavern3 camera_bounds %s" % [str(c3_prompt_rect), str(c3_bounds)])
-	c3.read_preview_sign()
+	player.place_at(Vector2(604.0, 224.0))
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	_check(c3_prompt.visible, "REQ-10: Cavern4PreviewSign prompt must appear when Lily stands at sign")
+	c3._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CAVERN4_PREVIEW_SIGN"),
-		"REQ-10: Cavern4PreviewSign must display spoiler-free CAVERN4_PREVIEW_SIGN")
+		"REQ-10: Pressing interact at Cavern4PreviewSign must display spoiler-free CAVERN4_PREVIEW_SIGN")
 	world.dialogue_box.close()
 	await process_frame
 

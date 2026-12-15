@@ -18,10 +18,12 @@ var _linked_crystal: SunCrystal = null
 @onready var shimmer_visual: Polygon2D = $ShimmerVisual
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var overlap_area: Area2D = $OverlapArea
+@onready var overlap_shape: CollisionShape2D = $OverlapArea/OverlapShape
 
 
 func _ready() -> void:
 	add_to_group("sun_door")
+	set_physics_process(false)
 	if overlap_area != null:
 		overlap_area.body_exited.connect(_on_overlap_body_exited)
 	if not crystal_path.is_empty():
@@ -40,6 +42,8 @@ func bind_crystal(crystal: SunCrystal) -> void:
 		if not _linked_crystal.lit_changed.is_connected(_on_crystal_lit_changed):
 			_linked_crystal.lit_changed.connect(_on_crystal_lit_changed)
 		set_lit(_linked_crystal.is_lit)
+	else:
+		set_lit(false)
 
 
 func is_pending_close() -> bool:
@@ -54,6 +58,7 @@ func set_lit(lit: bool) -> void:
 	_desired_open = lit
 	if lit:
 		_pending_close = false
+		set_physics_process(false)
 		if not is_open:
 			is_open = true
 			if collision_shape != null:
@@ -66,6 +71,7 @@ func set_lit(lit: bool) -> void:
 		if is_open:
 			if _has_blocking_overlap():
 				_pending_close = true
+				set_physics_process(true)
 				if collision_shape != null:
 					collision_shape.disabled = true
 				_sync_visuals()
@@ -95,11 +101,19 @@ func _try_finish_pending_close() -> void:
 
 func _complete_close() -> void:
 	_pending_close = false
+	set_physics_process(false)
 	is_open = false
 	if collision_shape != null:
 		collision_shape.disabled = false
 	_sync_visuals()
 	closed.emit()
+
+
+func _get_doorway_bounds() -> Rect2:
+	if overlap_shape != null and overlap_shape.shape is RectangleShape2D:
+		var size := (overlap_shape.shape as RectangleShape2D).size
+		return Rect2(overlap_shape.global_position - size * 0.5, size)
+	return Rect2(global_position + Vector2(-9.0, -48.0), Vector2(18.0, 48.0))
 
 
 func _has_blocking_overlap() -> bool:
@@ -108,19 +122,13 @@ func _has_blocking_overlap() -> bool:
 	var tree := get_tree()
 	if tree == null:
 		return false
-	var door_rect := Rect2(global_position + Vector2(-9.0, -48.0), Vector2(18.0, 48.0))
+	var door_rect := _get_doorway_bounds()
 	for p_node in tree.get_nodes_in_group("player"):
-		if p_node is Player:
-			var p := p_node as Player
-			var p_rect := Rect2(p.global_position + Vector2(-5.0, -16.0), Vector2(10.0, 16.0))
-			if door_rect.intersects(p_rect):
-				return true
+		if p_node is Player and door_rect.intersects((p_node as Player).get_world_bounds()):
+			return true
 	for b_node in tree.get_nodes_in_group("star_block"):
-		if b_node is StarBlock:
-			var b := b_node as StarBlock
-			var b_rect := Rect2(b.global_position + Vector2(-8.0, -16.0), Vector2(16.0, 16.0))
-			if door_rect.intersects(b_rect):
-				return true
+		if b_node is StarBlock and door_rect.intersects((b_node as StarBlock).get_world_bounds()):
+			return true
 	return false
 
 

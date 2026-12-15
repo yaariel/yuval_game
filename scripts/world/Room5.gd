@@ -2,7 +2,7 @@ class_name Room5
 extends RoomBase
 ## Room 5: Dash Practice & Crystal Caverns Entry (REQ-09, INV-1, INV-3).
 ## Entry from Room 4 on the left, wide air-dash gap over a soft puff-cloud catch,
-## practice CrackedWalls, a vocalized Hebrew "Crystal Caverns coming soon" sign,
+## practice CrackedWalls, a vocalized Hebrew Crystal Caverns entrance sign,
 ## and a sparkling one-way Fairy Arch looping back to Room 1.
 
 signal puff_cloud_caught
@@ -44,13 +44,17 @@ func on_room_entered(world: Node, player: Player) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _player_at_sign != null and not is_instance_valid(_player_at_sign):
+		_player_at_sign = null
 	if sign_prompt_root != null:
-		sign_prompt_root.visible = _player_at_sign != null and _player_at_sign.input_enabled and _player_at_sign.state == Player.State.IDLE_RUN
+		sign_prompt_root.visible = _is_player_ready_for_sign(_player_at_sign)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
-	if _player_at_sign == null or not _player_at_sign.input_enabled or _player_at_sign.state != Player.State.IDLE_RUN:
+	if _player_at_sign != null and not is_instance_valid(_player_at_sign):
+		_player_at_sign = null
+	if not _is_player_ready_for_sign(_player_at_sign):
 		return
 	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()

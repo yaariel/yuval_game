@@ -16,37 +16,19 @@ func _build_tile_layers() -> void:
 	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		# Main cavern floor (cols 0..39 => x=0..640, top y=224).
-		_place_floor_span(solid_tiles, 0, 39, 14)
+		_place_cavern_shell(solid_tiles, 40, true, true)
 
-		# Solid cavern ceiling (row 0, cols 0..39).
-		for x in range(0, 40):
-			solid_tiles.set_cell(Vector2i(x, 0), 0, Vector2i(14, 5))
-
-		# Left doorway lintel into Room 5 (col 0, rows 1..10); rows 11..13 open.
-		for y in range(1, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-
-		# Right doorway lintel into Cavern 2 (col 39, rows 1..10); rows 11..13 open.
-		for y in range(1, 11):
-			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
+		# Low 1-tile crystal plinth (col 13, row 13 => x=208..224) stops Mirror1's initial `/` reflection
+		# inside the room so from_room_5 spawn (x=40) stays shimmer-free until Lily walks into EntryEmitter.
+		solid_tiles.set_cell(Vector2i(13, 13), 0, TILE_CAVERN_MID)
 
 		# High ceiling flight-tease chest alcove (row 5 => y=80, cols 11..15 => x=176..256).
 		# 144px above floor (96px above entry one-way ledge) — unreachable until Double Jump & Glide.
 		_place_solid_platform(solid_tiles, 11, 15, 5)
 
-		# SunDoor1 divider wall at col 31 (x=496..512):
-		# rows 1..4 solid above return passage, rows 5..7 open for right-to-left one-way return drop,
-		# rows 8..10 solid lintel above SunDoor1 (rows 11..13 occupied by SunDoor1).
-		for y in range(1, 5):
-			solid_tiles.set_cell(Vector2i(31, y), 0, Vector2i(14, 5))
-		for y in range(8, 11):
-			solid_tiles.set_cell(Vector2i(31, y), 0, Vector2i(14, 5))
+		# SunDoor1 divider wall at col 31 with always-open right-side one-way return ledges.
+		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 31, 33, 36, 32, 35)
 
-	if one_way_ledges.get_used_cells().is_empty():
+	if one_way_ledges.get_used_cells().size() <= 8:
 		# Entry one-way ledge crossed vertically by EntryEmitter (col 7) to demonstrate pass-through.
 		_place_one_way_ledge(one_way_ledges, 5, 9, 11)
-
-		# Always-open right-side one-way step-ups behind SunDoor1 (return path to left).
-		_place_one_way_ledge(one_way_ledges, 33, 36, 11)
-		_place_one_way_ledge(one_way_ledges, 32, 35, 8)

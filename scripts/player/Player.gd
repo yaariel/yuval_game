@@ -109,6 +109,7 @@ func place_at(pos: Vector2) -> void:
 	_beam_shimmer_sources.clear()
 	_beam_shimmer_manual = false
 	_vfx.set_beam_shimmer(false)
+	modulate = Color.WHITE
 	_vfx.set_dash_particles(dash_particles, false)
 	if sprite != null:
 		sprite.rotation = 0.0
@@ -208,6 +209,15 @@ func is_beam_shimmering() -> bool:
 
 func _sync_beam_shimmer() -> void:
 	_vfx.set_beam_shimmer(_beam_shimmer_manual or not _beam_shimmer_sources.is_empty())
+
+
+## Returns Lily's axis-aligned world-space collision bounds from CollisionShape2D (single source of truth).
+func get_world_bounds() -> Rect2:
+	var cs := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs != null and cs.shape is RectangleShape2D:
+		var size := (cs.shape as RectangleShape2D).size
+		return Rect2(cs.global_position - size * 0.5, size)
+	return Rect2(global_position + Vector2(-5.0, -16.0), Vector2(10.0, 16.0))
 
 
 ## Returns true if an unpinned StarBlock is immediately beside Lily.
@@ -423,12 +433,17 @@ func _start_dash() -> void:
 	dash_started.emit()
 
 
+func _finish_dash(exit_velocity: Vector2) -> void:
+	modulate = Color.WHITE
+	_vfx.set_dash_particles(dash_particles, false)
+	velocity = exit_velocity
+	_dash_timer = 0.0
+	state = State.IDLE_RUN if is_on_floor() else State.JUMP
+
+
 func _process_dash(delta: float) -> void:
 	if not input_enabled:
-		modulate = Color.WHITE
-		_vfx.set_dash_particles(dash_particles, false)
-		velocity = Vector2.ZERO
-		state = State.IDLE_RUN if is_on_floor() else State.JUMP
+		_finish_dash(Vector2.ZERO)
 		_update_animation(delta)
 		return
 
@@ -437,6 +452,7 @@ func _process_dash(delta: float) -> void:
 	modulate = Color(1.12, 1.04, 1.18, 1.0)
 	move_and_slide()
 
+	var hit_mirror := false
 	for i in range(get_slide_collision_count()):
 		var col := get_slide_collision(i)
 		var collider := col.get_collider()
@@ -444,19 +460,12 @@ func _process_dash(delta: float) -> void:
 			(collider as CrackedWall).shatter()
 		elif collider is CrystalMirror and absf(col.get_normal().x) > 0.5:
 			(collider as CrystalMirror).try_flip_from_dash(_dash_id)
-			modulate = Color.WHITE
-			_vfx.set_dash_particles(dash_particles, false)
-			velocity = Vector2.ZERO
-			_dash_timer = 0.0
-			state = State.IDLE_RUN if is_on_floor() else State.JUMP
-			_update_animation(delta)
-			return
+			hit_mirror = true
 
-	if _dash_timer <= 0.0:
-		modulate = Color.WHITE
-		_vfx.set_dash_particles(dash_particles, false)
-		velocity.x = _dash_dir * walk_speed * 0.6
-		state = State.IDLE_RUN if is_on_floor() else State.JUMP
+	if hit_mirror:
+		_finish_dash(Vector2.ZERO)
+	elif _dash_timer <= 0.0:
+		_finish_dash(Vector2(_dash_dir * walk_speed * 0.6, velocity.y))
 	_update_animation(delta)
 
 

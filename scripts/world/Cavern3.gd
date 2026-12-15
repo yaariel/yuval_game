@@ -32,13 +32,17 @@ func on_room_entered(world: Node, player: Player) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _player_at_sign != null and not is_instance_valid(_player_at_sign):
+		_player_at_sign = null
 	if sign_prompt_root != null:
-		sign_prompt_root.visible = _player_at_sign != null and _player_at_sign.input_enabled and _player_at_sign.state == Player.State.IDLE_RUN
+		sign_prompt_root.visible = _is_player_ready_for_sign(_player_at_sign)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
-	if _player_at_sign == null or not _player_at_sign.input_enabled or _player_at_sign.state != Player.State.IDLE_RUN:
+	if _player_at_sign != null and not is_instance_valid(_player_at_sign):
+		_player_at_sign = null
+	if not _is_player_ready_for_sign(_player_at_sign):
 		return
 	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
@@ -66,39 +70,17 @@ func _build_tile_layers() -> void:
 	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		# Main cavern floor (cols 0..42 => x=0..688, top y=224).
-		_place_floor_span(solid_tiles, 0, 42, 14)
-
-		# Solid cavern ceiling (row 0, cols 0..42).
-		for x in range(0, 43):
-			solid_tiles.set_cell(Vector2i(x, 0), 0, Vector2i(14, 5))
-
-		# Left doorway lintel into Cavern 2 (col 0, rows 1..10); rows 11..13 open.
-		for y in range(1, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
+		_place_cavern_shell(solid_tiles, 43, true, false)
 
 		# Lintel above MoonWall (col 29, rows 1..10); rows 11..13 occupied by MoonWall.
 		for y in range(1, 11):
-			solid_tiles.set_cell(Vector2i(29, y), 0, Vector2i(14, 5))
+			solid_tiles.set_cell(Vector2i(29, y), 0, TILE_CAVERN_MID)
 
-		# SunDoorC3 divider wall at col 33 (x=528..544):
-		# rows 1..4 solid, rows 5..7 open for right-to-left one-way return drop,
-		# rows 8..10 solid lintel above SunDoorC3 (rows 11..13 occupied by SunDoorC3).
-		for y in range(1, 5):
-			solid_tiles.set_cell(Vector2i(33, y), 0, Vector2i(14, 5))
-		for y in range(8, 11):
-			solid_tiles.set_cell(Vector2i(33, y), 0, Vector2i(14, 5))
+		# SunDoorC3 divider wall at col 33 with always-open right-side one-way return ledges.
+		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 33, 35, 37, 34, 36)
 
-		# Sealed right preview boundary wall (col 42, rows 1..13) awaiting Story 3 Cavern 4.
-		for y in range(1, 14):
-			solid_tiles.set_cell(Vector2i(42, y), 0, Vector2i(15, 5))
-
-	if one_way_ledges.get_used_cells().is_empty():
+	if one_way_ledges.get_used_cells().size() <= 6:
 		# Step-up ledge to reach the StarBlock / MoonButton one-way bridge (row 10 => y=160).
 		_place_one_way_ledge(one_way_ledges, 7, 9, 12)
 		# One-way bridge crossed vertically by CrossingEmitter (col 15): StarBlock blocks beam until pinned on MoonButton1!
 		_place_one_way_ledge(one_way_ledges, 10, 22, 10)
-
-		# Always-open right-side one-way step-ups behind SunDoorC3 (return path to left).
-		_place_one_way_ledge(one_way_ledges, 35, 37, 11)
-		_place_one_way_ledge(one_way_ledges, 34, 36, 8)

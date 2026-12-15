@@ -5,6 +5,7 @@ extends RefCounted
 var _star_ride_tween: Tween = null
 var _beam_shimmer_active: bool = false
 var _beam_shimmer_phase: float = 0.0
+var _shimmer_applied: bool = false
 
 
 func set_beam_shimmer(active: bool) -> void:
@@ -24,13 +25,15 @@ func apply_beam_shimmer(owner: Node2D, delta: float, allow_modulate: bool) -> vo
 		return
 	if _beam_shimmer_active:
 		_beam_shimmer_phase += delta * 7.0
+		_shimmer_applied = true
 		owner.modulate = Color(
 			1.04 + 0.1 * sin(_beam_shimmer_phase),
 			1.04 + 0.1 * sin(_beam_shimmer_phase + 2.094),
 			1.06 + 0.1 * sin(_beam_shimmer_phase + 4.188),
 			1.0
 		)
-	elif owner.modulate != Color.WHITE:
+	elif _shimmer_applied:
+		_shimmer_applied = false
 		owner.modulate = Color.WHITE
 
 

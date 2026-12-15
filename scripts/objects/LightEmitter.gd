@@ -11,12 +11,16 @@ const MAX_RAY_LENGTH: float = 960.0
 const BEAM_COLLISION_MASK: int = 165
 
 @export var direction: Vector2i = Vector2i.RIGHT
-@export var active: bool = true
+@export var active: bool = true:
+	set(value):
+		active = value
+		_sync_emitter_visual()
 
 var beam_points: PackedVector2Array = PackedVector2Array()
 var bounce_count: int = 0
 var _lit_crystals: Array[SunCrystal] = []
 var _shimmering_player: Player = null
+var _has_traced_once: bool = false
 
 @onready var beam_glow: Line2D = $BeamGlow
 @onready var beam_core: Line2D = $BeamCore
@@ -54,6 +58,9 @@ func trace_beam() -> void:
 
 	var space_state := get_world_2d().direct_space_state
 	if space_state == null:
+		_clear_lit_crystals()
+		_clear_player_shimmer()
+		_update_lines()
 		return
 
 	var dir := _normalize_cardinal(direction)
@@ -67,7 +74,7 @@ func trace_beam() -> void:
 		var query := PhysicsRayQueryParameters2D.create(origin, to_pos, BEAM_COLLISION_MASK, exclude_rids)
 		query.collide_with_bodies = true
 		query.collide_with_areas = true
-		query.hit_from_inside = false
+		query.hit_from_inside = true
 		var hit := space_state.intersect_ray(query)
 		if hit.is_empty():
 			beam_points.append(to_pos)
@@ -96,8 +103,10 @@ func trace_beam() -> void:
 			break
 
 	var my_id := get_instance_id()
+	var silent_initial := not _has_traced_once
+	_has_traced_once = true
 	for crystal in newly_lit:
-		crystal.set_lit_by(my_id, true)
+		crystal.set_lit_by(my_id, true, silent_initial)
 	for prev in _lit_crystals:
 		if is_instance_valid(prev) and not newly_lit.has(prev):
 			prev.set_lit_by(my_id, false)
@@ -130,7 +139,9 @@ func _update_player_shimmer() -> void:
 		_clear_player_shimmer()
 		return
 	var p := players[0] as Player
-	var p_rect := Rect2(p.global_position + Vector2(-5.0, -16.0), Vector2(10.0, 16.0))
+	if _shimmering_player != null and _shimmering_player != p:
+		_clear_player_shimmer()
+	var p_rect := p.get_world_bounds()
 	var overlaps := false
 	for i in range(beam_points.size() - 1):
 		if _segment_intersects_rect(beam_points[i], beam_points[i + 1], p_rect):
@@ -140,18 +151,30 @@ func _update_player_shimmer() -> void:
 		_shimmering_player = p
 		p.set_beam_shimmer_source(get_instance_id(), true)
 	else:
-		if _shimmering_player != null and is_instance_valid(_shimmering_player):
-			_shimmering_player.set_beam_shimmer_source(get_instance_id(), false)
-		_shimmering_player = null
+		_clear_player_shimmer()
 
 
 func _segment_intersects_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
-	var min_x := minf(a.x, b.x)
-	var max_x := maxf(a.x, b.x)
-	var min_y := minf(a.y, b.y)
-	var max_y := maxf(a.y, b.y)
-	var seg_rect := Rect2(Vector2(min_x - 2.0, min_y - 2.0), Vector2((max_x - min_x) + 4.0, (max_y - min_y) + 4.0))
-	return seg_rect.intersects(rect)
+	var inflated := rect.grow(2.0)
+	if is_equal_approx(a.x, b.x) or is_equal_approx(a.y, b.y):
+		var min_x := minf(a.x, b.x)
+		var max_x := maxf(a.x, b.x)
+		var min_y := minf(a.y, b.y)
+		var max_y := maxf(a.y, b.y)
+		var seg_rect := Rect2(Vector2(min_x, min_y), Vector2(maxf(max_x - min_x, 0.01), maxf(max_y - min_y, 0.01)))
+		return seg_rect.intersects(inflated)
+	if inflated.has_point(a) or inflated.has_point(b):
+		return true
+	var tl := inflated.position
+	var tr := Vector2(inflated.end.x, inflated.position.y)
+	var br := inflated.end
+	var bl := Vector2(inflated.position.x, inflated.end.y)
+	return (
+		Geometry2D.segment_intersects_segment(a, b, tl, tr) != null
+		or Geometry2D.segment_intersects_segment(a, b, tr, br) != null
+		or Geometry2D.segment_intersects_segment(a, b, br, bl) != null
+		or Geometry2D.segment_intersects_segment(a, b, bl, tl) != null
+	)
 
 
 func _update_lines() -> void:

@@ -19,7 +19,7 @@ func _ready() -> void:
 
 
 ## Registers or clears an emitter's beam hit on this crystal.
-func set_lit_by(emitter_id: int, lit: bool) -> void:
+func set_lit_by(emitter_id: int, lit: bool, silent: bool = false) -> void:
 	if lit:
 		_lit_emitters[emitter_id] = true
 	else:
@@ -28,7 +28,7 @@ func set_lit_by(emitter_id: int, lit: bool) -> void:
 	if now_lit != is_lit:
 		is_lit = now_lit
 		_update_visuals()
-		if is_lit:
+		if is_lit and not silent:
 			SfxPlayer.play("chime", -8.0)
 		lit_changed.emit(is_lit)
 

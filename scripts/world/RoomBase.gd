@@ -255,6 +255,11 @@ func _ensure_glade_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLay
 		extra_solid_layer.tile_set = _create_glade_tileset(1, false)
 
 
+const TILE_CAVERN_LEFT := Vector2i(13, 5)
+const TILE_CAVERN_MID := Vector2i(14, 5)
+const TILE_CAVERN_RIGHT := Vector2i(15, 5)
+
+
 ## Shared helper for Crystal Caverns rooms: reuses the 16x16 tile collisions with a crystal-indigo palette (INV-5).
 func _ensure_cavern_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, extra_solid_layer: TileMapLayer = null) -> void:
 	_ensure_glade_tilesets(solid_layer, one_way_layer, extra_solid_layer)
@@ -264,6 +269,34 @@ func _ensure_cavern_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLa
 		one_way_layer.modulate = Color(0.74, 0.88, 1.0, 1.0)
 	if extra_solid_layer != null:
 		extra_solid_layer.modulate = Color(0.52, 0.6, 0.92, 1.0)
+
+
+## Shared builder for a Crystal Caverns room shell: floor, ceiling, and left/right doorway lintels or sealed walls.
+func _place_cavern_shell(solid_layer: TileMapLayer, width_cols: int, open_left: bool = true, open_right: bool = true) -> void:
+	_place_floor_span(solid_layer, 0, width_cols - 1, 14)
+	for x in range(0, width_cols):
+		solid_layer.set_cell(Vector2i(x, 0), 0, TILE_CAVERN_MID)
+	var left_end := 11 if open_left else 14
+	for y in range(1, left_end):
+		solid_layer.set_cell(Vector2i(0, y), 0, TILE_CAVERN_LEFT)
+	var right_end := 11 if open_right else 14
+	for y in range(1, right_end):
+		solid_layer.set_cell(Vector2i(width_cols - 1, y), 0, TILE_CAVERN_RIGHT)
+
+
+## Shared builder for a SunDoor divider wall (open rows 5..7 for one-way return drop) plus its 2-step return ledges.
+func _place_sun_door_return_wall(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, wall_col: int, lower_start_col: int, lower_end_col: int, upper_start_col: int, upper_end_col: int) -> void:
+	for y in range(1, 5):
+		solid_layer.set_cell(Vector2i(wall_col, y), 0, TILE_CAVERN_MID)
+	for y in range(8, 11):
+		solid_layer.set_cell(Vector2i(wall_col, y), 0, TILE_CAVERN_MID)
+	_place_one_way_ledge(one_way_layer, lower_start_col, lower_end_col, 11)
+	_place_one_way_ledge(one_way_layer, upper_start_col, upper_end_col, 8)
+
+
+## Shared guard for interactive signposts so rooms never dereference a freed Player instance.
+func _is_player_ready_for_sign(player_ref: Player) -> bool:
+	return player_ref != null and is_instance_valid(player_ref) and player_ref.input_enabled and player_ref.state == Player.State.IDLE_RUN
 
 
 ## Shared helper for placing a 3-row solid glade floor span (grass top + dirt fill + deep earth).
