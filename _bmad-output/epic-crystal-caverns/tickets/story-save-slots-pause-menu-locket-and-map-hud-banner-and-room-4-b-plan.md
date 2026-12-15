@@ -3,7 +3,7 @@ title: 'Save slots, Pause Menu Locket and Map, HUD banner, and Room 4 boss pan'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '4ede560a8fc32b5e5400a2032a08f38992c8f340'
 route: full
 route_source: auto
