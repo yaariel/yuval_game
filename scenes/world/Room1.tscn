@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room1.gd" id="1_room1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
@@ -25,6 +25,25 @@ region = Rect2(80, 96, 16, 8)
 [sub_resource type="AtlasTexture" id="AtlasTexture_wave"]
 atlas = ExtResource("2_tiles")
 region = Rect2(336, 96, 16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_arch_return"]
+size = Vector2(36, 44)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_r1_arch_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.85, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
 
 [node name="Room1" type="Node2D"]
 script = ExtResource("1_room1")
@@ -237,6 +256,43 @@ initial_velocity_max = 14.0
 scale_amount_min = 1.5
 scale_amount_max = 2.5
 color = Color(1, 0.94, 0.62, 1)
+
+[node name="ReturnArea" type="Area2D" parent="FairyArchLandmark"]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FairyArchLandmark/ReturnArea"]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_arch_return")
+
+[node name="PromptRoot" type="Control" parent="FairyArchLandmark"]
+visible = false
+z_index = 8
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -74.0
+offset_top = -72.0
+offset_right = 74.0
+offset_bottom = -52.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="FairyArchLandmark/PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_r1_arch_prompt")
+
+[node name="PromptLabel" type="Label" parent="FairyArchLandmark/PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="CrownChest" parent="." instance=ExtResource("4_chest")]
 position = Vector2(408, 128)

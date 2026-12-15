@@ -154,11 +154,21 @@ func _run() -> void:
 	_check(world.current_room.room_id == "room_1",
 		"Room5: Climbing new one-way ledges must reach elevated FairyArchExit and transition to room_1 (got %s)" % world.current_room.room_id)
 
-	# Reload Room 5 to test walking along the unobstructed main floor (y=224) past FairyArchExit into ExitToCavern1.
-	world.load_room("res://scenes/world/Room5.tscn", "from_room_4", false)
+	# Verify Room 1's lit Fairy Arch portal returns Lily to Room 5 on `interact` (ק)!
+	var r1_room = world.current_room
+	var r1_arch_prompt = r1_room.get_node("FairyArchLandmark/PromptRoot")
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	_check(r1_arch_prompt.visible, "Room1 lit FairyArchLandmark must show return prompt when Lily stands at it")
+	world._transition_cooldown = 0.0
+	r1_room._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	await physics_frame
+	_check(world.current_room.room_id == "room_5" and player.global_position.distance_to(world.current_room.get_spawn_position("from_fairy_arch")) < 2.0,
+		"Room1 FairyArchLandmark interact must teleport Lily back to Room5 Spawns/from_fairy_arch (room=%s, pos=%s)" % [world.current_room.room_id, str(player.global_position)])
 	room5 = world.current_room
 	var exit_to_c1 = room5.get_node_or_null("ExitToCavern1")
 	_check(exit_to_c1 != null, "Room5 must have ExitToCavern1")

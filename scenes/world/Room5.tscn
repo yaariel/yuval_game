@@ -191,3 +191,6 @@ position = Vector2(148, 224)
 
 [node name="from_cavern_1" type="Marker2D" parent="Spawns"]
 position = Vector2(760, 224)
+
+[node name="from_fairy_arch" type="Marker2D" parent="Spawns"]
+position = Vector2(660, 224)
