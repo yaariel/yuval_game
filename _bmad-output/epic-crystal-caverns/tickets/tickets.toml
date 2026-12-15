@@ -1,0 +1,62 @@
+# Phase 2: Persistence, Crystal Caverns & Pink-Cloud Canopy — agreed stories in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Save slots, Pause Menu Locket and Map, HUD banner, and Room 4 boss pan"
+description = "Lily saves and resumes progress across autosave and two manual slots via a vocalized Hebrew title overlay and an Esc/M/Tab Pause Menu (Memory Locket + visited-room map), establishing grounded-only Reset Chime, screen-space HUD banners, and boss camera-pan helpers used by Caverns 1-6."
+verify = "Restarting Godot restores saved progression via Continue or manual slots, Esc opens the RTL Memory Locket and visited-room map without chest hints, mid-air R is ignored, wide-room HUD banners never scroll off-screen, and first entry into Room 4 freezes zaps while panning to the Unicorn."
+covers = ["REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md, sections 3-4", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Story seam contracts and Invariants and decisions"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Live light-beam engine, Dash-flipped Crystal Mirrors, and Caverns 1-3"
+description = "Building on S1's persistence, map graph, HUD, and grounded Reset Chime, Lily exits Room 5 into Crystal Caverns 1-3 using live pass-through rainbow beams, Unicorn-Dash fixed 45-degree Crystal Mirrors, and R-safe SunDoors leading to S3's Pegasus chamber."
+verify = "From Room 5 Lily enters Cavern 1, sees the entry beam pass through her without flickering, Unicorn-Dashes fixed Crystal Mirrors to bounce-stop and rotate beams 90 degrees, opens SunDoors across Caverns 1-3, and cannot trap herself behind any SunDoor by pressing R."
+covers = ["REQ-07", "REQ-08", "REQ-09", "REQ-10"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md, sections 2-4", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Story seam contracts (3) and AD-7, AD-8"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Pegasus 3-beam boss, Double Jump and Glide, and Pink-Cloud Glade canopy"
+description = "Using S1's boss camera pans and S2's beam engine from Cavern 3, Lily converges Left, Right, and Under-Altar beams on Pegasus in Cavern 4 to unlock Double Jump and Glide (consumed by S4's anti-cheese vault and playtest) and ascends Cavern 5 onto walkable one-way Pinkish Clouds across Sunlit Glade."
+verify = "In Cavern 4 the entry pan reveals Pegasus and the skylight Wizard Hat, Beam 2 triggers a text-free rage pan with a demo ceiling spotlight, Beam 3 blasts the Hat through the skylight to grant Double Jump, Glide, and Clue #2, and flying up Cavern 5 lands Lily on walkable one-way Pinkish Clouds reachable in 2 seconds from Room 1's Mirror up to the Cloudy Peaks vista."
+covers = ["REQ-11", "REQ-12", "REQ-13", "REQ-14", "REQ-15"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md, sections 2-4", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Story seam contracts (4-5), Component and state flows, and AD-9, AD-10"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Optional Star-Ride Prism Vault and Phase 2 kid-playtest gate"
+description = "Adding an optional vault arch to S2's Cavern 3 and testing against S3's Double Jump and Glide, Lily solves Cavern 6's deep one-tile pit tutorial and sealed SunDoor airlock puzzle for the Rainbow Prism Trail. A person runs the 6-10-year-old Phase 2 playtest and records results in phase2-playtest-results.md."
+verify = "Inside Cavern 6 Lily cannot escape the >=160px one-tile pit or bypass the sealed upper SunDoor chamber even with Double Jump and Glide, solves the vault without softlocking if either block locks on the MoonButton, equips the earned Rainbow Prism Trail at Room 1's Mirror, and passes at least 4 of 5 Phase 2 kid-playtest items."
+covers = ["REQ-16", "REQ-17"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
+references = ["roadmap — _bmad-output/project-roadmap.md, sections 1-4", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Story seam contracts (3-5) and AD-8, AD-11"]
+after = [3]
+hitl = true
+risk = "low"
+refine = true
