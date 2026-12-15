@@ -17,6 +17,9 @@ var _option_buttons: Dictionary = {} # slot -> Array[Button]
 @onready var root: Control = $Root
 @onready var panel: PanelContainer = $Root/Panel
 @onready var title_label: Label = $Root/Panel/Margin/VBox/TitleLabel
+@onready var preview_stage: Control = $Root/Panel/Margin/VBox/PreviewFrame/PreviewStage
+@onready var preview_rig: Node2D = $Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig
+@onready var preview_controller: DressUpController = $Root/Panel/Margin/VBox/PreviewFrame/PreviewStage/PreviewRig/DressUpController
 @onready var slots_container: VBoxContainer = $Root/Panel/Margin/VBox/SlotsScroll/SlotsContainer
 @onready var done_button: Button = $Root/Panel/Margin/VBox/DoneButton
 
@@ -29,6 +32,8 @@ func _ready() -> void:
 	root.visible = false
 	set_process_unhandled_input(false)
 	done_button.pressed.connect(close)
+	if preview_stage != null:
+		preview_stage.resized.connect(_center_preview_rig)
 	GameState.outfit_changed.connect(_on_outfit_changed)
 
 
@@ -40,9 +45,20 @@ func open() -> void:
 	title_label.text = Loc.tr_safe("DRESSUP_TITLE")
 	done_button.text = Loc.tr_safe("UI_DONE")
 	_rebuild_options()
+	if preview_controller != null:
+		preview_controller.apply_outfit(GameState.equipped_outfit)
 	root.visible = true
+	call_deferred("_center_preview_rig")
 	set_process_unhandled_input(true)
 	_focus_first_option()
+
+
+func _center_preview_rig() -> void:
+	if preview_stage == null or preview_rig == null:
+		return
+	var stage_size := preview_stage.size
+	if stage_size.x > 0.0 and stage_size.y > 0.0:
+		preview_rig.position = Vector2(stage_size.x * 0.5, stage_size.y - 8.0)
 
 
 func close() -> void:

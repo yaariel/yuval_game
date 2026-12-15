@@ -274,6 +274,19 @@ func _run_checks() -> void:
 		_check(head_acc.visible and head_acc.texture != null, "HeadSocket/Accessory should show crown_gold")
 		_check(trail.visible and trail.emitting, "SparkleTrail should emit for trail_stars")
 
+		# Verify DressUpPanel's live character preview rig updates in real time alongside Player.
+		var preview_sprite := panel.preview_rig.get_node("Sprite2D") as Sprite2D
+		var preview_mat := preview_sprite.material as ShaderMaterial
+		var preview_hair: Vector3 = preview_mat.get_shader_parameter("hair_main")
+		var preview_head := panel.preview_rig.get_node("HeadSocket/Accessory") as Sprite2D
+		var preview_trail := panel.preview_rig.get_node("SparkleTrail") as GPUParticles2D
+		_check(preview_sprite.visible and preview_hair.distance_to(Vector3(expected_lav.r, expected_lav.g, expected_lav.b)) < 0.01,
+			"DressUpPanel live preview sprite should update hair_main to lavender in real time")
+		_check(preview_head.visible and preview_head.texture != null,
+			"DressUpPanel live preview HeadSocket/Accessory should show crown_gold in real time")
+		_check(preview_trail.visible and preview_trail.emitting,
+			"DressUpPanel live preview SparkleTrail should emit for trail_stars in real time")
+
 		# Unequip crown and sparkle trail via panel buttons.
 		click_option.call("head_id", "head_none")
 		click_option.call("trail_id", "trail_none")
