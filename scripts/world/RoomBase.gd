@@ -255,6 +255,17 @@ func _ensure_glade_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLay
 		extra_solid_layer.tile_set = _create_glade_tileset(1, false)
 
 
+## Shared helper for Crystal Caverns rooms: reuses the 16x16 tile collisions with a crystal-indigo palette (INV-5).
+func _ensure_cavern_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, extra_solid_layer: TileMapLayer = null) -> void:
+	_ensure_glade_tilesets(solid_layer, one_way_layer, extra_solid_layer)
+	if solid_layer != null:
+		solid_layer.modulate = Color(0.58, 0.66, 0.98, 1.0)
+	if one_way_layer != null:
+		one_way_layer.modulate = Color(0.74, 0.88, 1.0, 1.0)
+	if extra_solid_layer != null:
+		extra_solid_layer.modulate = Color(0.52, 0.6, 0.92, 1.0)
+
+
 ## Shared helper for placing a 3-row solid glade floor span (grass top + dirt fill + deep earth).
 func _place_floor_span(solid_layer: TileMapLayer, x_start: int, x_end: int, top_row: int = 14) -> void:
 	for x in range(x_start, x_end + 1):

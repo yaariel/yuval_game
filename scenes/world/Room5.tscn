@@ -106,7 +106,7 @@ position = Vector2(504, 224)
 wall_id = "room_5:practice_wall_2"
 
 [node name="FairyArchVisual" type="Node2D" parent="."]
-position = Vector2(724, 224)
+position = Vector2(724, 160)
 z_index = -2
 
 [node name="ArchOuter" type="Polygon2D" parent="FairyArchVisual"]
@@ -161,7 +161,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="FairyArchExit" parent="." instance=ExtResource("4_exit")]
-position = Vector2(724, 200)
+position = Vector2(724, 136)
 target_room_path = "res://scenes/world/Room1.tscn"
 target_spawn_name = "from_fairy_arch"
 
@@ -220,6 +220,11 @@ position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_5"
 
+[node name="ExitToCavern1" parent="." instance=ExtResource("4_exit")]
+position = Vector2(792, 200)
+target_room_path = "res://scenes/world/Cavern1.tscn"
+target_spawn_name = "from_room_5"
+
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_room_4" type="Marker2D" parent="Spawns"]
@@ -227,3 +232,6 @@ position = Vector2(48, 224)
 
 [node name="safe_ledge" type="Marker2D" parent="Spawns"]
 position = Vector2(148, 224)
+
+[node name="from_cavern_1" type="Marker2D" parent="Spawns"]
+position = Vector2(760, 224)

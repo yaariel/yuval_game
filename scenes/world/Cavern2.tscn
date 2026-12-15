@@ -1,0 +1,99 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/Cavern2.gd" id="1_cavern2"]
+[ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="2_cracked"]
+[ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="3_emitter"]
+[ext_resource type="PackedScene" path="res://scenes/objects/CrystalMirror.tscn" id="4_mirror"]
+[ext_resource type="PackedScene" path="res://scenes/objects/SunCrystal.tscn" id="5_crystal"]
+[ext_resource type="PackedScene" path="res://scenes/objects/SunDoor.tscn" id="6_door"]
+[ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="7_chest"]
+[ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="8_exit"]
+
+[node name="Cavern2" type="Node2D"]
+script = ExtResource("1_cavern2")
+room_id = "cavern_2"
+camera_bounds = Rect2i(0, 0, 720, 270)
+default_spawn_name = "from_cavern_1"
+banner_key = "CAVERN2_BANNER"
+
+[node name="CavernBackdrop" type="Node2D" parent="."]
+z_index = -30
+
+[node name="DeepFill" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.1, 0.11, 0.25, 1)
+polygon = PackedVector2Array(0, 0, 720, 0, 720, 270, 0, 270)
+
+[node name="CrystalSpireA" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.24, 0.34, 0.62, 0.42)
+polygon = PackedVector2Array(90, 224, 150, 84, 210, 224)
+
+[node name="CrystalSpireB" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.36, 0.24, 0.6, 0.4)
+polygon = PackedVector2Array(320, 224, 396, 62, 472, 224)
+
+[node name="CrystalSpireC" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.22, 0.38, 0.64, 0.42)
+polygon = PackedVector2Array(530, 224, 608, 96, 686, 224)
+
+[node name="SolidTiles" type="TileMapLayer" parent="."]
+
+[node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="HallEmitter" parent="." instance=ExtResource("3_emitter")]
+position = Vector2(120, 184)
+direction = Vector2i(1, 0)
+
+[node name="Cavern2CrackedWall" parent="." instance=ExtResource("2_cracked")]
+position = Vector2(168, 224)
+wall_id = "cavern_2:prism_wall"
+hint_key = "DASH_PROMPT_WALL"
+
+[node name="MirrorToggle" parent="." instance=ExtResource("4_mirror")]
+position = Vector2(296, 184)
+angle_state = 0
+
+[node name="UpperMirror" parent="." instance=ExtResource("4_mirror")]
+position = Vector2(296, 120)
+angle_state = 0
+
+[node name="LowerMirror" parent="." instance=ExtResource("4_mirror")]
+position = Vector2(296, 216)
+angle_state = 1
+
+[node name="SunCrystalUpper" parent="." instance=ExtResource("5_crystal")]
+position = Vector2(408, 120)
+
+[node name="SunDoorChest" parent="." instance=ExtResource("6_door")]
+position = Vector2(424, 128)
+crystal_path = NodePath("../SunCrystalUpper")
+
+[node name="MidCavernChest" parent="." instance=ExtResource("7_chest")]
+position = Vector2(488, 128)
+chest_id = "cavern_2:crystal_palette_chest"
+reward_outfit_id = "palette_crystal"
+dialogue_key = "CHEST_CRYSTAL_FOUND"
+
+[node name="SunCrystalExit" parent="." instance=ExtResource("5_crystal")]
+position = Vector2(600, 216)
+
+[node name="SunDoorExit" parent="." instance=ExtResource("6_door")]
+position = Vector2(616, 224)
+crystal_path = NodePath("../SunCrystalExit")
+
+[node name="ExitToCavern1" parent="." instance=ExtResource("8_exit")]
+position = Vector2(8, 200)
+target_room_path = "res://scenes/world/Cavern1.tscn"
+target_spawn_name = "from_cavern_2"
+
+[node name="ExitToCavern3" parent="." instance=ExtResource("8_exit")]
+position = Vector2(712, 200)
+target_room_path = "res://scenes/world/Cavern3.tscn"
+target_spawn_name = "from_cavern_2"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_cavern_1" type="Marker2D" parent="Spawns"]
+position = Vector2(40, 224)
+
+[node name="from_cavern_3" type="Marker2D" parent="Spawns"]
+position = Vector2(672, 224)

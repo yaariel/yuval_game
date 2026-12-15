@@ -356,8 +356,8 @@ func _run_checks() -> void:
 		"Room5 layout must place CrystalCavernsSign between PracticeWall2 and FairyArchExit (pw2=%.1f, sign=%.1f, arch=%.1f)" % [pw2.position.x, csign.position.x, farch.position.x])
 	room5._on_sign_body_entered(player)
 	room5._unhandled_input(_action_event("interact", true))
-	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CRYSTAL_CAVERNS_COMING_SOON"),
-		"CrystalCavernsSign must display Hebrew coming-soon dialogue")
+	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CRYSTAL_CAVERNS_SIGN"),
+		"CrystalCavernsSign must display Hebrew Crystal Caverns sign dialogue")
 	dbox._unhandled_input(_action_event("interact", true))
 	room5._on_sign_body_exited(player)
 	await process_frame

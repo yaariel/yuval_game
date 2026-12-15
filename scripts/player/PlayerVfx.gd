@@ -3,6 +3,35 @@ extends RefCounted
 ## Handles Lily's transient VFX: Star-Ride bursts & flash tween, dash particles, and dizzy poof particles.
 
 var _star_ride_tween: Tween = null
+var _beam_shimmer_active: bool = false
+var _beam_shimmer_phase: float = 0.0
+
+
+func set_beam_shimmer(active: bool) -> void:
+	_beam_shimmer_active = active
+	if not active:
+		_beam_shimmer_phase = 0.0
+
+
+func is_beam_shimmer_active() -> bool:
+	return _beam_shimmer_active
+
+
+func apply_beam_shimmer(owner: Node2D, delta: float, allow_modulate: bool) -> void:
+	if not allow_modulate:
+		return
+	if _star_ride_tween != null and is_instance_valid(_star_ride_tween) and _star_ride_tween.is_running():
+		return
+	if _beam_shimmer_active:
+		_beam_shimmer_phase += delta * 7.0
+		owner.modulate = Color(
+			1.04 + 0.1 * sin(_beam_shimmer_phase),
+			1.04 + 0.1 * sin(_beam_shimmer_phase + 2.094),
+			1.06 + 0.1 * sin(_beam_shimmer_phase + 4.188),
+			1.0
+		)
+	elif owner.modulate != Color.WHITE:
+		owner.modulate = Color.WHITE
 
 
 func cancel_star_ride_tween() -> void:

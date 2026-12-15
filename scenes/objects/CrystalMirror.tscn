@@ -1,0 +1,57 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/CrystalMirror.gd" id="1_mirror"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mirror"]
+size = Vector2(16, 16)
+
+[node name="CrystalMirror" type="StaticBody2D"]
+z_index = 3
+collision_layer = 129
+collision_mask = 0
+script = ExtResource("1_mirror")
+
+[node name="PedestalBase" type="Polygon2D" parent="."]
+color = Color(0.28, 0.24, 0.46, 1)
+polygon = PackedVector2Array(-7, 5, 7, 5, 8, 8, -8, 8)
+
+[node name="PedestalTrim" type="Polygon2D" parent="."]
+color = Color(0.62, 0.78, 1, 0.9)
+polygon = PackedVector2Array(-5, 4, 5, 4, 6, 6, -6, 6)
+
+[node name="CrystalAura" type="Polygon2D" parent="."]
+color = Color(0.64, 0.88, 1, 0.22)
+polygon = PackedVector2Array(0, -8, 8, 0, 0, 8, -8, 0)
+
+[node name="MirrorBlade" type="Node2D" parent="."]
+rotation = -0.785398
+
+[node name="Backing" type="Polygon2D" parent="MirrorBlade"]
+color = Color(0.32, 0.28, 0.56, 1)
+polygon = PackedVector2Array(-8, -2, 8, -2, 8, 2.5, -8, 2.5)
+
+[node name="ReflectiveFace" type="Polygon2D" parent="MirrorBlade"]
+color = Color(0.86, 0.96, 1, 1)
+polygon = PackedVector2Array(-7, -1.5, 7, -1.5, 7, 1, -7, 1)
+
+[node name="PrismGlint" type="Polygon2D" parent="MirrorBlade"]
+color = Color(1, 0.92, 0.65, 1)
+polygon = PackedVector2Array(-2, -2, 2, -2, 0, 1.5)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_mirror")
+
+[node name="FlipSparkles" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 14
+lifetime = 0.45
+one_shot = true
+explosiveness = 0.9
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 45)
+initial_velocity_min = 20.0
+initial_velocity_max = 52.0
+scale_amount_min = 1.8
+scale_amount_max = 3.2
+color = Color(0.76, 0.94, 1, 1)

@@ -60,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func read_crystal_sign() -> void:
 	sign_read.emit()
 	if _world != null and _world.has_method("show_dialogue"):
-		var lines: Array[String] = ["CRYSTAL_CAVERNS_COMING_SOON"]
+		var lines: Array[String] = ["CRYSTAL_CAVERNS_SIGN"]
 		_world.show_dialogue(lines)
 
 
@@ -108,6 +108,11 @@ func _build_tile_layers() -> void:
 			solid_tiles.set_cell(Vector2i(23, y), 0, Vector2i(14, 5))
 			solid_tiles.set_cell(Vector2i(31, y), 0, Vector2i(14, 5))
 
-		# Sealed right Crystal Caverns boundary wall (col 49, rows 0..13).
-		for y in range(0, 14):
+		# Right doorway lintel into Crystal Caverns 1 (col 49, rows 0..10); rows 11..13 open for ExitToCavern1.
+		for y in range(0, 11):
 			solid_tiles.set_cell(Vector2i(49, y), 0, Vector2i(15, 5))
+
+	if one_way_ledges.get_used_cells().is_empty():
+		# Elevated one-way alcove for FairyArchExit (x=724, y=160) so main floor (y=224) stays clear to ExitToCavern1.
+		_place_one_way_ledge(one_way_ledges, 40, 42, 12)
+		_place_one_way_ledge(one_way_ledges, 43, 47, 10)

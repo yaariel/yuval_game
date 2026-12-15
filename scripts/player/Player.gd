@@ -49,8 +49,11 @@ var _dizzy_target_pos: Vector2 = Vector2.ZERO
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_dir: int = 1
+var _dash_id: int = 0
 var _can_air_dash: bool = true
 var _require_interact_release: bool = false
+var _beam_shimmer_sources: Dictionary = {}
+var _beam_shimmer_manual: bool = false
 var _animator := PlayerAnimator.new()
 var _vfx := PlayerVfx.new()
 
@@ -103,6 +106,9 @@ func place_at(pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_dash_cooldown_timer = 0.0
 	_can_air_dash = true
+	_beam_shimmer_sources.clear()
+	_beam_shimmer_manual = false
+	_vfx.set_beam_shimmer(false)
 	_vfx.set_dash_particles(dash_particles, false)
 	if sprite != null:
 		sprite.rotation = 0.0
@@ -179,6 +185,29 @@ func release_grabbed_block(require_interact_release: bool = false) -> void:
 		velocity.x = 0.0
 	if require_interact_release and Input.is_action_pressed("interact"):
 		_require_interact_release = true
+
+
+## Toggles soft rainbow visual shimmer when Lily stands inside a pass-through light beam (REQ-07).
+func set_beam_shimmer(active: bool) -> void:
+	_beam_shimmer_manual = active
+	_sync_beam_shimmer()
+
+
+## Ref-counted beam shimmer setter used by LightEmitter instances so overlapping beams don't flicker.
+func set_beam_shimmer_source(source_id: int, active: bool) -> void:
+	if active:
+		_beam_shimmer_sources[source_id] = true
+	else:
+		_beam_shimmer_sources.erase(source_id)
+	_sync_beam_shimmer()
+
+
+func is_beam_shimmering() -> bool:
+	return _vfx.is_beam_shimmer_active()
+
+
+func _sync_beam_shimmer() -> void:
+	_vfx.set_beam_shimmer(_beam_shimmer_manual or not _beam_shimmer_sources.is_empty())
 
 
 ## Returns true if an unpinned StarBlock is immediately beside Lily.
@@ -382,6 +411,7 @@ func _start_dash() -> void:
 	else:
 		_dash_dir = facing
 	facing = _dash_dir
+	_dash_id += 1
 	state = State.DASH
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_duration + dash_cooldown
@@ -412,6 +442,15 @@ func _process_dash(delta: float) -> void:
 		var collider := col.get_collider()
 		if collider is CrackedWall:
 			(collider as CrackedWall).shatter()
+		elif collider is CrystalMirror and absf(col.get_normal().x) > 0.5:
+			(collider as CrystalMirror).try_flip_from_dash(_dash_id)
+			modulate = Color.WHITE
+			_vfx.set_dash_particles(dash_particles, false)
+			velocity = Vector2.ZERO
+			_dash_timer = 0.0
+			state = State.IDLE_RUN if is_on_floor() else State.JUMP
+			_update_animation(delta)
+			return
 
 	if _dash_timer <= 0.0:
 		modulate = Color.WHITE
@@ -422,4 +461,5 @@ func _process_dash(delta: float) -> void:
 
 
 func _update_animation(delta: float) -> void:
+	_vfx.apply_beam_shimmer(self, delta, state != State.DIZZY_POOF and state != State.DASH)
 	_animator.update(delta, state, velocity, facing)

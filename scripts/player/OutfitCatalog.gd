@@ -36,6 +36,20 @@ const ITEMS := {
 			"tunic_main": Color("2ec4b6"), "tunic_shadow": Color("1d8c84"),
 		},
 	},
+	"palette_crystal": {
+		"slot": "palette_id",
+		"palette": {
+			"hair_main": Color("b8e6ff"), "hair_shadow": Color("6ba8e5"),
+			"tunic_main": Color("6b7cff"), "tunic_shadow": Color("4849b8"),
+		},
+	},
+	"palette_aurora": {
+		"slot": "palette_id",
+		"palette": {
+			"hair_main": Color("ffd4f2"), "hair_shadow": Color("d485cf"),
+			"tunic_main": Color("7ce8d0"), "tunic_shadow": Color("47a8b8"),
+		},
+	},
 	"head_none": {
 		"slot": "head_id",
 		"texture": null,

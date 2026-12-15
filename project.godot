@@ -113,6 +113,7 @@ locale/fallback="he"
 2d_physics/layer_5="hazard"
 2d_physics/layer_6="cracked_wall"
 2d_physics/layer_7="one_way"
+2d_physics/layer_8="light_device"
 
 [rendering]
 
