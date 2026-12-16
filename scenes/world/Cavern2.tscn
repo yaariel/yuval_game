@@ -54,11 +54,11 @@ angle_state = 0
 
 [node name="UpperMirror" parent="." instance=ExtResource("4_mirror")]
 position = Vector2(296, 120)
-angle_state = 0
+angle_state = 1
 
 [node name="LowerMirror" parent="." instance=ExtResource("4_mirror")]
 position = Vector2(296, 216)
-angle_state = 1
+angle_state = 0
 
 [node name="SunCrystalUpper" parent="." instance=ExtResource("5_crystal")]
 position = Vector2(408, 120)

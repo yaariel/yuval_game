@@ -38,10 +38,6 @@ polygon = PackedVector2Array(460, 224, 540, 102, 620, 224)
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
 
-[node name="EntryEmitter" parent="." instance=ExtResource("2_emitter")]
-position = Vector2(120, 24)
-direction = Vector2i(0, 1)
-
 [node name="FlightTeaseChest" parent="." instance=ExtResource("6_chest")]
 position = Vector2(216, 80)
 chest_id = "cavern_1:aurora_chest"

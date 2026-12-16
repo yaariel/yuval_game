@@ -31,5 +31,6 @@ func _build_tile_layers() -> void:
 		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 31, 33, 36, 32, 35)
 
 	if one_way_was_empty:
-		# Entry one-way ledge crossed vertically by EntryEmitter (col 7) to demonstrate pass-through.
-		_place_one_way_ledge(one_way_ledges, 5, 9, 11)
+		# Crystal-glass one-way ledge crossed vertically by PuzzleEmitter (col 18) above Mirror1,
+		# demonstrating pass-through light on the single purposeful puzzle beam (REQ-07).
+		_place_one_way_ledge(one_way_ledges, 16, 20, 11)

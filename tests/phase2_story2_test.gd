@@ -197,33 +197,31 @@ func _run() -> void:
 	_check(not _has_wizard_hat(c1), "Cavern1 must contain zero WizardHat spoilers")
 	_check(world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN1_BANNER"), "RoomHud must show CAVERN1_BANNER")
 
-	# REQ-07: Initial spawn (from_room_5 at x=40) must NOT shimmer; PuzzleEmitter's initial reflection stops on plinth.
+	# REQ-07: Cavern 1 uses a single purposeful PuzzleEmitter that passes through the crystal-glass
+	# one-way ledge (row 11, y=176) to Mirror1 (296, 216) and reflects left to the plinth (x=224).
+	# Initial spawn (from_room_5 at x=40) stays shimmer-free; walking into the reflected beam shimmers Lily without blocking.
+	_check(c1.get_node_or_null("EntryEmitter") == null, "Cavern1 should use a single unified PuzzleEmitter")
 	_check(not player.is_beam_shimmering() and player.modulate == Color.WHITE,
 		"Cavern1: Entry spawn from_room_5 must start shimmer-free (modulate=%s)" % str(player.modulate))
 	var puzzle_emitter = c1.get_node("PuzzleEmitter")
+	_check(puzzle_emitter.beam_points.size() >= 3 and puzzle_emitter.bounce_count == 1,
+		"REQ-07: PuzzleEmitter must pass through OneWayLedges (y=176) to reach Mirror1 and reflect (pts=%d, bounces=%d)" % [puzzle_emitter.beam_points.size(), puzzle_emitter.bounce_count])
 	var puzzle_end: Vector2 = puzzle_emitter.beam_points[puzzle_emitter.beam_points.size() - 1]
-	_check(puzzle_end.x >= 208.0,
-		"Cavern1: PuzzleEmitter initial reflection must stop inside Cavern1 at plinth (got end x=%.1f)" % puzzle_end.x)
+	_check(puzzle_end.x >= 208.0 and absf(puzzle_end.y - 216.0) < 2.0,
+		"Cavern1: PuzzleEmitter initial reflection must stop inside Cavern1 at plinth (got end=%s)" % str(puzzle_end))
 
-	# REQ-07: EntryEmitter passes through OneWayLedges (y=176) and Player (y=224), reaching floor y=224,
-	# and applies soft visual shimmer (modulate != Color.WHITE) while Lily stands in the beam.
-	var entry_emitter = c1.get_node("EntryEmitter")
-	_check(entry_emitter.beam_points.size() >= 2, "Cavern1 EntryEmitter must project a beam")
-	var entry_end: Vector2 = entry_emitter.beam_points[entry_emitter.beam_points.size() - 1]
-	_check(absf(entry_end.y - 224.0) < 2.0,
-		"REQ-07: EntryEmitter must pass through OneWayLedges (y=176) to floor y=224, got y=%.1f" % entry_end.y)
-
-	player.place_at(Vector2(120.0, 224.0))
+	# Stand inside PuzzleEmitter's horizontal reflection (x=256, y=224) -> shimmer activates, beam stays unbroken to plinth!
+	player.place_at(Vector2(256.0, 224.0))
 	await physics_frame
 	await physics_frame
 	_check(player.is_beam_shimmering() and player.modulate != Color.WHITE,
-		"REQ-07: Standing inside EntryEmitter beam must enable Lily's visual shimmer tint")
-	var entry_end_with_player: Vector2 = entry_emitter.beam_points[entry_emitter.beam_points.size() - 1]
-	_check(absf(entry_end_with_player.y - 224.0) < 2.0,
-		"REQ-07: EntryEmitter beam must pass unbroken through Lily to floor y=224, got y=%.1f" % entry_end_with_player.y)
+		"REQ-07: Standing inside PuzzleEmitter beam must enable Lily's visual shimmer tint")
+	var puzzle_end_with_player: Vector2 = puzzle_emitter.beam_points[puzzle_emitter.beam_points.size() - 1]
+	_check(absf(puzzle_end_with_player.x - puzzle_end.x) < 2.0 and absf(puzzle_end_with_player.y - 216.0) < 2.0,
+		"REQ-07: PuzzleEmitter beam must pass unbroken through Lily to plinth (got end=%s)" % str(puzzle_end_with_player))
 
-	# Step out of EntryEmitter onto the one-way ledge -> shimmer clears and modulate returns to Color.WHITE.
-	player.place_at(Vector2(88.0, 176.0))
+	# Stand on the crystal-glass one-way ledge (row 11, y=176) off the vertical beam -> shimmer clears and modulate returns to Color.WHITE.
+	player.place_at(Vector2(268.0, 176.0))
 	await physics_frame
 	await physics_frame
 	_check(not player.is_beam_shimmering() and player.modulate == Color.WHITE,
@@ -397,7 +395,8 @@ func _run() -> void:
 	_check(not c2_door_chest.is_open and not c2_door_exit.is_open,
 		"Cavern2 CrackedWall must block HallEmitter so both SunDoors start closed")
 
-	# Dash through Cavern2CrackedWall -> beam hits MirrorToggle (/) -> UpperMirror -> SunCrystalUpper -> opens SunDoorChest!
+	# Dash through Cavern2CrackedWall -> beam hits MirrorToggle (/) -> UpperMirror (\), which reflects left
+	# until Lily climbs onto the upper balcony and dashes UpperMirror to `/`!
 	player.place_at(Vector2(136.0, 224.0))
 	player.facing = 1
 	await physics_frame
@@ -409,12 +408,14 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(gs.is_wall_shattered("cavern_2:prism_wall"), "Cavern2CrackedWall must shatter and persist in GameState")
-	_check(c2_door_chest.is_open and not c2_door_exit.is_open,
-		"Shattering Cavern2CrackedWall must open SunDoorChest while SunDoorExit stays closed")
+	_check(not c2_door_chest.is_open and not c2_door_exit.is_open,
+		"Shattering Cavern2CrackedWall must keep SunDoorChest closed until UpperMirror is dashed")
 
 	# REQ-10: Climb Cavern 2 step-up ledges (row 12 -> row 9 -> row 8 balcony across UpperMirror)
-	# via real physics, walk through open SunDoorChest to MidCavernChest, and press interact to unlock palette_crystal!
+	# via real physics, dash UpperMirror from the balcony to open SunDoorChest, walk to MidCavernChest,
+	# and press interact to unlock palette_crystal!
 	var mid_chest = c2.get_node("MidCavernChest")
+	var c2_upper_mirror = c2.get_node("UpperMirror")
 	player.place_at(Vector2(232.0, 224.0))
 	player.facing = 1
 	await physics_frame
@@ -436,7 +437,34 @@ func _run() -> void:
 		await physics_frame
 	_check(player.global_position.y <= 146.0 and player.is_on_floor(),
 		"REQ-10: Lily must reach Cavern2 row 9 ledge via real-physics jump (y=%.1f)" % player.global_position.y)
-	# Jump right across UpperMirror onto row 8 balcony (y=128) and walk through open SunDoorChest to MidCavernChest.
+	# Walk to the right edge of row 9 (x~266), jump up, and air-dash right into UpperMirror (296, 120)
+	# to flip it to `/` and open SunDoorChest!
+	player.facing = 1
+	Input.action_press("move_right")
+	for _um_walk in range(30):
+		await physics_frame
+		if player.global_position.x >= 264.0:
+			break
+	Input.action_release("move_right")
+	Input.action_press("jump")
+	for _um_j in range(18):
+		await physics_frame
+		if _um_j == 4:
+			Input.action_release("jump")
+			Input.action_press("dash")
+		elif _um_j == 6:
+			Input.action_release("dash")
+	for _um_land in range(30):
+		await physics_frame
+		if player.is_on_floor():
+			break
+	await physics_frame
+	_check(c2_upper_mirror.angle_state == 0 and c2_door_chest.is_open and not c2_door_exit.is_open,
+		"Air-dashing Cavern2 UpperMirror to `/` must open SunDoorChest while SunDoorExit stays closed")
+	# Now climb/jump right across UpperMirror onto row 8 balcony (y=128) and walk through open SunDoorChest to MidCavernChest.
+	if player.global_position.y > 146.0:
+		player.place_at(Vector2(240.0, 144.0))
+		await physics_frame
 	Input.action_press("move_right")
 	Input.action_press("jump")
 	for _c2_j3 in range(24):
@@ -496,7 +524,9 @@ func _run() -> void:
 	_check(c2_toggle.angle_state == 0 and player.global_position.x < 260.0,
 		"Dashing away from flush CrystalMirror must not flip it behind Lily (angle=%d, x=%.1f)" % [c2_toggle.angle_state, player.global_position.x])
 
-	# Dash MirrorToggle head-on on the one-way ledge -> toggles beam to LowerMirror -> SunCrystalExit -> opens SunDoorExit!
+	# Dash MirrorToggle head-on on the one-way ledge -> toggles beam down to LowerMirror (`/` initially),
+	# closing SunDoorChest while SunDoorExit stays closed until LowerMirror is dashed to `\`.
+	var c2_lower_mirror = c2.get_node("LowerMirror")
 	player.place_at(Vector2(268.0, 192.0))
 	player.facing = 1
 	await physics_frame
@@ -507,8 +537,22 @@ func _run() -> void:
 			Input.action_release("dash")
 	await physics_frame
 	await physics_frame
-	_check(not c2_door_chest.is_open and c2_door_exit.is_open,
-		"Flipping Cavern2 MirrorToggle must close SunDoorChest and open SunDoorExit")
+	_check(not c2_door_chest.is_open and not c2_door_exit.is_open,
+		"Flipping Cavern2 MirrorToggle must close SunDoorChest while SunDoorExit waits for LowerMirror")
+
+	# Dash LowerMirror head-on on the main floor -> flips to `\` -> lights SunCrystalExit -> opens SunDoorExit!
+	player.place_at(Vector2(268.0, 224.0))
+	player.facing = 1
+	await physics_frame
+	Input.action_press("dash")
+	for _lm_f in range(14):
+		await physics_frame
+		if _lm_f == 1:
+			Input.action_release("dash")
+	await physics_frame
+	await physics_frame
+	_check(c2_lower_mirror.angle_state == 1 and not c2_door_chest.is_open and c2_door_exit.is_open,
+		"Flipping Cavern2 LowerMirror to `\\` must open SunDoorExit while SunDoorChest stays closed")
 
 	# REQ-10-F1: Behind Cavern2 SunDoorExit (even after flipping beam away so door closes), grounded R + real-physics return over ledges works!
 	c2_toggle.angle_state = 0
