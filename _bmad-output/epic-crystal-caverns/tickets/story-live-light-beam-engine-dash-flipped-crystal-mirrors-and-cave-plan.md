@@ -3,7 +3,7 @@ title: 'Live light-beam engine, Dash-flipped Crystal Mirrors, and Caverns 1-3'
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '0d4d2eb15c0cbab1e47c228c802a26682e49127c'
 route: full
 route_source: auto
