@@ -94,8 +94,7 @@ func _run_checks() -> void:
 	var s3_keys := [
 		"OUTFIT_OUTFIT_SUNFLOWER", "CHEST_SUNFLOWER_FOUND", "UNICORN_CLUE_1",
 		"CLUE_SUNFLOWER_TITLE", "CLUE_SUNFLOWER_DESC", "CLUE_PROGRESS",
-		"DASH_PROMPT_WALL", "ROOM5_BANNER", "CRYSTAL_CAVERNS_SIGN_PROMPT",
-		"CRYSTAL_CAVERNS_SIGN", "FAIRY_ARCH_PROMPT",
+		"DASH_PROMPT_WALL", "ROOM5_BANNER", "FAIRY_ARCH_PROMPT",
 		"UNICORN_FEED_PROMPT", "UNICORN_FEED_THANKS",
 	]
 	for k in s3_keys:
@@ -348,29 +347,22 @@ func _run_checks() -> void:
 	_check(gs.shattered_walls.get("room_5:practice_wall_1", false) == true,
 		"Unicorn Dash must smash Room5 PracticeWall1")
 
-	# Interact with CrystalCavernsSign -> opens Hebrew coming-soon dialogue.
+	# Room 5 layout: PracticeWall2 sits left of the elevated interactive FairyArchVisual (no CrystalCavernsSign).
 	var pw2 = room5.get_node("PracticeWall2")
-	var csign = room5.get_node("CrystalCavernsSign")
-	var farch = room5.get_node("FairyArchExit")
-	_check(pw2.position.x < csign.position.x and csign.position.x < farch.position.x,
-		"Room5 layout must place CrystalCavernsSign between PracticeWall2 and FairyArchExit (pw2=%.1f, sign=%.1f, arch=%.1f)" % [pw2.position.x, csign.position.x, farch.position.x])
-	csign._on_body_entered(player)
-	csign._unhandled_input(_action_event("interact", true))
-	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CRYSTAL_CAVERNS_SIGN"),
-		"CrystalCavernsSign must display Hebrew Crystal Caverns sign dialogue")
-	dbox._unhandled_input(_action_event("interact", true))
-	csign._on_body_exited(player)
-	await process_frame
-	await process_frame
+	var farch = room5.get_node("FairyArchVisual")
+	_check(room5.get_node_or_null("CrystalCavernsSign") == null, "Room5 should no longer have CrystalCavernsSign")
+	_check(pw2.position.x < farch.position.x,
+		"Room5 layout must place PracticeWall2 left of FairyArchVisual (pw2=%.1f, arch=%.1f)" % [pw2.position.x, farch.position.x])
 
-	# Step into FairyArchExit -> sets fairy_arch_unlocked, plays teleport SFX, returns to Room 1 lit arch!
+	# Interact at FairyArchVisual -> sets fairy_arch_unlocked, plays teleport SFX, returns to Room 1 lit arch!
 	world._transition_cooldown = 0.0
-	room5.get_node("FairyArchExit")._on_body_entered(player)
+	room5._on_arch_body_entered(player)
+	room5._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
-	_check(gs.fairy_arch_unlocked == true, "Stepping into Room 5 FairyArchExit must set fairy_arch_unlocked = true")
-	_check(sfx.last_played == "teleport", "FairyArchExit should play teleport SFX")
-	_check(world.current_room.room_id == "room_1", "FairyArchExit must return Lily to Room 1")
+	_check(gs.fairy_arch_unlocked == true, "Interacting with Room 5 FairyArch must set fairy_arch_unlocked = true")
+	_check(sfx.last_played == "teleport", "Room 5 FairyArch should play teleport SFX")
+	_check(world.current_room.room_id == "room_1", "Room 5 FairyArch must return Lily to Room 1")
 	var lit_r1 = world.current_room
 	var lit_glow = lit_r1.get_node("FairyArchLandmark/ArchPortalGlow")
 	var lit_sparkles = lit_r1.get_node("FairyArchLandmark/ArchSparkles")

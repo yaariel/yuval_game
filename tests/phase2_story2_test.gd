@@ -68,7 +68,6 @@ func _run() -> void:
 
 	# 2. Verify all new vocalized Hebrew localization keys resolve cleanly (INV-3) and are spoiler-free.
 	var new_keys := [
-		"CRYSTAL_CAVERNS_SIGN",
 		"CAVERN1_BANNER", "CAVERN2_BANNER", "CAVERN3_BANNER",
 		"CAVERN4_PREVIEW_PROMPT", "CAVERN4_PREVIEW_SIGN",
 		"MAP_BIOME_CAVERNS", "MAP_ROOM_CAVERN_1", "MAP_ROOM_CAVERN_2", "MAP_ROOM_CAVERN_3",
@@ -110,24 +109,20 @@ func _run() -> void:
 		"Player collision_layer (2) and collision_mask (101) must remain unchanged")
 	_check(world.current_room.room_id == "room_5", "Expected initial room_5")
 
-	# REQ-10: Room 5 sign uses spoiler-free CRYSTAL_CAVERNS_SIGN and right exit opens into Cavern 1.
+	# REQ-10: Room 5 has no signpost; elevated Fairy Arch is interactive (ק) rather than automatic.
 	var room5 = world.current_room
-	room5.read_crystal_sign()
-	await process_frame
-	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CRYSTAL_CAVERNS_SIGN"),
-		"Room5 CrystalCavernsSign must display CRYSTAL_CAVERNS_SIGN")
-	world.dialogue_box.close()
-	await process_frame
+	_check(room5.get_node_or_null("CrystalCavernsSign") == null,
+		"Room5 CrystalCavernsSign should be removed")
 
-	# REQ-10: Walk Lily across Room 5's main floor (y=224) past FairyArchExit (x=724, elevated at y=136)
-	# straight into ExitToCavern1 without triggering FairyArchExit.
 	var fairy_prompt = room5.get_node("FairyArchVisual/PromptRoot")
 	var r5_bounds: Rect2 = Rect2(room5.camera_bounds)
 	var fp_rect := Rect2(fairy_prompt.global_position, fairy_prompt.size)
 	_check(r5_bounds.encloses(fp_rect),
 		"Room5 FairyArchVisual/PromptRoot %s must stay inside camera_bounds %s" % [str(fp_rect), str(r5_bounds)])
+	_check(not fairy_prompt.visible, "Room5 FairyArchVisual/PromptRoot must start hidden until Lily stands at the arch")
 
-	# Verify Lily can jump up Room 5's new one-way ledges (row 12 -> row 10) and reach elevated FairyArchExit -> Room 1.
+	# Verify Lily can jump up Room 5's one-way ledges (row 12 -> row 10) to the elevated Fairy Arch:
+	# touching the arch does NOT auto-teleport; it reveals PromptRoot and pressing interact (ק) teleports to room_1!
 	world._transition_cooldown = 0.0
 	player.place_at(Vector2(656.0, 224.0))
 	await physics_frame
@@ -141,18 +136,27 @@ func _run() -> void:
 		"Room5: Lily must reach FairyArch step-up ledge row 12 (y=%.1f)" % player.global_position.y)
 	Input.action_press("move_right")
 	Input.action_press("jump")
-	for _r5j2 in range(48):
+	for _r5j2 in range(42):
 		await physics_frame
 		if _r5j2 == 26:
 			Input.action_release("jump")
-		if world.current_room.room_id != "room_5":
+		if player.global_position.x >= 722.0 and player.is_on_floor():
 			break
 	Input.action_release("jump")
 	Input.action_release("move_right")
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await process_frame
+	_check(world.current_room.room_id == "room_5",
+		"Room5: Standing at interactive Fairy Arch must NOT auto-teleport before interact is pressed")
+	_check(fairy_prompt.visible,
+		"Room5: Standing at elevated Fairy Arch must show PromptRoot")
+	room5._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_1",
-		"Room5: Climbing new one-way ledges must reach elevated FairyArchExit and transition to room_1 (got %s)" % world.current_room.room_id)
+		"Room5: Pressing interact at elevated Fairy Arch must transition to room_1 (got %s)" % world.current_room.room_id)
 
 	# Verify Room 1's lit Fairy Arch portal returns Lily to Room 5 on `interact` (ק)!
 	var r1_room = world.current_room

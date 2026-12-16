@@ -2,18 +2,19 @@ class_name Room5
 extends RoomBase
 ## Room 5: Dash Practice & Crystal Caverns Entry (REQ-09, INV-1, INV-3).
 ## Entry from Room 4 on the left, wide air-dash gap over a soft puff-cloud catch,
-## practice CrackedWalls, a vocalized Hebrew Crystal Caverns entrance sign,
-## and a sparkling one-way Fairy Arch looping back to Room 1.
+## practice CrackedWalls, an elevated interactive Fairy Arch portal to Room 1,
+## and the right doorway into Crystal Caverns 1.
 
 signal puff_cloud_caught
-signal sign_read
 signal fairy_arch_entered
+
+var _world: Node = null
+var _player_at_arch: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var puff_cloud_catch: Area2D = $PuffCloudCatch
-@onready var crystal_sign: Signpost = $CrystalCavernsSign
-@onready var fairy_arch_exit: RoomExit = $FairyArchExit
+@onready var fairy_arch_area: Area2D = $FairyArchVisual/PortalArea
 @onready var arch_prompt_root: Control = $FairyArchVisual/PromptRoot
 @onready var arch_prompt_panel: PanelContainer = $FairyArchVisual/PromptRoot/PromptPanel
 @onready var arch_prompt_label: Label = $FairyArchVisual/PromptRoot/PromptPanel/PromptLabel
@@ -21,28 +22,66 @@ signal fairy_arch_entered
 
 func _ready() -> void:
 	_build_tile_layers()
-	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", true)
+	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", false)
 	if puff_cloud_catch != null:
 		puff_cloud_catch.body_entered.connect(_on_puff_cloud_body_entered)
-	if crystal_sign != null:
-		crystal_sign.interacted.connect(_on_sign_interacted)
-	if fairy_arch_exit != null:
-		fairy_arch_exit.transition_requested.connect(_on_fairy_arch_transition)
+	if fairy_arch_area != null:
+		fairy_arch_area.body_entered.connect(_on_arch_body_entered)
+		fairy_arch_area.body_exited.connect(_on_arch_body_exited)
 
 
 func on_room_entered(world: Node, player: Player) -> void:
 	super.on_room_entered(world, player)
-	if crystal_sign != null:
-		crystal_sign.bind_world(world)
+	_world = world
 
 
-func read_crystal_sign() -> void:
-	if crystal_sign != null:
-		crystal_sign.trigger_read()
+func _process(_delta: float) -> void:
+	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
+		_player_at_arch = null
+	if arch_prompt_root != null:
+		arch_prompt_root.visible = _can_use_fairy_arch()
 
 
-func _on_sign_interacted() -> void:
-	sign_read.emit()
+func _unhandled_input(event: InputEvent) -> void:
+	super._unhandled_input(event)
+	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
+		_player_at_arch = null
+	if not _can_use_fairy_arch():
+		return
+	if event.is_action_pressed("interact") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		use_fairy_arch()
+
+
+func use_fairy_arch() -> bool:
+	if _world == null or not _world.has_method("request_transition"):
+		return false
+	if _world.request_transition("res://scenes/world/Room1.tscn", "from_fairy_arch"):
+		GameState.fairy_arch_unlocked = true
+		SfxPlayer.play("teleport")
+		fairy_arch_entered.emit()
+		return true
+	return false
+
+
+func _can_use_fairy_arch() -> bool:
+	return (
+		_player_at_arch != null
+		and is_instance_valid(_player_at_arch)
+		and _player_at_arch.input_enabled
+		and _player_at_arch.state == Player.State.IDLE_RUN
+		and not World.is_paused_in_tree(get_tree())
+	)
+
+
+func _on_arch_body_entered(body: Node2D) -> void:
+	if body is Player:
+		_player_at_arch = body as Player
+
+
+func _on_arch_body_exited(body: Node2D) -> void:
+	if body == _player_at_arch:
+		_player_at_arch = null
 
 
 func _on_puff_cloud_body_entered(body: Node2D) -> void:
@@ -51,12 +90,6 @@ func _on_puff_cloud_body_entered(body: Node2D) -> void:
 		var safe_pos := get_spawn_position("safe_ledge")
 		if p.trigger_dizzy_poof(safe_pos):
 			puff_cloud_caught.emit()
-
-
-func _on_fairy_arch_transition(_target_room_path: String, _target_spawn_name: String) -> void:
-	GameState.fairy_arch_unlocked = true
-	SfxPlayer.play("teleport")
-	fairy_arch_entered.emit()
 
 
 func _build_tile_layers() -> void:

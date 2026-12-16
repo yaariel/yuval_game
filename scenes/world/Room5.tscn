@@ -1,10 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room5.gd" id="1_room5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="3_crackedwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="4_exit"]
-[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="5_signpost"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -28,6 +27,9 @@ content_margin_bottom = 2.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cloud_catch"]
 size = Vector2(96, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fairy_arch"]
+size = Vector2(40, 48)
 
 [node name="Room5" type="Node2D"]
 script = ExtResource("1_room5")
@@ -130,7 +132,16 @@ scale_amount_min = 1.5
 scale_amount_max = 2.5
 color = Color(1, 0.94, 0.62, 1)
 
+[node name="PortalArea" type="Area2D" parent="FairyArchVisual"]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FairyArchVisual/PortalArea"]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_fairy_arch")
+
 [node name="PromptRoot" type="Control" parent="FairyArchVisual"]
+visible = false
 z_index = 8
 layout_direction = 2
 layout_mode = 3
@@ -158,19 +169,6 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="FairyArchExit" parent="." instance=ExtResource("4_exit")]
-position = Vector2(724, 136)
-target_room_path = "res://scenes/world/Room1.tscn"
-target_spawn_name = "from_fairy_arch"
-
-[node name="CrystalCavernsSign" parent="." instance=ExtResource("5_signpost")]
-position = Vector2(612, 224)
-prompt_key = "CRYSTAL_CAVERNS_SIGN_PROMPT"
-dialogue_key = "CRYSTAL_CAVERNS_SIGN"
-post_color = Color(0.52, 0.34, 0.2, 1)
-board_color = Color(0.76, 0.56, 0.34, 1)
-emblem_color = Color(0.62, 0.86, 1, 1)
-
 [node name="ExitToRoom4" parent="." instance=ExtResource("4_exit")]
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
@@ -193,4 +191,4 @@ position = Vector2(148, 224)
 position = Vector2(760, 224)
 
 [node name="from_fairy_arch" type="Marker2D" parent="Spawns"]
-position = Vector2(660, 224)
+position = Vector2(724, 160)
