@@ -103,10 +103,6 @@ func _build_tile_layers() -> void:
 		# Landing + practice + Crystal Caverns threshold (cols 17..49 => x=272..800).
 		_place_floor_span(solid_tiles, 17, 49, 14)
 
-		# Left doorway lintel (col 0, rows 0..10); rows 11..13 open for ExitToRoom4.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-
 		# Stone lintels directly above PracticeWall1 (col 23..24) & PracticeWall2 (col 31..32) so Lily dashes through.
 		for y in range(0, 11):
 			solid_tiles.set_cell(Vector2i(23, y), 0, Vector2i(14, 5))

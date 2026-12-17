@@ -35,8 +35,19 @@ func _ready() -> void:
 	if fairy_arch_return_area != null:
 		fairy_arch_return_area.body_entered.connect(_on_arch_return_entered)
 		fairy_arch_return_area.body_exited.connect(_on_arch_return_exited)
+	_hide_signpost_art(flower_pier)
 	_clamp_sign_prompt_inside_bounds(flower_pier)
 	_clamp_sign_prompt_inside_bounds(cloudy_peaks_sign)
+
+
+## The pier's own visuals are the dock; the signpost stays as an invisible interaction trigger.
+func _hide_signpost_art(sign_node: Signpost) -> void:
+	if sign_node == null:
+		return
+	for part in ["Post", "Board", "Emblem"]:
+		var node := sign_node.get_node_or_null(part) as CanvasItem
+		if node != null:
+			node.visible = false
 
 
 func _clamp_sign_prompt_inside_bounds(sign_node: Signpost) -> void:
@@ -128,12 +139,9 @@ func _build_tile_layers() -> void:
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224), dirt at rows 15..16.
 		_place_floor_span(solid_tiles, 0, 39, 14)
 
-		# Full-height left border wall (col 0, rows -12..13) and right archway lintel (col 39, rows -12..10).
-		# Rows 11..13 at col 39 stay open as the doorway into Room 2.
+		# Full-height left border wall (col 0, rows -12..13); right side is open to Room 2.
 		for y in range(-12, 14):
 			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-		for y in range(-12, 11):
-			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# One-way jump-up ledges (layer 7) for testing forgiving platforming (REQ-02).

@@ -208,11 +208,13 @@ dialogue_key = "CHEST_WINGS_FOUND"
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room2.tscn"
 target_spawn_name = "from_room_3"
+ignore_height = true
 
 [node name="ExitToRoom4" parent="." instance=ExtResource("7_exit")]
 position = Vector2(728, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_3"
+ignore_height = true
 
 [node name="Spawns" type="Node2D" parent="."]
 

@@ -173,11 +173,13 @@ vertical_alignment = 1
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_5"
+ignore_height = true
 
 [node name="ExitToCavern1" parent="." instance=ExtResource("4_exit")]
 position = Vector2(792, 200)
 target_room_path = "res://scenes/world/Cavern1.tscn"
 target_spawn_name = "from_room_5"
+ignore_height = true
 
 [node name="Spawns" type="Node2D" parent="."]
 

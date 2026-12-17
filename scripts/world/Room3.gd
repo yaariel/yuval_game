@@ -103,11 +103,6 @@ func _build_tile_layers() -> void:
 	if solid_tiles.get_used_cells().is_empty():
 		_place_floor_span(solid_tiles, 0, 45, 14)
 
-		# Left & right doorway lintels (cols 0 & 45, rows 0..10); rows 11..13 open for doorways.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-			solid_tiles.set_cell(Vector2i(45, y), 0, Vector2i(15, 5))
-
 		# Stone arch directly above MoonWall (col 35, rows 0..10 => y=0..176) so it cannot be jumped over.
 		for y in range(0, 11):
 			solid_tiles.set_cell(Vector2i(35, y), 0, Vector2i(14, 5))

@@ -147,9 +147,6 @@ func _build_tile_layers() -> void:
 	if solid_tiles.get_used_cells().is_empty():
 		_place_floor_span(solid_tiles, 0, 45, 14)
 
-		# Full-height left doorway lintel (col 0, rows 0..10).
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
 		# Rear cave lintel above RearCrackedWall (cols 39..45, rows 0..10); rows 11..13 open into Room 5.
 		for x in range(39, 46):
 			for y in range(0, 11):

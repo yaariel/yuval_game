@@ -103,11 +103,13 @@ button_key = "room_2:moon_1"
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room1.tscn"
 target_spawn_name = "from_room_2"
+ignore_height = true
 
 [node name="ExitToRoom3" parent="." instance=ExtResource("7_exit")]
 position = Vector2(632, 136)
 target_room_path = "res://scenes/world/Room3.tscn"
 target_spawn_name = "from_room_2"
+ignore_height = true
 
 [node name="Spawns" type="Node2D" parent="."]
 

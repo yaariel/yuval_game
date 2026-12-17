@@ -9,7 +9,7 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
-region = Rect2(0, 176, 160, 128)
+region = Rect2(0, 176, 160, 85)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_tree"]
 atlas = ExtResource("2_tiles")
@@ -54,26 +54,30 @@ default_spawn_name = "start"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
-scroll_scale = Vector2(0.15, 0.0)
+scroll_scale = Vector2(0.15, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 8
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2784, 0.5098, 0.7176, 1)
-polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, -16, 0, -16)
+
+[node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
+position = Vector2(0, -16)
+texture = SubResource("AtlasTexture_sky")
+centered = false
+
+[node name="MidSkyFill" type="Polygon2D" parent="SkyParallax"]
+color = Color(0.2906, 0.7494, 0.962, 1)
+polygon = PackedVector2Array(0, 68, 160, 68, 160, 224, 0, 224)
 
 [node name="DistantCloudWhiteA" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.92, 0.96, 1, 0.45)
-polygon = PackedVector2Array(18, -110, 52, -110, 58, -102, 12, -102)
+polygon = PackedVector2Array(18, 78, 52, 78, 58, 86, 12, 86)
 
 [node name="DistantCloudBlueB" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.76, 0.88, 0.98, 0.4)
-polygon = PackedVector2Array(96, -154, 138, -154, 144, -146, 90, -146)
-
-[node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
-position = Vector2(0, 96)
-texture = SubResource("AtlasTexture_sky")
-centered = false
+polygon = PackedVector2Array(96, 94, 138, 94, 144, 102, 90, 102)
 
 [node name="LowerHillFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2471, 0.5608, 0.4314, 1)
@@ -81,7 +85,7 @@ polygon = PackedVector2Array(0, 220, 160, 220, 160, 270, 0, 270)
 
 [node name="CastleParallax" type="Parallax2D" parent="."]
 z_index = -20
-scroll_scale = Vector2(0.22, 0.0)
+scroll_scale = Vector2(0.22, 1.0)
 
 [node name="CastleBody" type="Node2D" parent="CastleParallax"]
 modulate = Color(0.84, 0.80, 0.94, 1)
@@ -187,7 +191,7 @@ polygon = PackedVector2Array(-160, 212, 800, 212, 800, 232, -160, 232)
 
 [node name="LakeParallax" type="Parallax2D" parent="."]
 z_index = -15
-scroll_scale = Vector2(0.3, 0.0)
+scroll_scale = Vector2(0.3, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 6
 
@@ -381,6 +385,7 @@ emblem_color = Color(1, 0.76, 0.9, 1)
 position = Vector2(632, 200)
 target_room_path = "res://scenes/world/Room2.tscn"
 target_spawn_name = "from_room_1"
+ignore_height = true
 
 [node name="Spawns" type="Node2D" parent="."]
 

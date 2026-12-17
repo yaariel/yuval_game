@@ -83,12 +83,18 @@ func _run_checks() -> void:
 
 	# 3. Room1 -> Room2 exit check (letting transition cooldown decay naturally) + one-time Room 2 tutorial dialogue.
 	var r1_exit = world.current_room.get_node_or_null("ExitToRoom2")
-	_check(r1_exit != null, "Room1 should have ExitToRoom2")
+	var r1_sky_exit = world.current_room.get_node_or_null("ExitToCavern5")
+	_check(r1_exit != null and r1_exit.ignore_height, "Room1 ExitToRoom2 should exist with ignore_height = true")
+	_check(r1_sky_exit != null and not r1_sky_exit.ignore_height, "Room1 ExitToCavern5 must keep ignore_height = false")
+	_check(world.current_room.solid_tiles.get_cell_source_id(Vector2i(39, 5)) == -1,
+		"Room1 right boundary above ExitToRoom2 must have no solid doorway lintel")
 	_check(world.current_room.get_node_or_null("Spawns/from_room_2") != null, "Room1 should have Spawns/from_room_2")
 	for _f in range(15):
 		await physics_frame
 	if r1_exit != null:
-		r1_exit._on_body_entered(player)
+		player.place_at(Vector2(632.0, 40.0))
+		await physics_frame
+		await physics_frame
 		await process_frame
 		await process_frame
 	_check(world.current_room.room_id == "room_2" and gs.current_room_id == "room_2",
@@ -117,6 +123,9 @@ func _run_checks() -> void:
 
 	# 4. REQ-03: Push, pull, and stand on top of StarBlock1 in Room 2.
 	var room2 = world.current_room
+	_check(room2.solid_tiles.get_cell_source_id(Vector2i(0, 5)) == -1
+		and room2.solid_tiles.get_cell_source_id(Vector2i(39, 3)) == -1,
+		"Room2 left and upper-right boundaries must have no solid doorway lintels")
 	var block1 = room2.get_node("StarBlock1")
 	var block2 = room2.get_node("StarBlock2")
 	var moon2 = room2.get_node("MoonButton1")

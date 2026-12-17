@@ -30,23 +30,15 @@ func _build_tile_layers() -> void:
 	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		# Main glade floor: cols 0..39, grass top at row 14 (y=224).
+		# Main glade floor: cols 0..39, grass top at row 14 (y=224). Left side is open to Room 1.
 		_place_floor_span(solid_tiles, 0, 39, 14)
-
-		# Left doorway lintel (col 0, rows 0..10); rows 11..13 open for ExitToRoom1.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
 
 		# Lower-right cave roof (cols 30..39 => x=480..640, row 10 => y=160..176).
 		# CrackedWall stands directly beneath col 30 at x=488, y=176..224 so it cannot be jumped over.
 		_place_solid_platform(solid_tiles, 30, 39, 10)
 
-		# Cave back wall (col 39, rows 11..13) seals the alcove until Story 3 connects Room 5.
+		# Cave back wall (col 39, rows 11..13) seals the alcove; top-right above cave roof is open to Room 3.
 		for y in range(11, 14):
-			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
-
-		# Top-right doorway lintel (col 39, rows 0..6); rows 7..9 (y=112..160) open for ExitToRoom3.
-		for y in range(0, 7):
 			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
 
 		# Upper stone arch directly above MoonWall (col 35, rows 0..6 => y=0..112) so it cannot be jumped over.
