@@ -77,7 +77,7 @@ static func dissipate_all(tree: SceneTree, reason: String) -> void:
 		return
 	for zap in tree.get_nodes_in_group("magic_zap"):
 		if is_instance_valid(zap):
-			if zap is MagicZap:
-				(zap as MagicZap).dissipate(reason)
+			if zap.has_method("dissipate"):
+				zap.dissipate(reason)
 			else:
 				zap.queue_free()

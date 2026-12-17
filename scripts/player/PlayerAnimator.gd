@@ -60,7 +60,7 @@ func setup(
 	play("idle")
 
 
-func update(delta: float, state: Player.State, velocity: Vector2, facing: int) -> void:
+func update(delta: float, state: Player.State, velocity: Vector2, facing: int, gliding: bool = false) -> void:
 	var flip := facing < 0
 	_sprite.flip_h = flip
 	_head_accessory.flip_h = flip
@@ -85,6 +85,9 @@ func update(delta: float, state: Player.State, velocity: Vector2, facing: int) -
 	var bob_offset: Vector2 = offsets[index] as Vector2
 	_head_socket.position = _head_base_pos + bob_offset
 	_back_socket.position = _back_base_pos + bob_offset
+	if gliding:
+		# Subtle Pegasus glide wing-bob on the back socket (REQ-14).
+		_back_socket.position.y += sin(_anim_time * 12.0) * 1.0
 
 
 func play(anim_name: String) -> void:

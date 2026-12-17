@@ -1,0 +1,53 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/Cavern5.gd" id="1_cavern5"]
+[ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="2_exit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="3_signpost"]
+
+[node name="Cavern5" type="Node2D"]
+script = ExtResource("1_cavern5")
+room_id = "cavern_5"
+camera_bounds = Rect2i(0, -240, 480, 510)
+default_spawn_name = "from_cavern_4"
+banner_key = "CAVERN5_BANNER"
+
+[node name="CavernBackdrop" type="Node2D" parent="."]
+z_index = -30
+
+[node name="DeepFill" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.09, 0.1, 0.24, 1)
+polygon = PackedVector2Array(0, -240, 480, -240, 480, 270, 0, 270)
+
+[node name="SkyShaft" type="Polygon2D" parent="CavernBackdrop"]
+color = Color(0.55, 0.7, 1, 0.22)
+polygon = PackedVector2Array(192, -240, 304, -240, 360, 224, 136, 224)
+
+[node name="SolidTiles" type="TileMapLayer" parent="."]
+
+[node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="FlightHintSign" parent="." instance=ExtResource("3_signpost")]
+position = Vector2(200, 224)
+prompt_key = "CAVERN5_HINT_PROMPT"
+dialogue_key = "CAVERN5_HINT_SIGN"
+post_color = Color(0.46, 0.36, 0.58, 1)
+board_color = Color(0.66, 0.74, 0.94, 1)
+emblem_color = Color(1, 0.84, 0.94, 1)
+
+[node name="ExitToCavern4" parent="." instance=ExtResource("2_exit")]
+position = Vector2(40, 200)
+target_room_path = "res://scenes/world/Cavern4.tscn"
+target_spawn_name = "from_cavern_5"
+
+[node name="ExitToRoom1Sky" parent="." instance=ExtResource("2_exit")]
+position = Vector2(248, -216)
+target_room_path = "res://scenes/world/Room1.tscn"
+target_spawn_name = "from_cavern_5"
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_cavern_4" type="Marker2D" parent="Spawns"]
+position = Vector2(240, 224)
+
+[node name="from_room_1" type="Marker2D" parent="Spawns"]
+position = Vector2(216, -208)

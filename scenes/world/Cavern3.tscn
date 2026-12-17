@@ -94,7 +94,15 @@ position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Cavern2.tscn"
 target_spawn_name = "from_cavern_3"
 
+[node name="ExitToCavern4" parent="." instance=ExtResource("10_exit")]
+position = Vector2(680, 200)
+target_room_path = "res://scenes/world/Cavern4.tscn"
+target_spawn_name = "from_cavern_3"
+
 [node name="Spawns" type="Node2D" parent="."]
+
+[node name="from_cavern_4" type="Marker2D" parent="Spawns"]
+position = Vector2(640, 224)
 
 [node name="from_cavern_2" type="Marker2D" parent="Spawns"]
 position = Vector2(40, 224)

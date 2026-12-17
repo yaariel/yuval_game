@@ -17,6 +17,9 @@ var _player_at_arch: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
+@onready var cloudy_peaks_sign: Signpost = get_node_or_null("CloudyPeaksSign") as Signpost
+@onready var flower_pier: Signpost = get_node_or_null("FlowerPier") as Signpost
 @onready var fairy_arch_glow: Polygon2D = get_node_or_null("FairyArchLandmark/ArchPortalGlow") as Polygon2D
 @onready var fairy_arch_sparkles: CPUParticles2D = get_node_or_null("FairyArchLandmark/ArchSparkles") as CPUParticles2D
 @onready var fairy_arch_return_area: Area2D = get_node_or_null("FairyArchLandmark/ReturnArea") as Area2D
@@ -32,6 +35,19 @@ func _ready() -> void:
 	if fairy_arch_return_area != null:
 		fairy_arch_return_area.body_entered.connect(_on_arch_return_entered)
 		fairy_arch_return_area.body_exited.connect(_on_arch_return_exited)
+	_clamp_sign_prompt_inside_bounds(flower_pier)
+	_clamp_sign_prompt_inside_bounds(cloudy_peaks_sign)
+
+
+func _clamp_sign_prompt_inside_bounds(sign_node: Signpost) -> void:
+	if sign_node == null or sign_node.prompt_root == null:
+		return
+	var pr := sign_node.prompt_root
+	var left_world := sign_node.global_position.x + pr.offset_left
+	if left_world < float(camera_bounds.position.x) + 4.0:
+		var shift := (float(camera_bounds.position.x) + 4.0) - left_world
+		pr.offset_left += shift
+		pr.offset_right += shift
 
 
 func _sync_fairy_arch() -> void:
@@ -46,6 +62,10 @@ func on_room_entered(world: Node, player: Player) -> void:
 	super.on_room_entered(world, player)
 	_world = world
 	_sync_fairy_arch()
+	if cloudy_peaks_sign != null:
+		cloudy_peaks_sign.bind_world(world)
+	if flower_pier != null:
+		flower_pier.bind_world(world)
 	if not GameState.intro_played and world.has_method("show_dialogue"):
 		GameState.intro_played = true
 		player.set_input_enabled(false)
@@ -102,16 +122,17 @@ func _on_arch_return_exited(body: Node2D) -> void:
 
 func _build_tile_layers() -> void:
 	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	_ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224), dirt at rows 15..16.
 		_place_floor_span(solid_tiles, 0, 39, 14)
 
-		# Full-height left border wall (col 0, rows 0..13) and right archway lintel (col 39, rows 0..10).
+		# Full-height left border wall (col 0, rows -12..13) and right archway lintel (col 39, rows -12..10).
 		# Rows 11..13 at col 39 stay open as the doorway into Room 2.
-		for y in range(0, 14):
+		for y in range(-12, 14):
 			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-		for y in range(0, 11):
+		for y in range(-12, 11):
 			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
 
 	if one_way_ledges.get_used_cells().is_empty():
@@ -119,3 +140,16 @@ func _build_tile_layers() -> void:
 		_place_one_way_ledge(one_way_ledges, 17, 21, 11)
 		_place_one_way_ledge(one_way_ledges, 23, 27, 8)
 		_place_one_way_ledge(one_way_ledges, 30, 34, 11)
+
+	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
+		# Lowest pink cloud at row 2 (y=32), 96px above row 8 (y=128) ledge:
+		# unreachable without Double Jump (REQ-15-F1) and reachable in 2 seconds once flight unlocks (REQ-15).
+		_place_pink_cloud_platform(pink_cloud_tiles, 22, 28, 2)
+		# Right upper pink cloud (row -2 => y=-32): Cavern 5 skylight landing + SkyReturnArch.
+		_place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -2)
+		# Mid-left stepping pink cloud (row -2 => y=-32) toward Cloudy Peaks.
+		_place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -2)
+		# Center-high canopy cloud (row -6 => y=-96) holding GladeCanopyChest (wings_pegasus).
+		_place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -6)
+		# Top-left Cloudy Peaks vista terrace (row -6 => y=-96): CloudyPeaksSign + CloudyPeaksChest (cloud_bow).
+		_place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -6)

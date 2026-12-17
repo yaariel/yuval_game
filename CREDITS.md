@@ -14,6 +14,11 @@ Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, inte
 | `wings_fairy.png` | Fairy wings back accessory (18x12 px), original 16x16-grid pixel art for Lily's `BackSocket` | Original asset created in this repository | This project | CC0 1.0 |
 | `sunflower_wreath.png` | Birthday wreath head accessory (12x6 px, red/yellow/purple flowers), original 16x16-grid pixel art for Lily's `HeadSocket` (`outfit_sunflower`) | Original asset created in this repository | This project | CC0 1.0 |
 | `sunflower_necklace.png` | Mom's Sunflower Necklace parent clue illustration (16x16 px), original 16x16-grid pixel art for `CluePopup` | Original asset created in this repository | This project | CC0 1.0 |
+| `pegasus.png` | Winged Pegasus creature sprite (32x24 px), original 16x16-grid pixel art for Cavern 4's `PegasusAltar` | Original asset created in this repository | This project | CC0 1.0 |
+| `straw_hat_clue.png` | Dad's Straw Hat parent clue illustration (16x16 px), original 16x16-grid pixel art for `CluePopup` and `PauseMenu` Memory Locket | Original asset created in this repository | This project | CC0 1.0 |
+| `pink_cloud_tiles.png` | Walkable one-way Pinkish Cloud Platform tileset (48x16 px, 3×16x16 left/mid/right tiles), original 16x16-grid pixel art for negative-Y Glade canopy | Original asset created in this repository | This project | CC0 1.0 |
+| `wings_pegasus.png` | Feathered Pegasus wings back accessory (18x12 px), original 16x16-grid pixel art for Lily's `BackSocket` | Original asset created in this repository | This project | CC0 1.0 |
+| `cloud_bow.png` | Fluffy pink-cloud hair bow head accessory (12x6 px), original 16x16-grid pixel art for Lily's `HeadSocket` | Original asset created in this repository | This project | CC0 1.0 |
 
 ## Fonts (`assets/fonts/`)
 
@@ -36,3 +41,4 @@ Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, inte
 | `zap.mp3` | Wizard's Enchanted Hat magic zap SFX (`zap1.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
 | `teleport.mp3` | Fairy Arch magical warp SFX (`powerUp11.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |
 | `crunch_bite.ogg` | Crunchy apple bite SFX when feeding the freed Unicorn (`apple_bite.ogg`) | https://opengameart.org/content/apple-bite | AntumDeluge (from Freesound #333825) | CC0 1.0 |
+| `flutter.mp3` | Pegasus Double Jump & Glide flutter SFX (`phaseJump3.mp3` from "63 Digital sound effects") | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | Kenney (https://kenney.nl) | CC0 1.0 |

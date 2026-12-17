@@ -65,6 +65,11 @@ const ITEMS := {
 		"texture": preload("res://assets/sprites/sunflower_wreath.png"),
 		"offset": Vector2(0, 2),
 	},
+	"cloud_bow": {
+		"slot": "head_id",
+		"texture": preload("res://assets/sprites/cloud_bow.png"),
+		"offset": Vector2(0, 2),
+	},
 	"back_none": {
 		"slot": "back_id",
 		"texture": null,
@@ -73,6 +78,11 @@ const ITEMS := {
 	"wings_fairy": {
 		"slot": "back_id",
 		"texture": preload("res://assets/sprites/wings_fairy.png"),
+		"offset": Vector2.ZERO,
+	},
+	"wings_pegasus": {
+		"slot": "back_id",
+		"texture": preload("res://assets/sprites/wings_pegasus.png"),
 		"offset": Vector2.ZERO,
 	},
 	"trail_none": {

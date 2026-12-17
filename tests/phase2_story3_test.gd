@@ -1,0 +1,635 @@
+extends SceneTree
+## Phase 2 Story 3 headless integration + real-physics test suite.
+## Covers REQ-11, REQ-11-F1, REQ-12, REQ-12-F1, REQ-13, REQ-14, REQ-14-F1, REQ-15, REQ-15-F1, and INV-1..INV-5.
+
+var _failures: Array[String] = []
+
+
+func _check(cond: bool, msg: String) -> void:
+	if not cond:
+		_failures.append(msg)
+		printerr("FAIL: ", msg)
+
+
+func _action_event(action: String, pressed: bool) -> InputEventAction:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	return ev
+
+
+func _has_rigid_body(node: Node) -> bool:
+	if node is RigidBody2D:
+		return true
+	for child in node.get_children():
+		if _has_rigid_body(child):
+			return true
+	return false
+
+
+func _has_non_degenerate_polygon(poly: Polygon2D) -> bool:
+	if poly == null or poly.polygon.size() < 3:
+		return false
+	var min_pt := poly.polygon[0]
+	var max_pt := poly.polygon[0]
+	for pt in poly.polygon:
+		min_pt = Vector2(minf(min_pt.x, pt.x), minf(min_pt.y, pt.y))
+		max_pt = Vector2(maxf(max_pt.x, pt.x), maxf(max_pt.y, pt.y))
+	return (max_pt.x - min_pt.x) > 1.0 and (max_pt.y - min_pt.y) > 1.0
+
+
+func _step_physics(frames: int) -> void:
+	for _i in range(frames):
+		await physics_frame
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var gs = root.get_node_or_null("GameState")
+	var sfx = root.get_node_or_null("SfxPlayer")
+	var sm = root.get_node_or_null("SaveManager")
+	_check(gs != null and sfx != null and sm != null, "Autoloads GameState, SfxPlayer, SaveManager must exist")
+	if gs == null or sfx == null or sm == null:
+		_finish()
+		return
+
+	sm.auto_save_enabled = false
+	gs.reset_for_tests()
+
+	# 1. INV-2: Strictly 9 custom InputMap actions (Double Jump & Glide share `jump`).
+	var custom_actions := []
+	for a in InputMap.get_actions():
+		var s := String(a)
+		if not s.begins_with("ui_"):
+			custom_actions.append(s)
+	_check(custom_actions.size() == 9,
+		"INV-2: Custom InputMap must remain strictly 9 actions, got %d" % custom_actions.size())
+
+	# 2. INV-3: All Story 3 vocalized Hebrew keys resolve cleanly.
+	var new_keys := [
+		"CAVERN4_BANNER", "CAVERN5_BANNER",
+		"MAP_ROOM_CAVERN_4", "MAP_ROOM_CAVERN_5",
+		"CAVERN4_INTRO", "CAVERN4_VICTORY",
+		"CLUE_STRAW_HAT_TITLE", "CLUE_STRAW_HAT_DESC",
+		"CAVERN5_HINT_PROMPT", "CAVERN5_HINT_SIGN",
+		"CLOUDY_PEAKS_PROMPT", "CLOUDY_PEAKS_SIGN",
+		"FLOWER_PIER_PROMPT", "FLOWER_PIER_SIGN",
+		"OUTFIT_WINGS_PEGASUS", "OUTFIT_CLOUD_BOW",
+		"CHEST_WINGS_PEGASUS_FOUND", "CHEST_CLOUD_BOW_FOUND",
+	]
+	for k: String in new_keys:
+		var text: String = Loc.tr_safe(k)
+		_check(not text.is_empty() and text != k, "INV-3: Missing Hebrew translation for key '%s'" % k)
+
+	# 3. INV-5: Story 3 assets exist, load cleanly, and are logged in CREDITS.md.
+	var required_assets := [
+		"res://assets/sprites/pegasus.png",
+		"res://assets/sprites/straw_hat_clue.png",
+		"res://assets/sprites/pink_cloud_tiles.png",
+		"res://assets/sprites/wings_pegasus.png",
+		"res://assets/sprites/cloud_bow.png",
+		"res://assets/audio/flutter.mp3",
+	]
+	var credits_text := FileAccess.get_file_as_string("res://CREDITS.md")
+	for asset_path: String in required_assets:
+		_check(ResourceLoader.exists(asset_path), "INV-5: Asset missing: %s" % asset_path)
+		var filename: String = asset_path.get_file()
+		_check(credits_text.contains(filename), "INV-5: Asset '%s' must be logged in CREDITS.md" % filename)
+	_check(sfx.has_sfx("flutter"), "INV-5: SfxPlayer must resolve 'flutter' audio clip")
+
+	# 4. OutfitCatalog & CluePopup / PauseMenu registration.
+	var outfit_catalog = load("res://scripts/player/OutfitCatalog.gd")
+	var clue_popup_script = load("res://scripts/ui/CluePopup.gd")
+	var pause_menu_script = load("res://scripts/ui/PauseMenu.gd")
+	_check(not outfit_catalog.get_item("wings_pegasus").is_empty(), "OutfitCatalog must define wings_pegasus")
+	_check(not outfit_catalog.get_item("cloud_bow").is_empty(), "OutfitCatalog must define cloud_bow")
+	_check(clue_popup_script.CLUE_DATA.has("clue_straw_hat"), "CluePopup must register clue_straw_hat")
+	_check(pause_menu_script.LOCKET_SLOTS[1]["clue_id"] == "clue_straw_hat" and pause_menu_script.LOCKET_SLOTS[1]["texture"] != null,
+		"PauseMenu LOCKET_SLOTS[1] must preload straw_hat_clue.png")
+
+	# 5. Boot World in Cavern 3 with Unicorn Dash unlocked to verify Cavern 3 -> Cavern 4 -> Cavern 5 -> Room 1.
+	gs.reset_for_tests()
+	gs.intro_played = true
+	gs.room2_tutorial_played = true
+	gs.unlock_ability("unicorn_dash")
+
+	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
+	_check(world_scene != null, "Failed to load World.tscn")
+	if world_scene == null:
+		_finish()
+		return
+	var world = world_scene.instantiate()
+	world.show_title_on_ready = false
+	world.initial_room_path = "res://scenes/world/Cavern3.tscn"
+	world.initial_spawn_name = "from_cavern_2"
+	root.add_child(world)
+	await process_frame
+	await process_frame
+	await physics_frame
+
+	var player = world.player
+	_check(player.collision_layer == 2 and player.collision_mask == 101,
+		"Player collision_layer (2) and collision_mask (101) must remain unchanged")
+
+	# Verify Cavern 3 preserves Cavern4PreviewSign and opens right exit into Cavern 4.
+	_check(world.current_room.room_id == "cavern_3", "Expected initial cavern_3")
+	_check(world.current_room.get_node_or_null("Cavern4PreviewSign") != null,
+		"REQ-11: Cavern3 must keep Cavern4PreviewSign intact")
+	var c3_exit = world.current_room.get_node_or_null("ExitToCavern4")
+	_check(c3_exit != null and c3_exit.target_room_path == "res://scenes/world/Cavern4.tscn",
+		"Cavern3 must have ExitToCavern4 targeting Cavern4.tscn")
+
+	# 6. REQ-14 pre-flight baseline: Double Jump & Glide disabled while has_pegasus_flight == false.
+	await _test_preflight_disabled(player, gs)
+
+	# 7. REQ-15-F1: Room 1 pre-flight cloud illusion (y=32 unreachable from y=128 without flight, zero head-bonk).
+	await _test_room1_preflight_cloud_illusion(world, player)
+
+	# 8. REQ-11, REQ-11-F1, REQ-12, REQ-12-F1, REQ-13: Full Cavern 4 Pegasus 3-beam encounter.
+	await _test_cavern4_pegasus_boss(world, player, gs)
+
+	# 9. REQ-14 & REQ-14-F1: Double Jump, Glide, and single Air-Dash cap with pegasus_flight unlocked.
+	await _test_flight_and_air_dash_cap(player, gs)
+
+	# 10. REQ-15: Cavern 1 high chest reachability with Double Jump.
+	await _test_cavern1_high_chest(world, player)
+
+	# 11. REQ-15: Cavern 5 skylight shaft -> Room 1 Pinkish Cloud Canopy, Cloudy Peaks shortcut, Flower Pier, Pause Map.
+	await _test_cavern5_and_room1_canopy(world, player)
+
+	world.queue_free()
+	await process_frame
+	_finish()
+
+
+func _test_preflight_disabled(player, gs) -> void:
+	_check(not gs.has_pegasus_flight, "pegasus_flight must start locked")
+	player.place_at(Vector2(100.0, 224.0))
+	await _step_physics(2)
+	# Jump and hold jump while falling -> must NOT cap fall speed at 55 or double jump.
+	Input.action_press("jump")
+	await _step_physics(14)
+	Input.action_release("jump")
+	await _step_physics(4)
+	# Tap jump mid-air: must NOT fire double jump.
+	var vy_before: float = player.velocity.y
+	Input.action_press("jump")
+	await _step_physics(2)
+	_check(player.velocity.y >= vy_before - 10.0,
+		"REQ-14: Mid-air jump must NOT trigger Double Jump while pegasus_flight is locked (before=%.1f, after=%.1f)" % [vy_before, player.velocity.y])
+	# Keep holding jump while falling -> velocity.y must exceed glide_fall_speed (55).
+	var max_fall := 0.0
+	for _i in range(28):
+		await physics_frame
+		max_fall = maxf(max_fall, player.velocity.y)
+		if player.is_on_floor():
+			break
+	Input.action_release("jump")
+	_check(max_fall > 100.0,
+		"REQ-14: Holding jump while falling must NOT glide while pegasus_flight is locked (max_fall=%.1f)" % max_fall)
+
+
+func _test_room1_preflight_cloud_illusion(world, player) -> void:
+	world.load_room("res://scenes/world/Room1.tscn", "start")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var r1 = world.current_room
+	_check(r1.room_id == "room_1", "Expected room_1 for REQ-15-F1 check")
+	_check(not _has_rigid_body(r1), "INV-4: Room1 must contain zero RigidBody2D")
+	_check(r1.camera_bounds == Rect2i(0, -192, 640, 462),
+		"REQ-15: Room1 camera_bounds must expand to Rect2i(0, -192, 640, 462), got %s" % str(r1.camera_bounds))
+	# Ground coordinates untouched.
+	var mirror := r1.get_node_or_null("DressUpMirror") as Node2D
+	var arch := r1.get_node_or_null("FairyArchLandmark") as Node2D
+	_check(mirror != null and mirror.position == Vector2(168, 224), "REQ-15: Room1 DressUpMirror position must stay (168, 224)")
+	_check(arch != null and arch.position == Vector2(236, 224), "REQ-15: Room1 FairyArchLandmark position must stay (236, 224)")
+	_check(r1.get_spawn_position("start") == Vector2(72, 224), "REQ-15: Room1 start spawn must stay (72, 224)")
+
+	# Stand on row 8 ledge (y=128) beneath lowest pink cloud (row 2 => y=32).
+	player.place_at(Vector2(400.0, 128.0))
+	await _step_physics(4)
+	_check(player.is_on_floor() and absf(player.global_position.y - 128.0) < 2.0,
+		"REQ-15-F1: Lily must stand on y=128 ledge (y=%.1f)" % player.global_position.y)
+	# Full jump + air-dash at peak: must NOT reach y=32 cloud!
+	Input.action_press("jump")
+	var min_y: float = player.global_position.y
+	for i in range(36):
+		await physics_frame
+		min_y = minf(min_y, player.global_position.y)
+		if i == 16:
+			Input.action_press("dash")
+		elif i == 18:
+			Input.action_release("dash")
+	Input.action_release("jump")
+	await physics_frame
+	await process_frame
+	await physics_frame
+	_check(min_y > 55.0,
+		"REQ-15-F1: Pre-flight jump + air-dash from y=128 must peak well below y=32 pink cloud (min_y=%.1f)" % min_y)
+
+	# Verify one-way cloud underside produces zero head-bonk: jump upward from y=64 straight through y=32 cloud!
+	player.place_at(Vector2(400.0, 64.0))
+	player.velocity = Vector2(0.0, -320.0)
+	var passed_through := false
+	for _i in range(20):
+		await physics_frame
+		if player.global_position.y < 24.0:
+			passed_through = true
+			break
+	_check(passed_through,
+		"REQ-15-F1: Ascending through PinkCloudTiles underside must have zero head-bonk collision (y=%.1f)" % player.global_position.y)
+
+
+func _test_cavern4_pegasus_boss(world, player, gs) -> void:
+	world.load_room("res://scenes/world/Cavern4.tscn", "from_cavern_3")
+	await process_frame
+	await process_frame
+	await physics_frame
+
+	var c4 = world.current_room
+	_check(c4 != null and c4.room_id == "cavern_4", "Expected Cavern4 room")
+	if c4 == null:
+		return
+	_check(not _has_rigid_body(c4), "INV-4: Cavern4 must contain zero RigidBody2D")
+	_check(not c4.is_skylight_exit_open(), "REQ-13: ExitToCavern5 must remain closed until Pegasus is rescued")
+
+	# REQ-11 & REQ-12-F1: First entry triggers frozen-hazard entry pan, then paused intro dialogue.
+	_check(c4.is_camera_pan_active(), "REQ-11: First entry into Cavern4 must start entry camera pan")
+	_check(not player.input_enabled, "REQ-11: Hazards must be frozen during Cavern4 entry pan")
+	var initial_strikes: int = c4.storm_hat.strike_count
+	await _step_physics(10)
+	_check(c4.storm_hat.strike_count == initial_strikes,
+		"REQ-11: CavernStormHat must not strike while entry pan freezes hazards")
+
+	var deadline := Time.get_ticks_msec() + 5500
+	while not world.dialogue_box.is_open() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check(world.dialogue_box.is_open(), "REQ-11: Cavern4 entry pan must hand off to paused CAVERN4_INTRO dialogue")
+	_check(not player.input_enabled, "REQ-12-F1: Hazards must remain frozen while intro dialogue is open")
+	world.dialogue_box.close()
+	await process_frame
+	await physics_frame
+	_check(not world.dialogue_box.is_open() and player.input_enabled,
+		"REQ-12-F1: Closing intro dialogue must unfreeze Lily and close dialogue box")
+
+	# REQ-11: Verify StarBlock shields GroundRipple and ripple polygons are non-degenerate.
+	var shielded_reasons: Array[String] = []
+	var ripple_poly_checks: Array = []
+	c4.storm_hat.bolt_struck.connect(func(ripples: Array) -> void:
+		for r in ripples:
+			if r != null:
+				var rv: Node = r.get_node_or_null("RippleVisual")
+				if rv != null:
+					for child in rv.get_children():
+						if child is Polygon2D:
+							ripple_poly_checks.append(_has_non_degenerate_polygon(child as Polygon2D))
+				if r.has_signal("dissipated"):
+					r.dissipated.connect(func(reason: String) -> void:
+						shielded_reasons.append(reason)
+					)
+	, CONNECT_ONE_SHOT)
+	c4.storm_hat._do_strike()
+	await _step_physics(45)
+	_check(not ripple_poly_checks.is_empty() and not ripple_poly_checks.has(false),
+		"GroundRipple visual polygons must have non-degenerate Vector2 vertices (checks=%s)" % str(ripple_poly_checks))
+	_check(shielded_reasons.has("star_block"),
+		"REQ-11: Wing2StarBlock must shield rightward GroundRipple (reasons=%s)" % str(shielded_reasons))
+
+	# REQ-11: Solve Wing 1 (shatter CrackedWall + Dash-flip Wing1Mirror -> LeftFacet lit = 1/3).
+	var w1_wall = c4.get_node("Wing1CrackedWall")
+	var w1_mirror = c4.get_node("Wing1Mirror")
+	w1_wall.shatter()
+	w1_mirror.try_flip_from_dash(101)
+	await _step_physics(4)
+	_check(c4.altar.left_facet.is_lit, "REQ-11: Wing 1 beam must light PegasusAltar.LeftFacet")
+	_check(c4.get_lit_beam_count() == 1, "REQ-11: Lit beam count must be 1 after Wing 1 (got %d)" % c4.get_lit_beam_count())
+	_check(not c4.are_spotlights_active(), "REQ-12: Ceiling spotlights must NOT activate before Beam 2 connects")
+
+	# REQ-11-F1: Non-punishing dizzy_poof on lightning/ripple/spotlight hit preserves shattered wall & lit beam.
+	var poof_events: Array = []
+	player.dizzy_poof_started.connect(func() -> void: poof_events.append(true), CONNECT_ONE_SHOT)
+	player.place_at(Vector2(400.0, 224.0))
+	await physics_frame
+	player.on_hit_by_zap()
+	_check(not poof_events.is_empty() and player.state == player.State.DIZZY_POOF,
+		"REQ-11-F1: Boss hazard hit must enter non-punishing DIZZY_POOF")
+	_check(not player.trigger_dizzy_poof(Vector2(56.0, 128.0)),
+		"REQ-11-F1: Duplicate hits while already in DIZZY_POOF must be ignored")
+	await _step_physics(44)
+	_check(player.state != player.State.DIZZY_POOF, "REQ-11-F1: DIZZY_POOF must finish and return Lily to safe ledge")
+	_check(player.global_position.distance_to(Vector2(56.0, 128.0)) < 12.0,
+		"REQ-11-F1: Dizzy-poof must teleport Lily to Cavern4 safe_ledge (got %s)" % str(player.global_position))
+	_check(gs.is_wall_shattered("cavern_4:wing1_wall") and c4.altar.left_facet.is_lit,
+		"REQ-11-F1: Shattered walls and lit beams must remain intact after dizzy-poof")
+
+	# REQ-12 & REQ-12-F1: Solve Wing 2 (lock Wing2StarBlock on Wing2MoonButton -> opens MoonWall + flip Wing2Mirror -> 2/3).
+	var w2_block = c4.get_node("Wing2StarBlock")
+	var w2_button = c4.get_node("Wing2MoonButton")
+	var w2_mirror = c4.get_node("Wing2Mirror")
+	w2_block.global_position = w2_button.global_position
+	await _step_physics(4)
+	_check(gs.is_moon_button_locked("cavern_4:wing2_moon"), "REQ-11: Wing2MoonButton must lock when StarBlock reaches it")
+	w2_mirror.try_flip_from_dash(102)
+	await _step_physics(4)
+	_check(c4.altar.right_facet.is_lit and c4.get_lit_beam_count() == 2,
+		"REQ-11: Wing 2 beam must light RightFacet with LeftFacet still lit (count=%d)" % c4.get_lit_beam_count())
+	_check(c4.is_escalated(), "REQ-12: Second beam (2/3) must trigger storm escalation")
+	_check(c4.is_camera_pan_active() and not player.input_enabled,
+		"REQ-12: Beam-2 escalation must freeze hazards for rage camera pan")
+	_check(not world.dialogue_box.is_open(), "REQ-12-F1: Beam-2 rage pan must be completely text-free")
+
+	# Wait for 2.5s rage pan + demo spotlight to complete and activate live spotlights.
+	deadline = Time.get_ticks_msec() + 4500
+	var saw_dialogue_during_rage := false
+	while not c4.are_spotlights_active() and Time.get_ticks_msec() < deadline:
+		await process_frame
+		if world.dialogue_box.is_open():
+			saw_dialogue_during_rage = true
+	_check(not saw_dialogue_during_rage, "REQ-12-F1: Zero dialogue during Beam-2 rage pan")
+	_check(c4.are_spotlights_active(), "REQ-12: Ceiling spotlights must activate after Beam-2 rage pan")
+	_check(not world.dialogue_box.is_open(), "REQ-12-F1: Dialogue must stay closed while active spotlights run")
+
+	# REQ-11-F1: Verify spotlight polygons are non-degenerate and strike triggers non-punishing dizzy_poof.
+	var first_light = c4.get_spotlights()[0]
+	_check(_has_non_degenerate_polygon(first_light.get_node_or_null("Lamp") as Polygon2D)
+		and _has_non_degenerate_polygon(first_light.get_node_or_null("Column") as Polygon2D),
+		"CeilingSpotlight Lamp and Column polygons must have non-degenerate Vector2 vertices")
+	player.place_at(Vector2(first_light.global_position.x, 224.0))
+	first_light.phase = first_light.Phase.STRIKE
+	first_light._timer = 0.3
+	await _step_physics(2)
+	_check(player.state == player.State.DIZZY_POOF,
+		"REQ-11-F1: Active CeilingSpotlight strike must trigger dizzy_poof")
+	await _step_physics(44)
+	_check(gs.is_moon_button_locked("cavern_4:wing2_moon") and c4.get_lit_beam_count() == 2,
+		"REQ-11-F1: Locked MoonButton and 2 lit beams must survive spotlight dizzy_poof")
+
+	# REQ-13: Flip CrownMirror on Crown Terrace -> Beam 3 hits BottomFacet (3/3) -> Victory!
+	var crown_mirror = c4.get_node("CrownMirror")
+	crown_mirror.try_flip_from_dash(103)
+	await _step_physics(4)
+	_check(c4.altar.bottom_facet.is_lit and c4.get_lit_beam_count() == 3,
+		"REQ-13: Beam 3 must light BottomFacet simultaneously with Left & Right (count=%d)" % c4.get_lit_beam_count())
+
+	# Wait for victory pan (~3.3s) to finish and open victory dialogue.
+	deadline = Time.get_ticks_msec() + 5500
+	while not c4.is_rescued() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check(c4.is_rescued(), "REQ-13: Pegasus must be marked rescued after victory pan")
+	_check(c4.storm_hat.is_dismissed, "REQ-13: CavernStormHat must be blasted out skylight and dismissed")
+	_check(not c4.are_spotlights_active(), "REQ-13: Spotlights must deactivate on victory")
+	_check(c4.is_skylight_exit_open(), "REQ-13: ExitToCavern5 must open after rescue")
+	_check(gs.has_pegasus_flight, "REQ-13: Victory must unlock pegasus_flight ability")
+
+	await process_frame
+	await process_frame
+	_check(world.dialogue_box.is_open(), "REQ-13: Victory must display CAVERN4_VICTORY dialogue")
+	world.dialogue_box.close()
+	await process_frame
+	await process_frame
+	_check(gs.has_clue("clue_straw_hat"), "REQ-13: Victory must collect Clue #2 (clue_straw_hat)")
+	_check(world.clue_popup.is_open() and world.clue_popup.current_clue_id == "clue_straw_hat",
+		"REQ-13: CluePopup must display clue_straw_hat")
+	world.clue_popup.close()
+	await process_frame
+
+	# REQ-13 reload check: reloading Cavern 4 skips boss hazards, keeps exit open, and backfills missing clue.
+	gs.collected_clues.erase("clue_straw_hat")
+	world.load_room("res://scenes/world/Cavern4.tscn", "from_cavern_3")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var c4_reloaded = world.current_room
+	_check(c4_reloaded.is_rescued() and c4_reloaded.storm_hat.is_dismissed and c4_reloaded.is_skylight_exit_open(),
+		"REQ-13: Reloading Cavern4 after rescue must skip boss hazards and keep Cavern5 exit open")
+	_check(not c4_reloaded.is_camera_pan_active(), "REQ-13: Reloading Cavern4 after rescue must skip intro pan")
+	_check(gs.has_clue("clue_straw_hat"), "REQ-13: Reloading Cavern4 with pegasus_flight must backfill missing clue_straw_hat")
+	if world.clue_popup.is_open():
+		world.clue_popup.close()
+		await process_frame
+
+
+func _test_flight_and_air_dash_cap(player, gs) -> void:
+	_check(gs.has_pegasus_flight, "Expected pegasus_flight unlocked for REQ-14 tests")
+	player.place_at(Vector2(100.0, 224.0))
+	await _step_physics(4)
+
+	# Single jump -> hold jump descending -> verify glide caps fall speed around 55 px/s.
+	Input.action_press("jump")
+	await _step_physics(16)
+	var max_glide_vy := 0.0
+	var saw_glide := false
+	for _i in range(30):
+		await physics_frame
+		if player.velocity.y > 0.0:
+			max_glide_vy = maxf(max_glide_vy, player.velocity.y)
+			if player._flight.is_gliding:
+				saw_glide = true
+	_check(saw_glide and max_glide_vy <= 56.0,
+		"REQ-14: Held descent with pegasus_flight must glide at <= 55 px/s (saw_glide=%s, max_vy=%.1f)" % [str(saw_glide), max_glide_vy])
+
+	# Release & tap jump mid-air (out of glide) -> fires Double Jump and cancels glide!
+	Input.action_release("jump")
+	await process_frame
+	await physics_frame
+	Input.action_press("jump")
+	await _step_physics(2)
+	_check(player.velocity.y <= -260.0 and not player._flight.is_gliding,
+		"REQ-14: Mid-air jump tap out of glide must fire Double Jump (~-310 px/s) and cancel glide (vy=%.1f)" % player.velocity.y)
+	Input.action_release("jump")
+	await process_frame
+	await _step_physics(4)
+	# Second mid-air jump tap before landing must be rejected.
+	var vy_mid: float = player.velocity.y
+	Input.action_press("jump")
+	await _step_physics(2)
+	Input.action_release("jump")
+	await process_frame
+	_check(player.velocity.y >= vy_mid - 5.0,
+		"REQ-14: Second mid-air Double Jump before landing must be rejected")
+
+	# Measure full Double Jump vertical reach from floor (~114px).
+	player.place_at(Vector2(100.0, 224.0))
+	await _step_physics(3)
+	Input.action_press("jump")
+	var peak_y := 224.0
+	for _i in range(18):
+		await physics_frame
+		peak_y = minf(peak_y, player.global_position.y)
+	Input.action_release("jump")
+	await process_frame
+	await physics_frame
+	Input.action_press("jump")
+	for _i in range(24):
+		await physics_frame
+		peak_y = minf(peak_y, player.global_position.y)
+	Input.action_release("jump")
+	await process_frame
+	var total_reach := 224.0 - peak_y
+	_check(total_reach >= 100.0,
+		"REQ-14: Double Jump total vertical reach must be >= 100px (~114px), got %.1fpx" % total_reach)
+
+	# REQ-14-F1: Air-dash, then Double Jump without landing, then press dash again -> rejected!
+	player.place_at(Vector2(100.0, 224.0))
+	await _step_physics(3)
+	Input.action_press("jump")
+	await _step_physics(8)
+	Input.action_release("jump")
+	Input.action_press("dash")
+	await _step_physics(2)
+	Input.action_release("dash")
+	_check(player.state == player.State.DASH, "REQ-14-F1: First Air-Dash should start")
+	await _step_physics(16)
+	Input.action_press("jump")
+	await _step_physics(2)
+	_check(player.velocity.y < -200.0, "REQ-14-F1: Double Jump should fire after Air-Dash")
+	await _step_physics(8)
+	Input.action_release("jump")
+	player._dash_cooldown_timer = 0.0
+	_check(not player.is_on_floor(), "REQ-14-F1: Player should still be airborne for second air-dash check")
+	Input.action_press("dash")
+	await _step_physics(2)
+	Input.action_release("dash")
+	_check(player.state != player.State.DASH,
+		"REQ-14-F1: Second Air-Dash after Double Jump without landing must be rejected")
+
+
+func _test_cavern1_high_chest(world, player) -> void:
+	world.load_room("res://scenes/world/Cavern1.tscn", "from_room_5")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var c1 = world.current_room
+	var chest = c1.get_node_or_null("FlightTeaseChest")
+	_check(chest != null, "REQ-15: Cavern1 FlightTeaseChest must exist")
+	if chest == null:
+		return
+	# From one-way ledge (row 11 => y=176, cols 16..20), jump + Double Jump up past the solid alcove edge (col 15 => x=256), then steer left onto y=80!
+	player.place_at(Vector2(268.0, 176.0))
+	await _step_physics(4)
+	Input.action_press("jump")
+	await _step_physics(16)
+	Input.action_release("jump")
+	await physics_frame
+	await process_frame
+	await physics_frame
+	Input.action_press("jump")
+	var reached_chest_ledge := false
+	for i in range(48):
+		await physics_frame
+		if player.global_position.y < 92.0:
+			Input.action_press("move_left")
+		if i == 18:
+			Input.action_release("jump")
+		if player.is_on_floor() and player.global_position.y <= 82.0:
+			reached_chest_ledge = true
+			break
+	Input.action_release("jump")
+	Input.action_release("move_left")
+	await physics_frame
+	await process_frame
+	_check(reached_chest_ledge,
+		"REQ-15: Cavern1 FlightTeaseChest ledge (y=80) must be reachable with Double Jump (y=%.1f)" % player.global_position.y)
+
+
+func _test_cavern5_and_room1_canopy(world, player) -> void:
+	world.load_room("res://scenes/world/Cavern5.tscn", "from_cavern_4")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var c5 = world.current_room
+	_check(c5.room_id == "cavern_5", "Expected Cavern5 room")
+	_check(not _has_rigid_body(c5), "INV-4: Cavern5 must contain zero RigidBody2D")
+	var sky_exit = c5.get_node_or_null("ExitToRoom1Sky")
+	_check(sky_exit != null and sky_exit.target_room_path == "res://scenes/world/Room1.tscn" and sky_exit.target_spawn_name == "from_cavern_5",
+		"REQ-15: Cavern5 ExitToRoom1Sky must target Room1.tscn spawn from_cavern_5")
+
+	# Transition out of Cavern 5 skylight into Room 1 -> lands directly on a walkable Pinkish Cloud!
+	world.load_room("res://scenes/world/Room1.tscn", "from_cavern_5")
+	await process_frame
+	await process_frame
+	await _step_physics(6)
+	var r1 = world.current_room
+	_check(r1.room_id == "room_1", "REQ-15: Cavern5 skylight must exit into Room1")
+	_check(player.is_on_floor() and absf(player.global_position.y - (-32.0)) < 2.0,
+		"REQ-15: Exiting Cavern5 must land Lily directly on walkable Pinkish Cloud at y=-32 (y=%.1f, floor=%s)" % [player.global_position.y, str(player.is_on_floor())])
+
+	# Verify Double Jump from Room 1's y=128 ledge reaches the lowest Pinkish Cloud (y=32)!
+	player.place_at(Vector2(400.0, 128.0))
+	await _step_physics(4)
+	Input.action_press("jump")
+	await _step_physics(17)
+	Input.action_release("jump")
+	await process_frame
+	await physics_frame
+	Input.action_press("jump")
+	var landed_pink_cloud := false
+	for i in range(40):
+		await physics_frame
+		if i == 16:
+			Input.action_release("jump")
+		if player.is_on_floor() and absf(player.global_position.y - 32.0) < 2.0:
+			landed_pink_cloud = true
+			break
+	Input.action_release("jump")
+	await process_frame
+	_check(landed_pink_cloud,
+		"REQ-15: With pegasus_flight, Double Jump from y=128 ledge must land on Room1's lowest pink cloud y=32 (y=%.1f)" % player.global_position.y)
+
+	# Verify GladeCanopyChest (wings_pegasus), CloudyPeaksChest (cloud_bow), CloudyPeaksSign, and FlowerPier.
+	var canopy_chest = r1.get_node_or_null("GladeCanopyChest")
+	var peaks_chest = r1.get_node_or_null("CloudyPeaksChest")
+	var peaks_sign = r1.get_node_or_null("CloudyPeaksSign")
+	var flower_pier = r1.get_node_or_null("FlowerPier")
+	_check(canopy_chest != null and canopy_chest.reward_outfit_id == "wings_pegasus",
+		"REQ-15: Room1 GladeCanopyChest must grant wings_pegasus")
+	_check(peaks_chest != null and peaks_chest.reward_outfit_id == "cloud_bow",
+		"REQ-15: Room1 CloudyPeaksChest must grant cloud_bow")
+	_check(peaks_sign != null and flower_pier != null,
+		"REQ-15: Room1 must include CloudyPeaksSign and FlowerPier")
+
+	# Verify world prompts stay inside Room1 camera_bounds!
+	var r1_bounds := Rect2(r1.camera_bounds)
+	for s_node in [peaks_sign, flower_pier]:
+		if s_node != null and s_node.prompt_root != null:
+			var pr: Control = s_node.prompt_root
+			var rect := Rect2(pr.global_position, pr.size)
+			_check(r1_bounds.encloses(rect),
+				"Room1 prompt %s rect %s must stay inside camera_bounds %s" % [s_node.name, str(rect), str(r1_bounds)])
+
+	# Inspect CloudyPeaksSign and FlowerPier -> verify dialogues open cleanly.
+	peaks_sign.trigger_read()
+	await process_frame
+	_check(world.dialogue_box.is_open(), "REQ-15: CloudyPeaksSign must open dialogue")
+	world.dialogue_box.close()
+	await process_frame
+
+	flower_pier.trigger_read()
+	await process_frame
+	_check(world.dialogue_box.is_open(), "REQ-15: FlowerPier must open sea-helper hint dialogue")
+	world.dialogue_box.close()
+	await process_frame
+
+	# Pause Menu World Map & Locket check: cavern_4 & cavern_5 displayed on map, Clue #2 in Locket.
+	world.pause_menu.open()
+	await process_frame
+	var map_rooms: Array[String] = world.pause_menu.get_displayed_map_rooms()
+	_check(map_rooms.has("cavern_4") and map_rooms.has("cavern_5"),
+		"REQ-15: PauseMenu World Map must show visited cavern_4 and cavern_5 (got %s)" % str(map_rooms))
+	var locket_states: Array[Dictionary] = world.pause_menu.get_locket_slot_states()
+	_check(locket_states.size() >= 2 and bool(locket_states[1].get("collected", false)) and bool(locket_states[1].get("has_texture", false)),
+		"REQ-13: PauseMenu Locket slot 2 must display collected clue_straw_hat with texture")
+	world.pause_menu.close()
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("PHASE2 STORY3 OK")
+		quit(0)
+	else:
+		printerr("PHASE2 STORY3 FAILED with %d failure(s)." % _failures.size())
+		quit(1)

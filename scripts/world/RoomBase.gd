@@ -9,6 +9,7 @@ signal banner_changed(banner_key: String)
 signal camera_pan_finished
 
 const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
+const PINK_CLOUD_TILES := preload("res://assets/sprites/pink_cloud_tiles.png")
 const TILE_SIZE := Vector2i(16, 16)
 const VIEWPORT_SIZE := Vector2(480.0, 270.0)
 
@@ -345,6 +346,60 @@ func _place_one_way_ledge(one_way_layer: TileMapLayer, x_start: int, x_end: int,
 		elif x == x_end:
 			atlas = right_atlas
 		one_way_layer.set_cell(Vector2i(x, row_y), 0, atlas)
+
+
+## Shared helper for walkable one-way Pinkish Cloud Platforms (REQ-15, INV-5). Layer bit 64 (one_way),
+## nearest-neighbour filtered; reused by Phase 3 Cloudy Peaks. Distant parallax clouds stay white/blue.
+func _ensure_pink_cloud_tileset(cloud_layer: TileMapLayer) -> void:
+	if cloud_layer == null:
+		return
+	if cloud_layer.tile_set == null:
+		cloud_layer.tile_set = _create_pink_cloud_tileset(64)
+	cloud_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## Places a left/mid/right pink cloud platform span on a pink-cloud TileMapLayer.
+func _place_pink_cloud_platform(cloud_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
+	for x in range(x_start, x_end + 1):
+		var atlas := Vector2i(1, 0)
+		if x == x_start:
+			atlas = Vector2i(0, 0)
+		elif x == x_end:
+			atlas = Vector2i(2, 0)
+		cloud_layer.set_cell(Vector2i(x, row_y), 0, atlas)
+
+
+func _create_pink_cloud_tileset(collision_layer_bits: int) -> TileSet:
+	var cache_key := "pink_cloud_%d" % collision_layer_bits
+	if _glade_tileset_cache.has(cache_key):
+		return _glade_tileset_cache[cache_key] as TileSet
+
+	var ts := TileSet.new()
+	ts.tile_size = TILE_SIZE
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(0, collision_layer_bits)
+	ts.set_physics_layer_collision_mask(0, 0)
+
+	var source := TileSetAtlasSource.new()
+	source.texture = PINK_CLOUD_TILES
+	source.texture_region_size = TILE_SIZE
+	ts.add_source(source, 0)
+
+	var poly := PackedVector2Array([
+		Vector2(-8, -8),
+		Vector2(8, -8),
+		Vector2(8, 0),
+		Vector2(-8, 0),
+	])
+	for coord in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
+		source.create_tile(coord)
+		var data := source.get_tile_data(coord, 0)
+		data.add_collision_polygon(0)
+		data.set_collision_polygon_points(0, 0, poly)
+		data.set_collision_polygon_one_way(0, 0, true)
+
+	_glade_tileset_cache[cache_key] = ts
+	return ts
 
 
 ## Shared helper for creating (and caching) the 16x16 translucent crystal-glass one-way bridge TileSet

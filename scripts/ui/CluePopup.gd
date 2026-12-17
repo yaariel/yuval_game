@@ -11,6 +11,11 @@ const CLUE_DATA := {
 		"desc_key": "CLUE_SUNFLOWER_DESC",
 		"texture": preload("res://assets/sprites/sunflower_necklace.png"),
 	},
+	"clue_straw_hat": {
+		"title_key": "CLUE_STRAW_HAT_TITLE",
+		"desc_key": "CLUE_STRAW_HAT_DESC",
+		"texture": preload("res://assets/sprites/straw_hat_clue.png"),
+	},
 }
 
 var current_clue_id: String = ""

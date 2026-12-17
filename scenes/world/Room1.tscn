@@ -1,10 +1,11 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room1.gd" id="1_room1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://scenes/objects/DressUpMirror.tscn" id="3_mirror"]
 [ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="4_chest"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="5_exit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="6_signpost"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -48,7 +49,7 @@ content_margin_bottom = 2.0
 [node name="Room1" type="Node2D"]
 script = ExtResource("1_room1")
 room_id = "room_1"
-camera_bounds = Rect2i(0, 0, 640, 270)
+camera_bounds = Rect2i(0, -192, 640, 462)
 default_spawn_name = "start"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
@@ -59,7 +60,15 @@ repeat_times = 8
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2784, 0.5098, 0.7176, 1)
-polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
+
+[node name="DistantCloudWhiteA" type="Polygon2D" parent="SkyParallax"]
+color = Color(0.92, 0.96, 1, 0.45)
+polygon = PackedVector2Array(18, -110, 52, -110, 58, -102, 12, -102)
+
+[node name="DistantCloudBlueB" type="Polygon2D" parent="SkyParallax"]
+color = Color(0.76, 0.88, 0.98, 0.4)
+polygon = PackedVector2Array(96, -154, 138, -154, 144, -146, 90, -146)
 
 [node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
 position = Vector2(0, 96)
@@ -225,6 +234,9 @@ texture = SubResource("AtlasTexture_tree")
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
 
+[node name="PinkCloudTiles" type="TileMapLayer" parent="."]
+z_index = -1
+
 [node name="DressUpMirror" parent="." instance=ExtResource("3_mirror")]
 position = Vector2(168, 224)
 
@@ -300,6 +312,71 @@ chest_id = "room_1:crown_chest"
 reward_outfit_id = "crown_gold"
 dialogue_key = "CHEST_CROWN_FOUND"
 
+[node name="GladeCanopyChest" parent="." instance=ExtResource("4_chest")]
+position = Vector2(396, -96)
+chest_id = "room_1:pegasus_wings_chest"
+reward_outfit_id = "wings_pegasus"
+dialogue_key = "CHEST_WINGS_PEGASUS_FOUND"
+
+[node name="CloudyPeaksSign" parent="." instance=ExtResource("6_signpost")]
+position = Vector2(92, -96)
+prompt_key = "CLOUDY_PEAKS_PROMPT"
+dialogue_key = "CLOUDY_PEAKS_SIGN"
+post_color = Color(0.74, 0.54, 0.68, 1)
+board_color = Color(0.98, 0.84, 0.92, 1)
+emblem_color = Color(0.74, 0.9, 1, 1)
+
+[node name="CloudyPeaksChest" parent="." instance=ExtResource("4_chest")]
+position = Vector2(132, -96)
+chest_id = "room_1:cloud_bow_chest"
+reward_outfit_id = "cloud_bow"
+dialogue_key = "CHEST_CLOUD_BOW_FOUND"
+
+[node name="SkyReturnArch" type="Node2D" parent="."]
+position = Vector2(592, -32)
+z_index = -2
+
+[node name="ArchFrame" type="Polygon2D" parent="SkyReturnArch"]
+color = Color(0.62, 0.78, 0.98, 1)
+polygon = PackedVector2Array(-18, 0, -18, -32, -10, -42, 0, -46, 10, -42, 18, -32, 18, 0, 12, 0, 12, -28, 6, -36, 0, -39, -6, -36, -12, -28, -12, 0)
+
+[node name="ArchGlow" type="Polygon2D" parent="SkyReturnArch"]
+color = Color(0.98, 0.82, 0.94, 0.45)
+polygon = PackedVector2Array(-12, 0, -12, -28, -6, -36, 0, -39, 6, -36, 12, -28, 12, 0)
+
+[node name="ExitToCavern5" parent="." instance=ExtResource("5_exit")]
+position = Vector2(592, -56)
+target_room_path = "res://scenes/world/Cavern5.tscn"
+target_spawn_name = "from_room_1"
+
+[node name="FlowerPierVisual" type="Node2D" parent="."]
+position = Vector2(42, 224)
+z_index = -3
+
+[node name="PierDeck" type="Polygon2D" parent="FlowerPierVisual"]
+color = Color(0.62, 0.44, 0.28, 1)
+polygon = PackedVector2Array(-20, -4, 18, -4, 18, 0, -20, 0)
+
+[node name="PierPostL" type="Polygon2D" parent="FlowerPierVisual"]
+color = Color(0.46, 0.31, 0.19, 1)
+polygon = PackedVector2Array(-16, -12, -12, -12, -12, 0, -16, 0)
+
+[node name="PierPostR" type="Polygon2D" parent="FlowerPierVisual"]
+color = Color(0.46, 0.31, 0.19, 1)
+polygon = PackedVector2Array(12, -12, 16, -12, 16, 0, 12, 0)
+
+[node name="FlowerBlossom" type="Polygon2D" parent="FlowerPierVisual"]
+color = Color(1, 0.72, 0.88, 1)
+polygon = PackedVector2Array(-14, -16, -11, -14, -14, -11, -17, -14)
+
+[node name="FlowerPier" parent="." instance=ExtResource("6_signpost")]
+position = Vector2(42, 224)
+prompt_key = "FLOWER_PIER_PROMPT"
+dialogue_key = "FLOWER_PIER_SIGN"
+post_color = Color(0.54, 0.36, 0.22, 1)
+board_color = Color(0.74, 0.88, 0.96, 1)
+emblem_color = Color(1, 0.76, 0.9, 1)
+
 [node name="ExitToRoom2" parent="." instance=ExtResource("5_exit")]
 position = Vector2(632, 200)
 target_room_path = "res://scenes/world/Room2.tscn"
@@ -315,3 +392,6 @@ position = Vector2(596, 224)
 
 [node name="from_fairy_arch" type="Marker2D" parent="Spawns"]
 position = Vector2(236, 224)
+
+[node name="from_cavern_5" type="Marker2D" parent="Spawns"]
+position = Vector2(536, -32)

@@ -16,7 +16,7 @@ const LOCKET_SLOTS := [
 	{
 		"clue_id": "clue_straw_hat",
 		"label_key": "LOCKET_CLUE_2_SHORT",
-		"texture": null,
+		"texture": preload("res://assets/sprites/straw_hat_clue.png"),
 	},
 	{
 		"clue_id": "clue_star_bow",

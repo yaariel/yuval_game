@@ -38,7 +38,7 @@ func _build_tile_layers() -> void:
 	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_cavern_shell(solid_tiles, 43, true, false)
+		_place_cavern_shell(solid_tiles, 43, true, true)
 
 		# Lintel above MoonWall (col 29, rows 1..10); rows 11..13 occupied by MoonWall.
 		for y in range(1, 11):

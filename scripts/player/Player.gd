@@ -56,6 +56,7 @@ var _beam_shimmer_sources: Dictionary = {}
 var _beam_shimmer_manual: bool = false
 var _animator := PlayerAnimator.new()
 var _vfx := PlayerVfx.new()
+var _flight := PlayerFlight.new()
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -81,6 +82,7 @@ func set_input_enabled(enabled: bool) -> void:
 	input_enabled = enabled
 	if not enabled:
 		_jump_buffer_timer = 0.0
+		_flight.cancel_glide()
 		release_grabbed_block()
 
 
@@ -107,6 +109,7 @@ func place_at(pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_dash_cooldown_timer = 0.0
 	_can_air_dash = true
+	_flight.reset_ground()
 	_beam_shimmer_sources.clear()
 	_beam_shimmer_manual = false
 	_vfx.reset_beam_shimmer(self)
@@ -145,6 +148,7 @@ func star_ride_to(target_pos: Vector2) -> void:
 	_grabbed_block = null
 	_grab_side = 0
 	_can_air_dash = true
+	_flight.reset_ground()
 	reset_physics_interpolation()
 	_vfx.play_star_ride_fx(self, from_pos, target_pos)
 	star_ride_performed.emit(from_pos, target_pos)
@@ -171,6 +175,7 @@ func trigger_dizzy_poof(safe_pos: Vector2) -> bool:
 	velocity = Vector2.ZERO
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
+	_flight.reset_ground()
 	_vfx.play_dizzy_poof(dizzy_particles)
 	SfxPlayer.play("dizzy_poof")
 	dizzy_poof_started.emit()
@@ -318,12 +323,15 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("jump"):
 			_jump_buffer_timer = jump_buffer_time
 
+	var has_flight := GameState.has_pegasus_flight
 	if is_on_floor():
 		_coyote_timer = coyote_time
+		_flight.reset_ground()
 	else:
 		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
 		var g := gravity * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
 		velocity.y = minf(velocity.y + g * delta, max_fall_speed)
+		velocity.y = _flight.apply_glide(has_flight and input_enabled, Input.is_action_pressed("jump"), velocity.y)
 
 	var jumped := false
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
@@ -337,6 +345,22 @@ func _physics_process(delta: float) -> void:
 		SfxPlayer.play("jump")
 	else:
 		_jump_buffer_timer = maxf(_jump_buffer_timer - delta, 0.0)
+
+	# Pegasus Double Jump (REQ-14): a fresh mid-air `jump` tap; cancels glide, never refills Air-Dash.
+	if (
+		not jumped
+		and has_flight
+		and input_enabled
+		and Input.is_action_just_pressed("jump")
+	):
+		var dj_velocity := _flight.try_double_jump(has_flight, is_on_floor(), _coyote_timer)
+		if dj_velocity < 0.0:
+			velocity.y = dj_velocity
+			_jump_buffer_timer = 0.0
+			state = State.JUMP
+			jumped = true
+			_vfx.spawn_flutter_burst(self, global_position + Vector2(0.0, -4.0))
+			SfxPlayer.play("flutter")
 
 	if not jumped and input_enabled and Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= jump_cut_multiplier
@@ -420,6 +444,7 @@ func _start_dash() -> void:
 		_dash_dir = facing
 	facing = _dash_dir
 	_dash_id += 1
+	_flight.cancel_glide()
 	state = State.DASH
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_duration + dash_cooldown
@@ -469,4 +494,4 @@ func _process_dash(delta: float) -> void:
 
 func _update_animation(delta: float) -> void:
 	_vfx.apply_beam_shimmer(self, delta, state != State.DIZZY_POOF and state != State.DASH)
-	_animator.update(delta, state, velocity, facing)
+	_animator.update(delta, state, velocity, facing, _flight.is_gliding)

@@ -90,6 +90,39 @@ func spawn_star_ride_burst(owner: Node2D, world_pos: Vector2) -> void:
 	)
 
 
+## One-shot Pegasus Double Jump flutter burst (CPUParticles2D) reusing the star-ride burst pattern.
+func spawn_flutter_burst(owner: Node2D, world_pos: Vector2) -> void:
+	var parent_node: Node = owner.get_parent()
+	if parent_node is World and (parent_node as World).current_room != null:
+		parent_node = (parent_node as World).current_room
+	if parent_node == null:
+		return
+	var burst := CPUParticles2D.new()
+	burst.z_index = 6
+	burst.emitting = false
+	burst.amount = 10
+	burst.lifetime = 0.4
+	burst.one_shot = true
+	burst.explosiveness = 0.9
+	burst.direction = Vector2(0.0, 1.0)
+	burst.spread = 70.0
+	burst.gravity = Vector2(0.0, 30.0)
+	burst.initial_velocity_min = 14.0
+	burst.initial_velocity_max = 34.0
+	burst.scale_amount_min = 1.5
+	burst.scale_amount_max = 2.5
+	burst.color = Color(1.0, 0.82, 0.94, 1.0)
+	parent_node.add_child(burst)
+	burst.global_position = world_pos
+	burst.emitting = true
+	var burst_ref: WeakRef = weakref(burst)
+	owner.get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		var node: Variant = burst_ref.get_ref()
+		if node is Node and is_instance_valid(node):
+			(node as Node).queue_free()
+	)
+
+
 func play_dizzy_poof(dizzy_particles: CPUParticles2D) -> void:
 	if dizzy_particles != null:
 		dizzy_particles.emitting = false
