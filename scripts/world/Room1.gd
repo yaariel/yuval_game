@@ -59,6 +59,11 @@ func _clamp_sign_prompt_inside_bounds(sign_node: Signpost) -> void:
 		var shift := (float(camera_bounds.position.x) + 4.0) - left_world
 		pr.offset_left += shift
 		pr.offset_right += shift
+	var top_world := sign_node.global_position.y + pr.offset_top
+	if top_world < float(camera_bounds.position.y) + 4.0:
+		var shift_y := (float(camera_bounds.position.y) + 4.0) - top_world
+		pr.offset_top += shift_y
+		pr.offset_bottom += shift_y
 
 
 func _sync_fairy_arch() -> void:
@@ -153,11 +158,11 @@ func _build_tile_layers() -> void:
 		# Lowest pink cloud at row 2 (y=32), 96px above row 8 (y=128) ledge:
 		# unreachable without Double Jump (REQ-15-F1) and reachable in 2 seconds once flight unlocks (REQ-15).
 		_place_pink_cloud_platform(pink_cloud_tiles, 22, 28, 2)
-		# Right upper pink cloud (row -2 => y=-32): Cavern 5 skylight landing + SkyReturnArch.
-		_place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -2)
-		# Mid-left stepping pink cloud (row -2 => y=-32) toward Cloudy Peaks.
-		_place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -2)
-		# Center-high canopy cloud (row -6 => y=-96) holding GladeCanopyChest (wings_pegasus).
-		_place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -6)
-		# Top-left Cloudy Peaks vista terrace (row -6 => y=-96): CloudyPeaksSign + CloudyPeaksChest (cloud_bow).
-		_place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -6)
+		# Right upper pink cloud (row -4 => y=-64): Cavern 5 skylight landing + SkyReturnArch.
+		_place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -4)
+		# Mid-left stepping pink cloud (row -4 => y=-64) toward Cloudy Peaks.
+		_place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -4)
+		# Center-high canopy cloud (row -9 => y=-144) holding GladeCanopyChest (wings_pegasus).
+		_place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -9)
+		# Top-left Cloudy Peaks vista terrace (row -9 => y=-144): CloudyPeaksSign + CloudyPeaksChest (cloud_bow).
+		_place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -9)

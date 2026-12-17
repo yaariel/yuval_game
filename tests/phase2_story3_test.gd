@@ -582,8 +582,8 @@ func _test_cavern5_and_room1_canopy(world, player) -> void:
 	await _step_physics(6)
 	var r1 = world.current_room
 	_check(r1.room_id == "room_1", "REQ-15: Cavern5 skylight must exit into Room1")
-	_check(player.is_on_floor() and absf(player.global_position.y - (-32.0)) < 2.0,
-		"REQ-15: Exiting Cavern5 must land Lily directly on walkable Pinkish Cloud at y=-32 (y=%.1f, floor=%s)" % [player.global_position.y, str(player.is_on_floor())])
+	_check(player.is_on_floor() and absf(player.global_position.y - (-64.0)) < 2.0,
+		"REQ-15: Exiting Cavern5 must land Lily directly on walkable Pinkish Cloud at y=-64 (y=%.1f, floor=%s)" % [player.global_position.y, str(player.is_on_floor())])
 
 	# Verify Double Jump from Room 1's y=128 ledge reaches the lowest Pinkish Cloud (y=32)!
 	player.place_at(Vector2(400.0, 128.0))
