@@ -412,6 +412,33 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 		world.clue_popup.close()
 		await process_frame
 
+	# PegasusAltar one-way platform and feeding interaction (like UnicornCage).
+	var altar = c4_reloaded.altar
+	var dais_platform = altar.get_node_or_null("DaisPlatform") as StaticBody2D
+	var dais_shape = dais_platform.get_node_or_null("CollisionShape2D") as CollisionShape2D if dais_platform != null else null
+	_check(dais_platform != null and dais_shape != null and dais_shape.one_way_collision,
+		"PegasusAltar must have a one-way DaisPlatform StaticBody2D")
+	player.place_at(altar.global_position + Vector2(0.0, -14.0))
+	await _step_physics(8)
+	_check(player.is_on_floor() and player.global_position.y < altar.global_position.y,
+		"Lily must be able to stand on top of PegasusAltar's one-way platform (y=%s)" % str(player.global_position.y))
+
+	var sfx = root.get_node("SfxPlayer")
+	altar._on_interact_body_entered(player)
+	await process_frame
+	_check(altar.feed_prompt_root.visible, "Rescued Pegasus should show feed prompt when Lily stands nearby")
+	altar._unhandled_input(_action_event("interact", true))
+	await process_frame
+	_check(sfx.last_played == "crunch_bite", "Feeding Pegasus should play crunch_bite SFX")
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_FEED_THANKS"),
+		"Feeding Pegasus should open Hebrew 'Yummy! Thanks!' dialogue")
+	altar._on_interact_body_exited(player)
+	world.dialogue_box.close()
+	await process_frame
+	await process_frame
+	_check(not world.dialogue_box.is_open() and player.input_enabled,
+		"Closing Pegasus feed dialogue should re-enable player input")
+
 
 func _test_flight_and_air_dash_cap(player, gs) -> void:
 	_check(gs.has_pegasus_flight, "Expected pegasus_flight unlocked for REQ-14 tests")

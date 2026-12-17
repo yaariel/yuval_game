@@ -9,19 +9,28 @@ signal lit_count_changed(count: int)
 signal escalation_reached
 ## Emitted once per altar when all three facets are lit simultaneously.
 signal all_beams_converged
+signal pegasus_fed
 
 const FACET_COUNT: int = 3
+
+@export var feed_prompt_key: String = "PEGASUS_FEED_PROMPT"
 
 var _lit_count: int = 0
 var _escalation_emitted: bool = false
 var _converged_emitted: bool = false
 var _rescued: bool = false
+var _player_near: Player = null
 
 @onready var left_facet: SunCrystal = $LeftFacet
 @onready var right_facet: SunCrystal = $RightFacet
 @onready var bottom_facet: SunCrystal = $BottomFacet
 @onready var rescued_aura: Node2D = get_node_or_null("RescuedAura") as Node2D
 @onready var pegasus_sprite: Sprite2D = get_node_or_null("PegasusSprite") as Sprite2D
+@onready var free_sparkles: CPUParticles2D = get_node_or_null("FreeSparkles") as CPUParticles2D
+@onready var interact_area: Area2D = get_node_or_null("InteractArea") as Area2D
+@onready var feed_prompt_root: Control = get_node_or_null("FeedPromptRoot") as Control
+@onready var feed_prompt_panel: PanelContainer = get_node_or_null("FeedPromptRoot/FeedPromptPanel") as PanelContainer
+@onready var feed_prompt_label: Label = get_node_or_null("FeedPromptRoot/FeedPromptPanel/FeedPromptLabel") as Label
 
 
 func _ready() -> void:
@@ -30,6 +39,50 @@ func _ready() -> void:
 		facet.lit_changed.connect(_on_facet_lit_changed)
 	if rescued_aura != null:
 		rescued_aura.visible = false
+	if feed_prompt_root != null:
+		Loc.configure_world_prompt(feed_prompt_root, feed_prompt_panel, feed_prompt_label, feed_prompt_key, false)
+	if interact_area != null:
+		interact_area.body_entered.connect(_on_interact_body_entered)
+		interact_area.body_exited.connect(_on_interact_body_exited)
+
+
+func _process(_delta: float) -> void:
+	if feed_prompt_root != null:
+		feed_prompt_root.visible = _rescued and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _rescued or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
+		return
+	if event.is_action_pressed("interact") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		feed_pegasus()
+
+
+func _on_interact_body_entered(body: Node2D) -> void:
+	if body is Player:
+		_player_near = body as Player
+
+
+func _on_interact_body_exited(body: Node2D) -> void:
+	if body == _player_near:
+		_player_near = null
+
+
+## Feeds the rescued Pegasus: plays a crunchy bite SFX, happy hop + sparkles, and emits pegasus_fed.
+func feed_pegasus() -> void:
+	if not _rescued:
+		return
+	SfxPlayer.play("crunch_bite")
+	if free_sparkles != null:
+		free_sparkles.emitting = false
+		free_sparkles.restart()
+		free_sparkles.emitting = true
+	if pegasus_sprite != null:
+		var tw := create_tween()
+		tw.tween_property(pegasus_sprite, "position:y", -25.0, 0.12)
+		tw.tween_property(pegasus_sprite, "position:y", -20.0, 0.12)
+	pegasus_fed.emit()
 
 
 func get_facets() -> Array[SunCrystal]:

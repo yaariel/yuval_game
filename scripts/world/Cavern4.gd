@@ -46,6 +46,7 @@ func _ready() -> void:
 		altar.lit_count_changed.connect(_on_lit_count_changed)
 		altar.escalation_reached.connect(_on_escalation_reached)
 		altar.all_beams_converged.connect(_on_all_beams_converged)
+		altar.pegasus_fed.connect(_on_pegasus_fed)
 	if _is_already_rescued():
 		_apply_rescued_state()
 
@@ -211,6 +212,12 @@ func _on_victory_dialogue_finished() -> void:
 	GameState.collect_clue(CLUE_ID)
 	if SaveManager.auto_save_enabled:
 		SaveManager.save_autosave()
+
+
+func _on_pegasus_fed() -> void:
+	if _world != null and _world.has_method("show_dialogue"):
+		var lines: Array[String] = ["PEGASUS_FEED_THANKS"]
+		_world.show_dialogue(lines)
 
 
 func _apply_rescued_state() -> void:
