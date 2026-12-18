@@ -25,7 +25,8 @@ In the 2026-12 playtest, a 7-year-old could not recognise the light-puzzle objec
 - **REQ-20 — Walk-through mirror:** WHILE Lily walks, jumps, or falls into a `CrystalMirror`, the mirror shall let her pass through.
 - **REQ-20-F1 — Dash continues:** WHEN Lily's Unicorn Dash flips a `CrystalMirror`, the dash shall continue through the mirror without stopping.
 - **REQ-20-F2 — Mirror still reflects:** WHILE a beam strikes a `CrystalMirror`, the mirror shall reflect the beam by its current angle.
-- **REQ-20-F3 — Blocks stay blocked:** IF Lily pushes a `StarBlock` into a `CrystalMirror`, THEN the mirror shall stop the block.
+- **REQ-20-F3 — Blocks pass too:** IF Lily pushes a `StarBlock` into a `CrystalMirror`, THEN the mirror shall let the block pass through.
+- **REQ-20-F7 — Solid block stops:** IF a Caverns 1–4 puzzle relied on a `CrystalMirror` to stop a `StarBlock`, THEN its room shall supply a solid stop instead.
 - **REQ-20-F4 — No mirror railings:** IF a `CrystalMirror` was the only barrier between Lily and a drop, THEN its room shall supply solid ground or wall there instead.
 - **REQ-20-F5 — Dash prompt:** WHEN Lily stands beside a `CrystalMirror`, the mirror shall show a vocalized Hebrew prompt naming the `ז` and `ל` dash keys.
 - **REQ-20-F6 — Own prompt key:** The `CrystalMirror` prompt shall use its own translation key, separate from the Dress-Up Mirror's `MIRROR_PROMPT`.
@@ -50,7 +51,7 @@ In the 2026-12 playtest, a 7-year-old could not recognise the light-puzzle objec
 | REQ-20, REQ-20-F1 | Walk into a mirror in Cavern 1, then Unicorn-Dash through it | Lily passes through both times; the dash keeps its full length | Headless test + manual run |
 | REQ-08, REQ-08-F1 | Dash through a mirror once, then dash back and forth through it inside one dash | The angle changes exactly once per dash | Headless test |
 | REQ-20-F2 | Beam strikes a mirror Lily stands inside | The beam still reflects; the linked `SunCrystal` stays lit | Headless test |
-| REQ-20-F3 | Push a `StarBlock` against a mirror in Cavern 3 | The block stops at the mirror | Headless test |
+| REQ-20-F3, REQ-20-F7 | Push a `StarBlock` into a mirror in Cavern 3; solve every Caverns 1–4 block puzzle | The block passes through the mirror; every puzzle that used a mirror as a stop now has a solid stop and stays solvable | Headless test + manual run |
 | REQ-20-F4 | Walk every mirror in Caverns 1–4 | No mirror is the only thing between Lily and a drop | Manual run |
 | REQ-20-F5, REQ-20-F6 | Stand beside a mirror, then beside Room 1's Dress-Up Mirror | The crystal mirror shows the `ז`/`ל` dash prompt; the Dress-Up Mirror keeps its own `ק` prompt | Manual run + strings CSV check |
 | REQ-19, REQ-19-F1 | Look at any mirror for 10 seconds | Silver frame, bright face, diagonal highlight; nothing purple, nothing flickers on a timer | Manual run |
@@ -69,4 +70,4 @@ Verify: In Cavern 1, Lily walks through a silver mirror and sees the `ז`/`ל` p
 
 - Decision (2026-12-18): `REQ-08` replaces Story 2's bounce-stop flip; the tester was confused by mirrors acting as solid obstacles.
 - Decision (2026-12-18): Mirrors use their own `ז`/`ל` prompt, matching how Star Blocks show `ק`.
-- Assumption: Star Blocks are still stopped by mirrors (`REQ-20-F3`), so existing block puzzles keep their stops.
+- Decision (2026-12-18): Star Blocks pass through mirrors like Lily does; mirrors solid to blocks but not to Lily would be inconsistent.
