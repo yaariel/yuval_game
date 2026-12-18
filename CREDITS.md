@@ -20,6 +20,14 @@ Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, inte
 | `wings_pegasus.png` | Feathered Pegasus wings back accessory (18x12 px), original 16x16-grid pixel art for Lily's `BackSocket` | Original asset created in this repository | This project | CC0 1.0 |
 | `cloud_bow.png` | Fluffy pink-cloud hair bow head accessory (12x6 px), original 16x16-grid pixel art for Lily's `HeadSocket` | Original asset created in this repository | This project | CC0 1.0 |
 
+## In-engine art (drawn in code / scene polygons, no files under `assets/`)
+
+| Object | What it is | Source | Author | License |
+| :--- | :--- | :--- | :--- | :--- |
+| Silver `CrystalMirror` | Grey stone pedestal, silver-grey frame, bright reflective face and static white diagonal highlight (`scenes/objects/CrystalMirror.tscn`) | Original, drawn with `Polygon2D` at the 16x16 grid scale | This project | CC0 1.0 |
+| `SunSymbol` | Shared disk-with-8-rays sun for `SunCrystal` and `SunDoor` (muted gold when dark, bright gold with halo when lit; `scripts/objects/SunSymbol.gd`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
+| Beam direction pulses | Small rainbow pixel dots travelling along every `LightEmitter` beam segment (`scripts/objects/LightEmitter.gd`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
+
 ## Fonts (`assets/fonts/`)
 
 | File | What it is | Source URL | Author | License |

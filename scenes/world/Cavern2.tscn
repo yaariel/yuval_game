@@ -60,6 +60,10 @@ angle_state = 1
 position = Vector2(296, 216)
 angle_state = 0
 
+[node name="PromptRoot" parent="LowerMirror" index="5"]
+offset_top = -68.0
+offset_bottom = -44.0
+
 [node name="SunCrystalUpper" parent="." instance=ExtResource("5_crystal")]
 position = Vector2(408, 120)
 

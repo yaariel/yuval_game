@@ -48,10 +48,10 @@ refine = true
 [[entry]]
 id = 5
 type = "story"
-title = "Readable light objects: silver walk-through mirrors, beam direction pulses, and matching suns"
-description = "After the 2026-12 playtest showed a 7-year-old could not recognize the light-puzzle objects, Crystal Mirrors become silver, walk-through, dash-flipped mirrors with a dash prompt, beams pulse in their travel direction, and each Sun Crystal and Sun Door share one sun symbol."
-verify = "In Caverns 1-3 Lily walks through a silver mirror without stopping, sees the dash prompt beside it, dashes through to flip it once, watches colour pulses travel from the emitter through every bounce, and sees the crystal's sun light up as its matching-sun door disappears."
-covers = ["REQ-08", "REQ-19", "REQ-20", "REQ-21", "REQ-22"]
+title = "Readable light objects: silver mirrors with a dash prompt, beam direction pulses, and matching suns"
+description = "After the 2026-12 playtest showed a 7-year-old could not recognize the light-puzzle objects, Crystal Mirrors become silver, stay solid and dash-flipped, and show a dash prompt, beams pulse in their travel direction, and each Sun Crystal and Sun Door share one sun symbol."
+verify = "In Caverns 1-3 Lily walks into a silver mirror, sees the dash prompt while it stops her, dashes into it to flip it once, watches colour pulses travel from the emitter through every bounce, and sees the crystal's sun light up as its matching-sun door disappears."
+covers = ["REQ-19", "REQ-21", "REQ-22"]
 invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
 context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
 references = ["parent — _bmad-output/epic-crystal-caverns/epic-crystal-caverns.md, section Requirements", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Physics Layers & Light-Beam RayCast Mask Contract and AD-7, AD-8"]

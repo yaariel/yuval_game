@@ -8,6 +8,7 @@ INTRO_6,"רוֹצָה לְהִתְלַבֵּשׁ? גְּשִׁי אֶל מַרְ
 UI_CONTINUE,"הֶמְשֵׁךְ (ק)",
 UI_DONE,"סִיּוּם (ק)",
 MIRROR_PROMPT,"מַרְאַת הַקְּסָמִים (ק)",
+CRYSTAL_MIRROR_PROMPT,"לַחֲצִי ז אוֹ ל כְּדֵי לִדְהֹר אֶל הַמַּרְאָה!",
 DRESSUP_TITLE,"מַרְאַת הַקְּסָמִים",
 DRESSUP_SLOT_PALETTE,"צְבָעִים",
 DRESSUP_SLOT_HEAD,"רֹאשׁ",
