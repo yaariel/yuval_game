@@ -60,4 +60,4 @@ Verify: Entering Cavern 4, the pan lingers on the altar and on the hat with its 
 ## Notes
 
 - Decision (2026-12-18): A bolt shows on every strike, not only on hits, so danger is visible before contact.
-- Assumption: The hold lengths (altar 1.0 s, hat 1.5 s, rage 2.5 s, Room 4 about 1.2 s) come from the 2026-12-18 session ("roughly double; Room 4 less"); tune them after the playtest.
+- Decision (2026-12-18): Hold lengths confirmed: altar 1.0 s, hat 1.5 s, rage 2.5 s, Room 4 about 1.2 s (today 0.5 / 0.8 / 1.5 / 0.8); tune after the playtest.
