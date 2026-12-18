@@ -44,16 +44,25 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - **REQ-05 — Screen-space room HUD banner:** WHEN a room defines a top banner, `RoomHud` shall keep the vocalized Hebrew banner pinned inside the screen viewport.
 - **REQ-06 — Frozen-hazard boss camera pan:** WHEN Lily first enters a boss arena including Room 4, `RoomBase` shall freeze hazards and pan the camera to the captive creature.
 - **REQ-07 — Pass-through live rainbow beams:** WHEN a `LightEmitter` projects a beam, the ray shall pass through Lily and one-way platforms while stopping on solid blockers.
-- **REQ-08 — Unicorn-Dash Crystal Mirror flip:** WHEN Lily Unicorn-Dashes into a fixed `CrystalMirror`, the mirror shall rotate 90 degrees upon bounce-stopping Lily's dash.
+- **REQ-08 — Unicorn-Dash Crystal Mirror flip:** WHEN Lily's Unicorn Dash passes through a fixed `CrystalMirror`, the mirror shall rotate 90 degrees once per dash.
 - **REQ-09 — Live SunCrystal and safe SunDoor:** WHILE a rainbow beam strikes a `SunCrystal`, the linked `SunDoor` shall stay open without entombing Lily upon losing light.
 - **REQ-10 — Caverns 1-3 light-puzzle progression:** WHEN Lily exits Room 5 rightwards, she shall traverse Caverns 1 through 3 using Dash-mirrors, CrackedWalls, and MoonButton-pinned StarBlocks.
 - **REQ-11 — Skylight Hat and three-direction dais:** WHEN Lily enters Cavern 4, the skylight `WizardHat` shall zap downward onto Pegasus until Left, Right, and Bottom beams converge simultaneously.
 - **REQ-12 — Beam-3 storm escalation and pans:** WHEN the second beam strikes Pegasus, Cavern 4 shall play a frozen-hazard rage pan before activating ceiling-spotlight strikes for Beam 3.
 - **REQ-13 — Pegasus rescue, Flight, and Clue #2:** WHEN all three beams strike Pegasus together, Cavern 4 shall banish `WizardHat` through the skylight while granting Pegasus Flight and Clue #2.
 - **REQ-14 — Single-button Double Jump and Glide:** WHILE Pegasus Flight is unlocked, `Player` shall support one mid-air Double Jump plus held-descent gliding on the Jump action.
-- **REQ-15 — Walkable Pinkish Cloud Glade canopy:** WHEN Lily exits Cavern 5's skylight shaft, one-way Pinkish Cloud Platforms shall connect negative-Y Glade secrets and Room 1's Cloudy Peaks shortcut.
+- **REQ-15 — Glade sky lane from Room 5:** WHEN Lily exits Cavern 5's skylight shaft, one-way Pinkish Cloud Platforms above Rooms 5 to 1 shall lead her to Room 1's Cloudy Peaks terrace.
 - **REQ-16 — Endgame-proof Star-Ride Prism Vault:** WHEN Lily enters Cavern 3's optional vault, a deep one-tile pit and sealed `SunDoor` airlock shall teach and test Star-Ride without flight cheese.
 - **REQ-17 (OKR-1) — Phase 2 kid-playtest gate:** WHEN the Phase 2 build is complete, a human playtest with a 6–10-year-old shall record scores across all five Phase 2 checklist items.
+- **REQ-18 — Ceiling-fed teaching beams:** WHERE a light puzzle sits in Caverns 1 to 3, its `LightEmitter` shall shine downward from the ceiling.
+- **REQ-19 — Silver mirror look:** Every `CrystalMirror` shall display a silver, shiny reflective face.
+- **REQ-20 — Walk-through mirrors:** WHILE Lily walks, jumps, or dashes into a `CrystalMirror`, the mirror shall let her pass through it.
+- **REQ-21 — Beam direction pulses:** WHILE a `LightEmitter` beam is live, colour pulses shall travel along it in the light's direction through every reflection.
+- **REQ-22 — Matching sun symbols:** Each `SunCrystal` and its linked `SunDoor` shall display the same sun symbol in place of a star.
+- **REQ-23 — Cavern 1 hat lesson:** WHEN Lily first enters Cavern 1, the evil wizard's hat shall dash into a mirror, lock a `SunDoor`, and fly deeper in.
+- **REQ-24 — Cavern 4 storm clouds and bolts:** WHILE Cavern 4's hat or ceiling spotlights threaten Lily, a purple storm cloud shall sit above each of them.
+- **REQ-25 — Longer boss pans:** WHEN a boss camera pan plays in Cavern 4 or Room 4, `RoomBase` shall hold each framed target long enough for a young player.
+- **REQ-26 — Hat flees over the glade:** WHEN Lily first lands on the clouds above Room 5, the evil wizard's hat shall fly leftward ahead of her.
 
 ## Story Coverage Matrix
 
@@ -62,13 +71,19 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 | **S1** | Save slots & Title Continue, `Esc` Pause Menu (Memory Locket + Visited-Room Map), screen-space HUD banner, grounded-only `ר`, and Room 4 boss pan | REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S2** | Live rainbow light-beam engine, Unicorn-Dash fixed 45° `CrystalMirror`s, `R`-safe `SunDoor`s, and Crystal Caverns 1–3 | REQ-07, REQ-08, REQ-09, REQ-10 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S3** | Cursed Pegasus 3-direction boss & Beam-3 escalation, Double Jump & Glide, Pinkish Cloud Glade canopy, and Room 1 Cloudy Peaks vista | REQ-11, REQ-12, REQ-13, REQ-14, REQ-15 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
+| **S5** | Readable light objects: silver walk-through dash-flipped mirrors with a dash prompt, beam direction pulses, and matching suns on crystals and doors | REQ-08, REQ-19, REQ-20, REQ-21, REQ-22 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
+| **S6** | Ceiling sunbeams in Caverns 1–3 and the one-time Cavern 1 hat cutscene | REQ-18, REQ-23 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
+| **S7** | Cavern 4 purple storm clouds, lightning bolt on every spotlight strike, and longer Cavern 4 and Room 4 boss pans | REQ-24, REQ-25 | INV-1, INV-2, INV-3, INV-5 | — |
+| **S8** | Glade sky lane: Cavern 5 skylight lands above Room 5, clouds cross Rooms 5 to 1 to the Cloudy Peaks terrace, hat flees ahead | REQ-15, REQ-26 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S4** | Endgame-proof optional Star-Ride Prism Vault (1-tile pit tutorial + 2-block airlock puzzle), Rainbow Prism Trail reward, and Phase 2 kid-playtest gate | REQ-16, REQ-17 | INV-1, INV-2, INV-3, INV-4, INV-5, INV-6 | OKR-1 |
 
 ## Done when
 
 - Progress persists across restarts via `autosave` and two manual save slots, with vocalized Hebrew Title Continue/Load and a `PauseMenu` (`Esc` / `M` / `Tab`) showing the 3-slot Memory Locket and visited-room map without chest tracker icons (`REQ-01`–`REQ-03`, `INV-3`).
 - Reset Chime (`ר`) operates strictly while grounded, top room banners stay pinned on-screen via `RoomHud`, and Room 4 plus Cavern 4 run frozen-hazard boss camera pans with zero text shown during active dodging (`REQ-04`–`REQ-06`, `REQ-12`, `INV-1`).
-- Lily traverses Caverns 1–5 from Room 5's right exit, flips fixed 45° `CrystalMirror`s with Unicorn Dash, solves `ר`-proof live `SunDoor` puzzles, converges Left, Right, and Bottom beams on Pegasus's raised dais under Beam-3 storm escalation to earn Double Jump & Glide plus Clue #2, and rides Cavern 5's skylight shaft onto one-way Pinkish Cloud Platforms connecting negative-Y Glade chests and Room 1's 2-second Cloudy Peaks shortcut (`REQ-07`–`REQ-15`, `INV-2`, `INV-4`, `INV-5`).
+- Lily traverses Caverns 1–5 from Room 5's right exit, flips fixed 45° `CrystalMirror`s with Unicorn Dash, solves `ר`-proof live `SunDoor` puzzles, converges Left, Right, and Bottom beams on Pegasus's raised dais under Beam-3 storm escalation to earn Double Jump & Glide plus Clue #2, and rides Cavern 5's skylight shaft onto one-way Pinkish Cloud Platforms above Room 5 that cross Rooms 5 to 1 to Room 1's Cloudy Peaks terrace (`REQ-07`–`REQ-15`, `INV-2`, `INV-4`, `INV-5`).
+- Caverns 1–3 beams fall from the ceiling, mirrors are silver and walk-through, beams pulse in their direction, crystals and doors share a sun, the Cavern 1 hat cutscene plays once, Cavern 4's dangers carry purple storm clouds and bolts, and boss pans in Cavern 4 and Room 4 hold longer (`REQ-08`, `REQ-18`–`REQ-25`).
+- The hat flies ahead of Lily over the glade on her first landing above Room 5 (`REQ-26`).
 - The optional Star-Ride Prism Vault off Cavern 3 teaches Star-Ride wordlessly via a `>= 160px` 1-tile pit, enforces its 2-block sealed `SunDoor` airlock puzzle even when Pegasus Flight is active, and unlocks the Rainbow Prism Trail (`REQ-16`, `INV-6`).
 - A 6–10-year-old playtest achieves at least the Passable band (`4/5`) on `OKR-1` recorded in `phase2-playtest-results.md` (`REQ-17`).
 
@@ -77,6 +92,8 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - Non-goal: Separate indoor Hub Cottage scene (Room 1 remains home base alongside the anywhere `PauseMenu`).
 - Non-goal: Treasure Tracker chest markers on `PauseMenu`'s World Map (deferred to Phase 3's Mermaid Pearl Treasure Compass).
 - Non-goal: Playable underwater `Swimming` state (permanently eliminated; Phase 3's Mermaid ferries Lily from Room 1's Lakeshore Flower Pier).
+- Non-goal: Changing the light-puzzle rules (beam paths, mirror angles, Sun Door logic); the 2026-12 playtest showed the puzzles are solvable once understood, so only their readability changes.
+- Non-goal: New map nodes for the sky lane; it lives inside Rooms 1–5, and Room 6 keeps its archway entrance.
 - Non-goal: Biome 3 Cloudy Peaks gameplay rooms, Mermaid boss, Wizard's Castle Gauntlet, Hall of Statues finale, or English translation toggle (deferred to Phases 3–5).
 
 ## References
@@ -93,3 +110,13 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - Decision (2026-12-15): Restricted Reset Chime (`ר`) to grounded state (`is_on_floor()`), excluded `player` (layer 2) and `one_way` ledges/clouds (layer 7) from beam raycasts, and required `MoonButton` pinning or one-way return paths on all live `SunDoor` circuits to prevent `ר`-reset softlocks.
 - Decision (2026-12-15): Placed Pegasus on a raised translucent crystal dais (`→` Left, `←` Right, `↑` Under-Altar facets opposing the skylight `WizardHat`'s `↓` lightning), saved storm escalation exclusively for Beam 3, and added frozen-hazard boss camera pans (including Room 4's silent Unicorn reveal) so young players never read text under fire.
 - Decision (2026-12-15): Styled high Glade platforms as sacred `one_way` (layer 7) Pinkish Cloud Platforms in negative-Y sky space (`~96px` above Room 1's highest ledge: head-bonk-free background illusion before Pegasus, 2-second Double-Jump shortcut to top-left Cloudy Peaks after Pegasus), enforced solid-airlock anti-cheese rules (`INV-6`) on the optional Star-Ride Prism Vault, and delegated Phase 3 lake traversal to the Mermaid's offscreen Ferry + Pearl Treasure Compass.
+- Decision (2026-12-18): Playtest finding: a 7-year-old walked past the emitter, never dashed a mirror, and did not read mirrors as mirrors even after the tutorial tip, yet beat the Pegasus hat alone once told what each object does. The fix is readability, not puzzle redesign (`REQ-18`–`REQ-23`).
+- Decision (2026-12-18): Rejected a ghost guide beam (temporary aids are inconsistent), a Unicorn teacher, an accidental-flip layout, and a humming emitter; the user chose ceiling emitters plus a one-time Cavern 1 hat cutscene. Cavern 4 keeps wall emitters because the rules are known by then.
+- Decision (2026-12-18): `REQ-08` changed from bounce-stopping to walk-through: mirrors confused the tester as solid obstacles. Story 2 (done) built the old behaviour; Story 5 is its follow-up. Supersedes `AD-7`'s bounce-stop in the architecture companion, which is left unedited.
+- Decision (2026-12-18): Sun Doors keep disappearing when lit; only the `SunCrystal`'s sun lights up, because a filling sun on a door that vanishes is useless. Door and mirror frames drop the purple look, but purple is not reserved for the hat.
+- Decision (2026-12-18): All hats are the same evil wizard's hat. Cavern 4 gets a purple storm cloud behind the hat and on each spotlight, with a lightning bolt on every strike (the user chose every strike over hit-only).
+- Decision (2026-12-18): Boss pans hold longer in both Cavern 4 phases (entry and Beam-2 rage); Room 4's Unicorn reveal also lengthens, but less than Cavern 4's.
+- Decision (2026-12-18): `REQ-15` changed: Cavern 5's skylight lands above Room 5 instead of Room 1, and the sky lane crosses Rooms 5 to 1 in reverse. Story 3 (in review) built the old landing; Story 8 is its follow-up. Supersedes `AD-10`'s Room 1 landing and the 2-second shortcut in the architecture companion and in `project-roadmap.md`'s Phase 2 section, both left unedited.
+- Decision (2026-12-18): Each glade room's lowest cloud sits out of single-jump reach from that room's tallest standing surface, counting a Star Block's top when one stands on it. No extra guard, because Star Blocks never rise above their original pedestal.
+- Decision (2026-12-18): Build order `5 -> 6 -> 7 -> 8 -> 4` as one shared-code lane. The walk-through mirror change is the riskiest and feeds the cutscene, the cavern re-layouts, and the vault. Story 7 waits on 6 because both touch boss-pan and freeze code, and Story 8 waits on 7 because both rewrite Story 3's headless suite; Story 8 also reuses Story 6's hat flight. The vault story moves last so its kid-playtest gate runs on the finished build.
+- Parked: Mermaid boss on a clifftop lake, trapped by the same hat; after the hat is beaten she may carry Lily down a waterfall to Room 1's Flower Pier (Lily can decline) and waits there. Phase 3 owns it.
