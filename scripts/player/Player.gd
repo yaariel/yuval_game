@@ -228,14 +228,17 @@ func has_adjacent_star_block() -> bool:
 	return _find_adjacent_star_block()[0] != null
 
 
+## Returns the active Lily instance (first node in the "player" group), or null.
+static func find_in_tree(tree: SceneTree) -> Player:
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group("player") as Player
+
+
 ## Shared check used by hazards/projectiles to pause while player input is disabled.
 static func is_frozen_in_tree(tree: SceneTree) -> bool:
-	if tree == null:
-		return false
-	var players := tree.get_nodes_in_group("player")
-	if not players.is_empty() and players[0] is Player:
-		return not (players[0] as Player).input_enabled
-	return false
+	var p := find_in_tree(tree)
+	return p != null and not p.input_enabled
 
 
 func _find_adjacent_star_block() -> Array:

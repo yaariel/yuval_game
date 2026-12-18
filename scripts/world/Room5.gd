@@ -8,7 +8,6 @@ extends RoomBase
 signal puff_cloud_caught
 signal fairy_arch_entered
 
-var _world: Node = null
 var _player_at_arch: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
@@ -30,9 +29,8 @@ func _ready() -> void:
 		fairy_arch_area.body_exited.connect(_on_arch_body_exited)
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 
 
 func _process(_delta: float) -> void:
@@ -54,7 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func use_fairy_arch() -> bool:
-	if _world == null or not _world.has_method("request_transition"):
+	if _world == null:
 		return false
 	if _world.request_transition("res://scenes/world/Room1.tscn", "from_fairy_arch"):
 		GameState.fairy_arch_unlocked = true

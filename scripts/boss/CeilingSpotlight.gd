@@ -138,10 +138,9 @@ func _step(delta: float) -> void:
 
 
 func _check_player_hit() -> void:
-	var players := get_tree().get_nodes_in_group("player")
-	if players.is_empty() or not (players[0] is Player):
+	var p := Player.find_in_tree(get_tree())
+	if p == null:
 		return
-	var p := players[0] as Player
 	if p.get_world_bounds().intersects(get_column_rect()):
 		p.on_hit_by_zap()
 

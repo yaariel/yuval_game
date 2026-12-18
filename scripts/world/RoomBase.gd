@@ -22,6 +22,8 @@ static var _glade_tileset_cache: Dictionary = {}
 
 ## Set to the room's entry spawn by World.load_room() for non-punishing hazard recovery (AD-6).
 var last_safe_position: Vector2 = Vector2.ZERO
+## The World that loaded this room; set in on_room_entered(). Null when a room runs standalone (tests).
+var _world: World = null
 var _active_player: Player = null
 var _camera_pan_tween: Tween = null
 var _camera_pan_active: bool = false
@@ -60,15 +62,15 @@ func _collect_exits(node: Node, exits: Array[RoomExit]) -> void:
 		_collect_exits(child, exits)
 
 
-func get_star_blocks() -> Array[Node]:
-	var blocks: Array[Node] = []
+func get_star_blocks() -> Array[StarBlock]:
+	var blocks: Array[StarBlock] = []
 	_collect_star_blocks(self, blocks)
 	return blocks
 
 
-func _collect_star_blocks(node: Node, blocks: Array[Node]) -> void:
+func _collect_star_blocks(node: Node, blocks: Array[StarBlock]) -> void:
 	for child in node.get_children():
-		if child.is_in_group("star_block"):
+		if child is StarBlock:
 			blocks.append(child)
 		_collect_star_blocks(child, blocks)
 
@@ -200,25 +202,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func reset_unpinned_blocks() -> int:
 	var p := _get_active_player()
 	var ride_block: StarBlock = null
-	if p != null and p.has_method("get_standing_star_block"):
+	if p != null:
 		ride_block = p.get_standing_star_block()
-	if p != null and p.has_method("release_grabbed_block"):
 		p.release_grabbed_block(true)
 	var count := 0
 	var did_star_ride := false
 	var ride_target := Vector2.ZERO
 	for block in get_star_blocks():
-		if block.has_method("reset_to_home"):
-			var was_displaced := (
-				block is StarBlock
-				and (block as StarBlock).global_position.distance_squared_to((block as StarBlock).home_position) > 4.0
-			)
-			if block.reset_to_home():
-				count += 1
-				if block == ride_block and was_displaced:
-					did_star_ride = true
-					ride_target = (block as StarBlock).home_position + Vector2(0.0, -16.0)
-	if did_star_ride and p != null and p.has_method("star_ride_to"):
+		var was_displaced := block.global_position.distance_squared_to(block.home_position) > 4.0
+		if block.reset_to_home():
+			count += 1
+			if block == ride_block and was_displaced:
+				did_star_ride = true
+				ride_target = block.home_position + Vector2(0.0, -16.0)
+	if did_star_ride and p != null:
 		p.star_ride_to(ride_target)
 	if count > 0:
 		SfxPlayer.play("chime")
@@ -229,20 +226,15 @@ func reset_unpinned_blocks() -> int:
 
 
 func _get_active_player() -> Player:
-	if _active_player != null and is_instance_valid(_active_player):
-		return _active_player
-	var tree := get_tree()
-	if tree == null:
-		return null
-	var players := tree.get_nodes_in_group("player")
-	if not players.is_empty() and players[0] is Player:
-		_active_player = players[0] as Player
-		return _active_player
-	return null
+	if _active_player == null or not is_instance_valid(_active_player):
+		_active_player = Player.find_in_tree(get_tree())
+	return _active_player
 
 
 ## Virtual hook called by World right after placing the player in this room.
-func on_room_entered(_world: Node, player: Player) -> void:
+## Overrides must call super so `_world` and the active player are recorded.
+func on_room_entered(world: World, player: Player) -> void:
+	_world = world
 	_active_player = player
 
 

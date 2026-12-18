@@ -18,7 +18,6 @@ const ABILITY_ID := "pegasus_flight"
 const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO"]
 const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY"]
 
-var _world: Node = null
 var _rescued: bool = false
 var _escalated: bool = false
 var _victory_started: bool = false
@@ -80,9 +79,8 @@ func get_spotlights() -> Array[CeilingSpotlight]:
 	return result
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 	var safe_pos := get_spawn_position("safe_ledge")
 	if safe_pos != Vector2.ZERO:
 		last_safe_position = safe_pos
@@ -105,7 +103,7 @@ func _play_intro_pan() -> void:
 
 
 func _show_intro_line() -> void:
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		_world.show_dialogue(INTRO_KEYS)
 
 
@@ -202,7 +200,7 @@ func _finish_victory() -> void:
 	_open_skylight_exit()
 	GameState.unlock_ability(ABILITY_ID)
 	pegasus_rescued.emit()
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		_world.show_dialogue(VICTORY_KEYS, _on_victory_dialogue_finished)
 	else:
 		_on_victory_dialogue_finished()
@@ -215,7 +213,7 @@ func _on_victory_dialogue_finished() -> void:
 
 
 func _on_pegasus_fed() -> void:
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		var lines: Array[String] = ["PEGASUS_FEED_THANKS"]
 		_world.show_dialogue(lines)
 

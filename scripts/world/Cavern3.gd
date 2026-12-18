@@ -18,7 +18,7 @@ func _ready() -> void:
 		preview_sign.interacted.connect(_on_preview_sign_interacted)
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
 	if preview_sign != null:
 		preview_sign.bind_world(world)

@@ -18,12 +18,12 @@ func _ready() -> void:
 	_build_tile_layers()
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	if not GameState.room2_tutorial_played and world != null and world.has_method("show_dialogue"):
+	if not GameState.room2_tutorial_played and world != null:
 		GameState.room2_tutorial_played = true
 		player.set_input_enabled(false)
-		world.call_deferred("show_dialogue", TUTORIAL_DIALOGUE_KEYS)
+		world.show_dialogue.call_deferred(TUTORIAL_DIALOGUE_KEYS)
 
 
 func _build_tile_layers() -> void:

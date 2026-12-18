@@ -12,7 +12,6 @@ const INTRO_KEYS: Array[String] = [
 	"INTRO_6",
 ]
 
-var _world: Node = null
 var _player_at_arch: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
@@ -74,18 +73,17 @@ func _sync_fairy_arch() -> void:
 		fairy_arch_sparkles.emitting = lit
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 	_sync_fairy_arch()
 	if cloudy_peaks_sign != null:
 		cloudy_peaks_sign.bind_world(world)
 	if flower_pier != null:
 		flower_pier.bind_world(world)
-	if not GameState.intro_played and world.has_method("show_dialogue"):
+	if not GameState.intro_played and world != null:
 		GameState.intro_played = true
 		player.set_input_enabled(false)
-		world.call_deferred("show_dialogue", INTRO_KEYS)
+		world.show_dialogue.call_deferred(INTRO_KEYS)
 
 
 func _process(_delta: float) -> void:
@@ -107,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func use_fairy_arch_return() -> bool:
-	if not GameState.fairy_arch_unlocked or _world == null or not _world.has_method("request_transition"):
+	if not GameState.fairy_arch_unlocked or _world == null:
 		return false
 	if _world.request_transition("res://scenes/world/Room5.tscn", "from_fairy_arch"):
 		SfxPlayer.play("teleport")

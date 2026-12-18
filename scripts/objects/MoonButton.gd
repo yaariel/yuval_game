@@ -24,7 +24,7 @@ func _ready() -> void:
 	if GameState.is_moon_button_locked(button_key):
 		is_locked = true
 		_apply_locked_visuals()
-		call_deferred("_snap_linked_block_if_present")
+		_snap_linked_block_if_present.call_deferred()
 	else:
 		_apply_unlocked_visuals()
 

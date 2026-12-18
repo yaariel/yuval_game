@@ -86,17 +86,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 			instance.queue_free()
 		return false
 
-	_loading_room = true
-	_dialogue_on_finished = Callable()
-	if dialogue_box.is_open():
-		dialogue_box.close()
-	if dress_up_panel.is_open():
-		dress_up_panel.close()
-	if clue_popup.is_open():
-		clue_popup.close()
-	if pause_menu.is_open():
-		pause_menu.close()
-	_loading_room = false
+	_close_modals()
 
 	if current_room != null:
 		current_room.cancel_camera_pan(false)
@@ -149,12 +139,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 func show_dialogue(keys: Array[String], on_finished: Callable = Callable()) -> void:
 	if keys.is_empty() or title_overlay.is_open():
 		return
-	if dress_up_panel.is_open():
-		dress_up_panel.close()
-	if clue_popup.is_open():
-		clue_popup.close()
-	if pause_menu.is_open():
-		pause_menu.close()
+	_close_modals(dialogue_box)
 	_dialogue_on_finished = on_finished
 	player.set_input_enabled(false)
 	dialogue_box.show_lines(keys)
@@ -188,19 +173,9 @@ func open_pause_menu() -> void:
 func open_title_overlay() -> void:
 	SaveManager.auto_save_enabled = false
 	SaveManager.cancel_pending_autosave()
-	_loading_room = true
-	_dialogue_on_finished = Callable()
 	if current_room != null:
 		current_room.cancel_camera_pan(false)
-	if pause_menu.is_open():
-		pause_menu.close()
-	if dress_up_panel.is_open():
-		dress_up_panel.close()
-	if dialogue_box.is_open():
-		dialogue_box.close()
-	if clue_popup.is_open():
-		clue_popup.close()
-	_loading_room = false
+	_close_modals()
 	player.set_input_enabled(false)
 	player.set_physics_process(false)
 	if current_room == null:
@@ -217,6 +192,24 @@ static func is_paused_in_tree(tree: SceneTree) -> bool:
 			var w := node as World
 			return w.pause_menu.is_open() or w.title_overlay.is_open()
 	return false
+
+
+## Closes every in-game modal except `keep` (the title overlay is never touched) and drops any
+## pending dialogue callback. `_loading_room` is held while closing so the overlays' closed
+## signals don't schedule an input unlock in the middle of the caller's own transition.
+func _close_modals(keep: CanvasLayer = null) -> void:
+	var prev_loading := _loading_room
+	_loading_room = true
+	_dialogue_on_finished = Callable()
+	if keep != dialogue_box and dialogue_box.is_open():
+		dialogue_box.close()
+	if keep != dress_up_panel and dress_up_panel.is_open():
+		dress_up_panel.close()
+	if keep != clue_popup and clue_popup.is_open():
+		clue_popup.close()
+	if keep != pause_menu and pause_menu.is_open():
+		pause_menu.close()
+	_loading_room = prev_loading
 
 
 func _is_any_modal_open() -> bool:
@@ -244,16 +237,7 @@ func _on_room_banner_changed(banner_key: String) -> void:
 func _on_clue_collected(clue_id: String) -> void:
 	if title_overlay.is_open():
 		return
-	var prev_loading := _loading_room
-	_loading_room = true
-	_dialogue_on_finished = Callable()
-	if dress_up_panel.is_open():
-		dress_up_panel.close()
-	if dialogue_box.is_open():
-		dialogue_box.close()
-	if pause_menu.is_open():
-		pause_menu.close()
-	_loading_room = prev_loading
+	_close_modals(clue_popup)
 	player.set_input_enabled(false)
 	clue_popup.show_clue(clue_id)
 	_sync_room_hud_visibility()
@@ -317,7 +301,7 @@ func _on_transition_requested(target_room_path: String, target_spawn_name: Strin
 		return
 	_transitioning = true
 	player.set_input_enabled(false)
-	call_deferred("load_room", target_room_path, target_spawn_name)
+	load_room.call_deferred(target_room_path, target_spawn_name)
 
 
 func _on_dialogue_finished() -> void:
@@ -332,7 +316,7 @@ func _on_overlay_closed() -> void:
 	if _loading_room:
 		return
 	_sync_room_hud_visibility()
-	call_deferred("_unlock_player_input")
+	_unlock_player_input.call_deferred()
 
 
 func _unlock_player_input() -> void:

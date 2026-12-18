@@ -17,7 +17,6 @@ const BUTTON_2_KEY := "room_6:moon_2"
 const RETURN_ROOM_PATH := "res://scenes/world/Room3.tscn"
 const RETURN_SPAWN_NAME := "from_room_6"
 
-var _world: Node = null
 var _player_at_return: Player = null
 var _player_at_sign: Player = null
 
@@ -50,9 +49,8 @@ func _ready() -> void:
 		wizard_hat.dismiss(true)
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 
 
 func _can_use_shrine_interactable(p: Player) -> bool:
@@ -84,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func return_to_glade() -> bool:
-	if _world != null and _world.has_method("request_transition"):
+	if _world != null:
 		if _world.request_transition(RETURN_ROOM_PATH, RETURN_SPAWN_NAME):
 			SfxPlayer.play("teleport")
 			return_arch_entered.emit()
@@ -94,7 +92,7 @@ func return_to_glade() -> bool:
 
 func read_shrine_sign() -> void:
 	sign_read.emit()
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		var lines: Array[String] = ["SHRINE_SIGN_TEXT"]
 		_world.show_dialogue(lines)
 

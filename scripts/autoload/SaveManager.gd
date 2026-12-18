@@ -53,7 +53,7 @@ func _on_progression_changed(_arg: Variant = null) -> void:
 		return
 	_autosave_pending = true
 	var gen := _autosave_generation
-	call_deferred("_flush_deferred_autosave", gen)
+	_flush_deferred_autosave.call_deferred(gen)
 
 
 func _flush_deferred_autosave(gen: int) -> void:

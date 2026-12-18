@@ -8,7 +8,6 @@ const BUTTON_KEY := "room_3:moon_1"
 const SHRINE_ROOM_PATH := "res://scenes/world/Room6.tscn"
 const SHRINE_SPAWN_NAME := "from_room_3"
 
-var _world: Node = null
 var _player_at_shrine: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
@@ -41,9 +40,8 @@ func get_active_banner_key() -> String:
 	return banner_key
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 
 
 func _process(_delta: float) -> void:
@@ -69,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func enter_star_shrine() -> bool:
 	if not GameState.is_moon_button_locked(BUTTON_KEY):
 		return false
-	if _world != null and _world.has_method("request_transition"):
+	if _world != null:
 		if _world.request_transition(SHRINE_ROOM_PATH, SHRINE_SPAWN_NAME):
 			SfxPlayer.play("teleport")
 			return true

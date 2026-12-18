@@ -21,7 +21,6 @@ const RESCUE_DIALOGUE_KEYS: Array[String] = [
 const CLUE_ID := "clue_sunflower_necklace"
 const REAR_WALL_ID := "room_4:rear_crystal_wall"
 
-var _world: Node = null
 var _rescued: bool = false
 var _awaiting_rescue_dialogue: bool = false
 
@@ -64,9 +63,8 @@ func _process(_delta: float) -> void:
 	dash_prompt_root.visible = can_show
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	_world = world
 	if _rescued and not GameState.has_clue(CLUE_ID):
 		GameState.collect_clue(CLUE_ID)
 		return
@@ -120,12 +118,12 @@ func _trigger_unicorn_rescue() -> void:
 		unicorn_cage.free_unicorn(false)
 	GameState.unlock_ability("unicorn_dash")
 	unicorn_rescued.emit()
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		var p := _get_active_player()
 		if p != null:
 			p.set_input_enabled(false)
 		_awaiting_rescue_dialogue = true
-		_world.call_deferred("show_dialogue", RESCUE_DIALOGUE_KEYS, _on_rescue_dialogue_finished)
+		_world.show_dialogue.call_deferred(RESCUE_DIALOGUE_KEYS, _on_rescue_dialogue_finished)
 	else:
 		GameState.collect_clue(CLUE_ID)
 
@@ -136,7 +134,7 @@ func _on_rescue_dialogue_finished() -> void:
 
 
 func _on_unicorn_fed() -> void:
-	if _world != null and _world.has_method("show_dialogue"):
+	if _world != null:
 		var lines: Array[String] = ["UNICORN_FEED_THANKS"]
 		_world.show_dialogue(lines)
 

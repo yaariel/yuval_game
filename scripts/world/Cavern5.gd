@@ -13,7 +13,7 @@ func _ready() -> void:
 	_build_tile_layers()
 
 
-func on_room_entered(world: Node, player: Player) -> void:
+func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
 	if hint_sign != null:
 		hint_sign.bind_world(world)

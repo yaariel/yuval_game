@@ -11,7 +11,7 @@ signal interacted
 @export var board_color: Color = Color(0.76, 0.56, 0.34, 1.0)
 @export var emblem_color: Color = Color(0.62, 0.86, 1.0, 1.0)
 
-var _world: Node = null
+var _world: World = null
 var _player_near: Player = null
 
 @onready var post_poly: Polygon2D = $Post
@@ -36,7 +36,7 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 
 
-func bind_world(world: Node) -> void:
+func bind_world(world: World) -> void:
 	_world = world
 
 
@@ -59,7 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func trigger_read() -> void:
 	interacted.emit()
-	if _world != null and _world.has_method("show_dialogue") and not dialogue_key.is_empty():
+	if _world != null and not dialogue_key.is_empty():
 		var lines: Array[String] = [dialogue_key]
 		_world.show_dialogue(lines)
 

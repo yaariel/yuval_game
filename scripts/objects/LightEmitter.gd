@@ -30,7 +30,7 @@ var _has_traced_once: bool = false
 func _ready() -> void:
 	add_to_group("light_emitter")
 	_sync_emitter_visual()
-	call_deferred("_initial_trace_if_needed")
+	_initial_trace_if_needed.call_deferred()
 
 
 func _initial_trace_if_needed() -> void:
@@ -140,14 +140,12 @@ func _clear_player_shimmer() -> void:
 
 
 func _update_player_shimmer() -> void:
-	var tree := get_tree()
-	if tree == null:
+	if get_tree() == null:
 		return
-	var players := tree.get_nodes_in_group("player")
-	if players.is_empty() or not (players[0] is Player):
+	var p := Player.find_in_tree(get_tree())
+	if p == null:
 		_clear_player_shimmer()
 		return
-	var p := players[0] as Player
 	if _shimmering_player != null and _shimmering_player != p:
 		_clear_player_shimmer()
 	var p_rect := p.get_world_bounds()

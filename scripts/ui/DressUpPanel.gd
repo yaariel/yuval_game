@@ -48,7 +48,7 @@ func open() -> void:
 	if preview_controller != null:
 		preview_controller.apply_outfit(GameState.equipped_outfit)
 	root.visible = true
-	call_deferred("_center_preview_rig")
+	_center_preview_rig.call_deferred()
 	set_process_unhandled_input(true)
 	_focus_first_option()
 
