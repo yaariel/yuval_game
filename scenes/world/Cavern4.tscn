@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern4.gd" id="1_cavern4"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" path="res://scenes/boss/PegasusAltar.tscn" id="10_altar"]
 [ext_resource type="PackedScene" path="res://scenes/boss/CavernStormHat.tscn" id="11_hat"]
 [ext_resource type="Script" path="res://scripts/boss/CeilingSpotlight.gd" id="12_spotlight"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_skygap"]
+size = Vector2(64, 24)
 
 [node name="Cavern4" type="Node2D"]
 script = ExtResource("1_cavern4")
@@ -138,9 +141,12 @@ target_room_path = "res://scenes/world/Cavern3.tscn"
 target_spawn_name = "from_cavern_4"
 
 [node name="ExitToCavern5" parent="." instance=ExtResource("9_exit")]
-position = Vector2(400, -80)
+position = Vector2(400, -104)
 target_room_path = "res://scenes/world/Cavern5.tscn"
 target_spawn_name = "from_cavern_4"
+
+[node name="CollisionShape2D" parent="ExitToCavern5" index="0"]
+shape = SubResource("RectangleShape2D_skygap")
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -148,7 +154,7 @@ target_spawn_name = "from_cavern_4"
 position = Vector2(36, 224)
 
 [node name="from_cavern_5" type="Marker2D" parent="Spawns"]
-position = Vector2(432, -64)
+position = Vector2(440, -64)
 
 [node name="safe_ledge" type="Marker2D" parent="Spawns"]
 position = Vector2(56, 128)

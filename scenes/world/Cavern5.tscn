@@ -1,8 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern5.gd" id="1_cavern5"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="2_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="3_signpost"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_skygap"]
+size = Vector2(112, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floorhole"]
+size = Vector2(112, 32)
 
 [node name="Cavern5" type="Node2D"]
 script = ExtResource("1_cavern5")
@@ -27,7 +33,7 @@ polygon = PackedVector2Array(192, -240, 304, -240, 360, 224, 136, 224)
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
 
 [node name="FlightHintSign" parent="." instance=ExtResource("3_signpost")]
-position = Vector2(200, 224)
+position = Vector2(100, 224)
 prompt_key = "CAVERN5_HINT_PROMPT"
 dialogue_key = "CAVERN5_HINT_SIGN"
 post_color = Color(0.46, 0.36, 0.58, 1)
@@ -35,19 +41,25 @@ board_color = Color(0.66, 0.74, 0.94, 1)
 emblem_color = Color(1, 0.84, 0.94, 1)
 
 [node name="ExitToCavern4" parent="." instance=ExtResource("2_exit")]
-position = Vector2(40, 200)
+position = Vector2(248, 262)
 target_room_path = "res://scenes/world/Cavern4.tscn"
 target_spawn_name = "from_cavern_5"
 
+[node name="CollisionShape2D" parent="ExitToCavern4" index="0"]
+shape = SubResource("RectangleShape2D_floorhole")
+
 [node name="ExitToRoom1Sky" parent="." instance=ExtResource("2_exit")]
-position = Vector2(248, -216)
+position = Vector2(248, -250)
 target_room_path = "res://scenes/world/Room1.tscn"
 target_spawn_name = "from_cavern_5"
+
+[node name="CollisionShape2D" parent="ExitToRoom1Sky" index="0"]
+shape = SubResource("RectangleShape2D_skygap")
 
 [node name="Spawns" type="Node2D" parent="."]
 
 [node name="from_cavern_4" type="Marker2D" parent="Spawns"]
-position = Vector2(240, 224)
+position = Vector2(150, 224)
 
 [node name="from_room_1" type="Marker2D" parent="Spawns"]
-position = Vector2(216, -208)
+position = Vector2(216, -192)

@@ -24,8 +24,11 @@ func _build_tile_layers() -> void:
 	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_floor_span(solid_tiles, 0, 29, 14)
-		# Sealed side walls up the whole shaft (rows -14..13) and a ceiling (row -15) with a skylight gap (cols 12..18).
+		# The floor has a hole (cols 12..18) that ExitToCavern4 spans completely: dropping through it
+		# returns Lily to Cavern 4's skylight. Side walls and the ceiling gap (row -15, cols 12..18, spanned
+		# by ExitToRoom1Sky) are otherwise sealed.
+		_place_floor_span(solid_tiles, 0, 11, 14)
+		_place_floor_span(solid_tiles, 19, 29, 14)
 		for y in range(-14, 14):
 			solid_tiles.set_cell(Vector2i(0, y), 0, TILE_CAVERN_LEFT)
 			solid_tiles.set_cell(Vector2i(29, y), 0, TILE_CAVERN_RIGHT)
@@ -40,4 +43,4 @@ func _build_tile_layers() -> void:
 		_place_one_way_ledge(one_way_ledges, 20, 24, 2)
 		_place_one_way_ledge(one_way_ledges, 12, 16, -4)
 		_place_one_way_ledge(one_way_ledges, 4, 8, -10)
-		_place_one_way_ledge(one_way_ledges, 12, 18, -13)
+		_place_one_way_ledge(one_way_ledges, 12, 18, -12)
