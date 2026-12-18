@@ -166,6 +166,11 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(r1_arch_prompt.visible, "Room1 lit FairyArchLandmark must show return prompt when Lily stands at it")
+	# Story 5 / REQ-19-F3: Room 1's Dress-Up Mirror keeps its own MIRROR_PROMPT (ק) key.
+	var r1_dress_mirror = r1_room.get_node("DressUpMirror")
+	_check(r1_dress_mirror.prompt_label.text == Loc.tr_safe("MIRROR_PROMPT")
+		and r1_dress_mirror.prompt_label.text != Loc.tr_safe("CRYSTAL_MIRROR_PROMPT"),
+		"REQ-19-F3: Room1 DressUpMirror must keep MIRROR_PROMPT (got '%s')" % r1_dress_mirror.prompt_label.text)
 	world._transition_cooldown = 0.0
 	r1_room._unhandled_input(_action_event("interact", true))
 	await process_frame
@@ -292,6 +297,7 @@ func _run() -> void:
 	await physics_frame
 	_check(sun_crystal1.is_lit and sun_door1.is_open,
 		"REQ-09: Routing beam onto SunCrystal1 must immediately open SunDoor1")
+	await _test_story5_cavern1_readability(world, player, mirror1, puzzle_emitter, sun_crystal1, sun_door1)
 
 	# Verify a second Unicorn Dash after cooldown toggles Mirror1 back to `/` (0), then dash once more to re-open.
 	player.place_at(Vector2(268.0, 224.0))
@@ -527,6 +533,11 @@ func _run() -> void:
 	# Dash MirrorToggle head-on on the one-way ledge -> toggles beam down to LowerMirror (`/` initially),
 	# closing SunDoorChest while SunDoorExit stays closed until LowerMirror is dashed to `\`.
 	var c2_lower_mirror = c2.get_node("LowerMirror")
+	# Story 5: LowerMirror's prompt panel must sit clear above MirrorToggle and inside Cavern2 camera_bounds.
+	var c2_lower_prompt: Rect2 = c2_lower_mirror.get_node("PromptRoot/PromptPanel").get_global_rect()
+	var c2_toggle_rect := Rect2(c2.get_node("MirrorToggle").global_position - Vector2(8.0, 8.0), Vector2(16.0, 16.0))
+	_check(not c2_lower_prompt.intersects(c2_toggle_rect) and Rect2(c2.camera_bounds).encloses(c2_lower_prompt),
+		"Story 5: Cavern2 LowerMirror prompt %s must not cover MirrorToggle %s and must stay in camera_bounds" % [str(c2_lower_prompt), str(c2_toggle_rect)])
 	player.place_at(Vector2(268.0, 192.0))
 	player.facing = 1
 	await physics_frame
@@ -784,6 +795,9 @@ func _run() -> void:
 	_check(world.current_room.get_node_or_null("MoonWall1") == null,
 		"Reloaded Cavern3 must keep MoonWall1 gone")
 
+	# Story 5 / REQ-19-F2: Standing on the floor under a floating Cavern 4 mirror shows no prompt.
+	await _test_story5_cavern4_floating_mirrors(world, player, gs)
+
 	world.queue_free()
 	await process_frame
 	_finish()
@@ -835,6 +849,25 @@ func _test_five_bounce_loop_and_multi_emitter() -> void:
 		"REQ-07-F1: Closed 4-mirror loop must cap at MAX_BOUNCES (5), got %d" % loop_emitter.bounce_count)
 	_check(loop_emitter.get_segment_count() == 6,
 		"REQ-07-F1: Closed 4-mirror loop must draw 6 segments max, got %d" % loop_emitter.get_segment_count())
+	# Story 5 / REQ-21, REQ-21-F1: on a multi-bounce beam, pulses lie on the path, in order,
+	# and at least one pulse sits on every segment including the last.
+	var loop_pts: PackedVector2Array = loop_emitter.beam_points
+	var loop_pulses: PackedVector2Array = loop_emitter.get_pulse_points()
+	var seg_hits: Array[int] = []
+	seg_hits.resize(maxi(loop_pts.size() - 1, 0))
+	seg_hits.fill(0)
+	var seg_i := 0
+	var all_on_path := loop_pulses.size() > 0
+	for lp in loop_pulses:
+		while seg_i < loop_pts.size() - 1 and Geometry2D.get_closest_point_to_segment(lp, loop_pts[seg_i], loop_pts[seg_i + 1]).distance_to(lp) > 0.5:
+			seg_i += 1
+		if seg_i >= loop_pts.size() - 1:
+			all_on_path = false
+			break
+		seg_hits[seg_i] += 1
+	_check(all_on_path, "REQ-21: Loop beam pulses must lie on the path in order from the emitter")
+	_check(not seg_hits.is_empty() and not seg_hits.has(0),
+		"REQ-21-F1: Every segment of a 5-bounce beam (incl. the last) must carry a pulse, got %s" % str(seg_hits))
 
 	# Multi-emitter SunCrystal ref-counting (REQ-09) + StarBlock doorway non-entombment (REQ-09-F1).
 	var crystal = crystal_scene.instantiate()
@@ -860,6 +893,8 @@ func _test_five_bounce_loop_and_multi_emitter() -> void:
 	await physics_frame
 	_check(crystal.is_lit and crystal.get_lit_emitter_count() == 2 and door.is_open,
 		"REQ-09: Two emitters lighting SunCrystal must report count 2 and open SunDoor")
+	_check(crystal.sun_symbol.lit and not door.get_node("DoorVisual/SunSymbol").lit,
+		"REQ-22-F1: Lit SunCrystal must light its SunSymbol while the SunDoor sun stays dark")
 
 	e_a.active = false
 	await physics_frame
@@ -878,6 +913,8 @@ func _test_five_bounce_loop_and_multi_emitter() -> void:
 	await physics_frame
 	await physics_frame
 	_check(not crystal.is_lit, "Turning off last emitter must unlight SunCrystal")
+	_check(not crystal.sun_symbol.lit and not door.get_node("DoorVisual/SunSymbol").lit,
+		"REQ-22-F2: Unlit SunCrystal must return its SunSymbol to dark; SunDoor sun stays dark")
 	_check(door.is_pending_close() and not door.is_solid_blocking(),
 		"REQ-09-F1: SunDoor must defer closing while StarBlock occupies doorway")
 
@@ -905,6 +942,187 @@ func _test_five_bounce_loop_and_multi_emitter() -> void:
 
 	arena.queue_free()
 	await process_frame
+
+
+## Polyline distance from beam_points[0] to `p` (which must lie on the path), or -1.0 if off-path.
+func _beam_path_distance(points: PackedVector2Array, p: Vector2) -> float:
+	# Picks the nearest segment (later one on ties) so points just past a bounce corner count as reflected.
+	var acc := 0.0
+	var best_gap := 0.5
+	var best := -1.0
+	for i in range(points.size() - 1):
+		var a := points[i]
+		var b := points[i + 1]
+		var closest := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var gap := closest.distance_to(p)
+		if gap <= best_gap:
+			best_gap = gap
+			best = acc + a.distance_to(closest)
+		acc += a.distance_to(b)
+	return best
+
+
+func _is_purple(c: Color) -> bool:
+	return c.r > c.g + 0.12 and c.b > c.g + 0.12
+
+
+func _collect_polygon_colors(node: Node, out: Array) -> void:
+	if node is Polygon2D:
+		out.append((node as Polygon2D).color)
+	for child in node.get_children():
+		_collect_polygon_colors(child, out)
+
+
+## Story 5 (REQ-19, REQ-19-F1, REQ-19-F2, REQ-21, REQ-21-F1, REQ-22, REQ-22-F1, REQ-22-F3) in Cavern 1.
+## Leaves Mirror1 angle, SunCrystal1 and SunDoor1 exactly as found.
+func _test_story5_cavern1_readability(world, player, mirror1, emitter, crystal, door) -> void:
+	var angle_before: int = mirror1.angle_state
+
+	# REQ-19 / REQ-19-F1: silver look, no purple anywhere, static highlight (no timed nodes).
+	_check(mirror1.collision_layer == 129, "REQ-19: CrystalMirror must stay solid on collision_layer 129")
+	var mirror_colors: Array = []
+	_collect_polygon_colors(mirror1, mirror_colors)
+	var purple_found := false
+	for c in mirror_colors:
+		if _is_purple(c):
+			purple_found = true
+	_check(not purple_found and mirror1.get_node_or_null("MirrorBlade/Frame") != null
+		and mirror1.get_node_or_null("MirrorBlade/Highlight") != null
+		and mirror1.get_node_or_null("MirrorBlade/PrismGlint") == null,
+		"REQ-19-F1: CrystalMirror must be silver (Frame + Highlight) with no purple polygons")
+
+	# REQ-19-F2: Walking into Mirror1 stops Lily and shows CRYSTAL_MIRROR_PROMPT (ז/ל), its own key.
+	player.place_at(Vector2(276.0, 224.0))
+	player.facing = 1
+	Input.action_press("move_right")
+	for _w in range(15):
+		await physics_frame
+	await process_frame
+	_check(player.global_position.x < mirror1.global_position.x - 8.0,
+		"REQ-19-F2: Solid Mirror1 must stop Lily (player.x=%.1f)" % player.global_position.x)
+	_check(mirror1.prompt_root.visible,
+		"REQ-19-F2: CRYSTAL_MIRROR_PROMPT must show while Lily is pressed against Mirror1")
+	_check(mirror1.prompt_label.text == Loc.tr_safe("CRYSTAL_MIRROR_PROMPT")
+		and not mirror1.prompt_label.text.is_empty()
+		and mirror1.prompt_label.text != "CRYSTAL_MIRROR_PROMPT"
+		and mirror1.prompt_label.text != Loc.tr_safe("MIRROR_PROMPT"),
+		"REQ-19-F2/F3 + INV-3: Mirror1 prompt must use its own CRYSTAL_MIRROR_PROMPT key (got '%s')" % mirror1.prompt_label.text)
+	player.set_input_enabled(false)
+	await process_frame
+	_check(not mirror1.prompt_root.visible, "REQ-19-F2: Mirror prompt must hide while input is disabled")
+	player.set_input_enabled(true)
+	await process_frame
+	_check(mirror1.prompt_root.visible, "REQ-19-F2: Mirror prompt must return once input is re-enabled")
+	Input.action_release("move_right")
+
+	# Standing on top of Mirror1 is off the mirror's own rows -> no prompt.
+	player.place_at(Vector2(mirror1.global_position.x, mirror1.global_position.y - 8.0))
+	# Area overlap state settles a couple of physics frames after a teleport.
+	for _top_f in range(4):
+		await physics_frame
+	await process_frame
+	_check(not mirror1.prompt_root.visible, "REQ-19-F2: Standing on top of Mirror1 must not show its prompt (pos=%s)" % str(player.global_position))
+	player.place_at(Vector2(232.0, 224.0))
+	for _away_f in range(4):
+		await physics_frame
+	await process_frame
+	_check(not mirror1.prompt_root.visible, "REQ-19-F2: Prompt must hide once Lily walks away from Mirror1")
+
+	# REQ-22 / REQ-22-F1 / REQ-22-F3: lit crystal sun, dark door sun, warm door frame.
+	_check(crystal.is_lit and crystal.sun_symbol.lit, "REQ-22-F1: Lit SunCrystal1 must light its SunSymbol")
+	var door_sun = door.get_node_or_null("DoorVisual/SunSymbol")
+	_check(door_sun != null and String(door_sun.get_script().resource_path).ends_with("SunSymbol.gd") and not door_sun.lit,
+		"REQ-22-F1: SunDoor1 must show the shared SunSymbol and keep it dark")
+	_check(door.get_node_or_null("DoorVisual/SunEmblem") == null and crystal.get_node_or_null("CrystalOuter") == null,
+		"REQ-22: Old SunEmblem / CrystalOuter visuals must be replaced by SunSymbol")
+	var frame_color: Color = door.get_node("DoorVisual/Frame").color
+	_check(frame_color.r > frame_color.b + 0.1 and not _is_purple(frame_color),
+		"REQ-22-F3: SunDoor frame must be warm stone or gold (got %s)" % str(frame_color))
+
+	# REQ-21 / REQ-21-F1: pulses lie on the beam, move away from the emitter, and cross the bounce.
+	var pts: PackedVector2Array = emitter.beam_points
+	_check(emitter.bounce_count == 1 and pts.size() >= 3, "REQ-21: Cavern1 PuzzleEmitter must have one bounce for pulse checks")
+	var first_seg_len := pts[0].distance_to(pts[1])
+	var pulses_before: PackedVector2Array = emitter.get_pulse_points()
+	_check(pulses_before.size() >= 3, "REQ-21: Live beam must show direction pulses (got %d)" % pulses_before.size())
+	var on_path := true
+	var after_bounce := 0
+	var prev_d := -1.0
+	for pp in pulses_before:
+		var d := _beam_path_distance(pts, pp)
+		if d < 0.0 or d <= prev_d:
+			on_path = false
+		prev_d = d
+		if d > first_seg_len + 0.5:
+			after_bounce += 1
+	_check(on_path, "REQ-21: Every pulse must lie on the beam path, ordered from the emitter outward")
+	_check(after_bounce >= 1, "REQ-21-F1: Pulses must continue along the reflected segment after the bounce")
+	var lead_before := _beam_path_distance(pts, pulses_before[0]) if pulses_before.size() > 0 else 0.0
+	emitter.advance_pulses(0.1)
+	var pulses_after: PackedVector2Array = emitter.get_pulse_points()
+	var lead_after := _beam_path_distance(pts, pulses_after[0]) if pulses_after.size() > 0 else 0.0
+	var moved := fposmod(lead_after - lead_before, emitter.PULSE_SPACING)
+	_check(absf(moved - emitter.PULSE_SPEED * 0.1) < 0.6,
+		"REQ-21: Pulses must move away from the emitter at PULSE_SPEED (moved %.2f px)" % moved)
+	# Advance a pulse sitting just before the mirror across the bounce.
+	var crossed := false
+	for _step in range(int(ceil(emitter.PULSE_SPACING / (emitter.PULSE_SPEED * 0.05))) + 1):
+		var before: PackedVector2Array = emitter.get_pulse_points()
+		var near_mirror := -1.0
+		for bp in before:
+			var bd := _beam_path_distance(pts, bp)
+			if bd <= first_seg_len and bd > first_seg_len - emitter.PULSE_SPEED * 0.05:
+				near_mirror = bd
+		emitter.advance_pulses(0.05)
+		if near_mirror >= 0.0:
+			for ap in emitter.get_pulse_points():
+				var ad := _beam_path_distance(pts, ap)
+				if ad > first_seg_len and absf(ad - (near_mirror + emitter.PULSE_SPEED * 0.05)) < 0.6:
+					crossed = true
+			break
+	_check(crossed, "REQ-21-F1: A pulse must travel across the mirror bounce onto the reflected segment")
+
+	# Frozen while the world is paused.
+	world.open_pause_menu()
+	await process_frame
+	var paused_before: PackedVector2Array = emitter.get_pulse_points()
+	emitter.advance_pulses(0.25)
+	for _pf in range(3):
+		await process_frame
+	_check(emitter.get_pulse_points() == paused_before, "REQ-21: Pulses must freeze while the world is paused")
+	world.pause_menu.close()
+	await process_frame
+
+	# No pulses on an inactive emitter.
+	emitter.active = false
+	emitter.trace_beam()
+	_check(emitter.get_pulse_points().is_empty(), "REQ-21: Inactive emitter must show no pulses")
+	emitter.active = true
+	await physics_frame
+	await physics_frame
+	_check(mirror1.angle_state == angle_before and crystal.is_lit and door.is_open,
+		"Story 5 checks must leave Mirror1, SunCrystal1 and SunDoor1 unchanged")
+
+
+## REQ-19-F2: Lily on the floor beneath Cavern 4's floating UnderAltarPrism / ChuteMirror sees no prompt.
+func _test_story5_cavern4_floating_mirrors(world, player, gs) -> void:
+	gs.mark_cutscene_seen("cavern_4", "intro")
+	world.load_room("res://scenes/world/Cavern4.tscn", "from_cavern_3", false)
+	await process_frame
+	await process_frame
+	await physics_frame
+	var c4 = world.current_room
+	_check(c4 != null and c4.room_id == "cavern_4", "Story 5: Expected Cavern4 for floating-mirror prompt checks")
+	if c4 == null or c4.room_id != "cavern_4":
+		return
+	for mirror_name in ["UnderAltarPrism", "ChuteMirror"]:
+		var m = c4.get_node(mirror_name)
+		player.place_at(Vector2(m.global_position.x, 224.0))
+		for _below_f in range(4):
+			await physics_frame
+		await process_frame
+		_check(player.input_enabled and not m.touch_area.overlaps_body(player) and not m.prompt_root.visible,
+			"REQ-19-F2: Lily below floating %s must not see its prompt (input=%s, visible=%s, y=%.1f)" % [mirror_name, str(player.input_enabled), str(m.prompt_root.visible), player.global_position.y])
 
 
 func _finish() -> void:
