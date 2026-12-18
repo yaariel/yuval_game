@@ -1,5 +1,5 @@
 class_name Cavern4
-extends RoomBase
+extends BossRoom
 ## Crystal Caverns 4: Pegasus Grand Chamber (REQ-11..REQ-13, INV-1, INV-4).
 ## Three beams must strike the PegasusAltar facets together while a skylight CavernStormHat zaps downward:
 ## Wing 1 (CrackedWall + Mirror -> `→`), Wing 2 (StarBlock -> MoonButton -> MoonWall + Mirror -> `←`) and the
@@ -7,18 +7,15 @@ extends RoomBase
 ## Beam-3-only ceiling spotlights; the third beam banishes the Hat, unlocks pegasus_flight and Clue #2.
 ## Hazards (lightning, ripples, spotlights) only ever move while Lily is NOT frozen; dialogue only appears
 ## while they are frozen (entry pan / victory). Every hit is a non-punishing dizzy_poof.
+## Rescue flow (intro gating, ability, victory dialogue, clue): BossRoom.
 
 signal beam_count_changed(count: int)
 signal escalation_started
 signal victory_started
-signal pegasus_rescued
 
-const CLUE_ID := "clue_straw_hat"
-const ABILITY_ID := "pegasus_flight"
 const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO"]
 const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY"]
 
-var _rescued: bool = false
 var _escalated: bool = false
 var _victory_started: bool = false
 var _spotlights_active: bool = false
@@ -45,17 +42,8 @@ func _ready() -> void:
 		altar.lit_count_changed.connect(_on_lit_count_changed)
 		altar.escalation_reached.connect(_on_escalation_reached)
 		altar.all_beams_converged.connect(_on_all_beams_converged)
-		altar.pegasus_fed.connect(_on_pegasus_fed)
-	if _is_already_rescued():
-		_apply_rescued_state()
-
-
-func _is_already_rescued() -> bool:
-	return GameState.has_pegasus_flight
-
-
-func is_rescued() -> bool:
-	return _rescued
+		altar.pegasus_fed.connect(_show_line.bind("PEGASUS_FEED_THANKS"))
+	_init_rescue_state()
 
 
 func is_escalated() -> bool:
@@ -80,20 +68,13 @@ func get_spotlights() -> Array[CeilingSpotlight]:
 
 
 func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
 	var safe_pos := get_spawn_position("safe_ledge")
 	if safe_pos != Vector2.ZERO:
 		last_safe_position = safe_pos
-	if _rescued:
-		if not GameState.has_clue(CLUE_ID):
-			GameState.collect_clue(CLUE_ID)
-		return
-	if not GameState.has_seen_cutscene(room_id, "intro"):
-		GameState.mark_cutscene_seen(room_id, "intro")
-		_play_intro_pan()
+	super.on_room_entered(world, player)
 
 
-func _play_intro_pan() -> void:
+func _play_intro() -> void:
 	var altar_pos := altar.global_position if altar != null else Vector2(400.0, 156.0)
 	var hat_pos := storm_hat.global_position if storm_hat != null else Vector2(400.0, -84.0)
 	play_camera_pan([
@@ -196,30 +177,16 @@ func _blast_hat() -> void:
 
 
 func _finish_victory() -> void:
-	_rescued = true
 	_open_skylight_exit()
-	GameState.unlock_ability(ABILITY_ID)
-	pegasus_rescued.emit()
-	if _world != null:
-		_world.show_dialogue(VICTORY_KEYS, _on_victory_dialogue_finished)
-	else:
-		_on_victory_dialogue_finished()
+	_complete_rescue(VICTORY_KEYS)
 
 
-func _on_victory_dialogue_finished() -> void:
-	GameState.collect_clue(CLUE_ID)
+func _on_rescue_finished() -> void:
 	if SaveManager.auto_save_enabled:
 		SaveManager.save_autosave()
 
 
-func _on_pegasus_fed() -> void:
-	if _world != null:
-		var lines: Array[String] = ["PEGASUS_FEED_THANKS"]
-		_world.show_dialogue(lines)
-
-
 func _apply_rescued_state() -> void:
-	_rescued = true
 	_victory_started = true
 	if storm_hat != null:
 		storm_hat.dismiss(true)

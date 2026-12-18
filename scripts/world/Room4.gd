@@ -1,10 +1,8 @@
 class_name Room4
-extends RoomBase
+extends BossRoom
 ## Room 4: Wizard's Enchanted Hat Boss Room — Unicorn Rescue (REQ-06, REQ-07, REQ-08, INV-1).
 ## Locking all 3 MoonButtons dismisses WizardHat in a cartoon puff of smoke, frees the Unicorn,
-## plays Hebrew rescue dialogue, and unlocks GameState.has_unicorn_dash.
-
-signal unicorn_rescued
+## plays Hebrew rescue dialogue, and unlocks unicorn_dash (rescue flow: BossRoom).
 
 const REQUIRED_BUTTONS: Array[String] = [
 	"room_4:moon_1",
@@ -18,11 +16,7 @@ const RESCUE_DIALOGUE_KEYS: Array[String] = [
 	"UNICORN_RESCUE_3",
 	"UNICORN_CLUE_1",
 ]
-const CLUE_ID := "clue_sunflower_necklace"
 const REAR_WALL_ID := "room_4:rear_crystal_wall"
-
-var _rescued: bool = false
-var _awaiting_rescue_dialogue: bool = false
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -39,13 +33,8 @@ func _ready() -> void:
 	Loc.configure_world_prompt(dash_prompt_root, dash_prompt_panel, dash_prompt_label, "DASH_PROMPT_WALL", false)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if unicorn_cage != null:
-		unicorn_cage.unicorn_fed.connect(_on_unicorn_fed)
-	if GameState.has_unicorn_dash or _all_buttons_locked():
-		_rescued = true
-		if wizard_hat != null:
-			wizard_hat.dismiss(true)
-		if unicorn_cage != null:
-			unicorn_cage.free_unicorn(true)
+		unicorn_cage.unicorn_fed.connect(_show_line.bind("UNICORN_FEED_THANKS"))
+	_init_rescue_state()
 
 
 func _process(_delta: float) -> void:
@@ -55,35 +44,34 @@ func _process(_delta: float) -> void:
 	var p := _get_active_player()
 	var can_show := (
 		GameState.has_unicorn_dash
-		and GameState.has_clue(CLUE_ID)
+		and GameState.has_clue(rescue_clue_id)
 		and wall_intact
-		and not _awaiting_rescue_dialogue
+		and not is_awaiting_rescue_dialogue()
 		and (p == null or p.input_enabled)
 	)
 	dash_prompt_root.visible = can_show
 
 
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-	if _rescued and not GameState.has_clue(CLUE_ID):
-		GameState.collect_clue(CLUE_ID)
-		return
-	if _should_play_intro_pan():
-		GameState.mark_cutscene_seen(room_id, "intro")
-		var target := Vector2(534.0, 176.0)
-		if wizard_hat != null and unicorn_cage != null:
-			target = (wizard_hat.global_position + unicorn_cage.global_position) * 0.5 + Vector2(0.0, -32.0)
-		play_camera_pan([{"target": target, "duration": 0.85, "hold": 0.8}], Callable(), 0.65)
+func _is_already_rescued() -> bool:
+	return super._is_already_rescued() or _all_buttons_locked()
 
 
-func _should_play_intro_pan() -> bool:
-	if _rescued:
-		return false
-	if GameState.has_seen_cutscene(room_id, "intro"):
-		return false
-	if _any_button_locked():
-		return false
-	return true
+func _apply_rescued_state() -> void:
+	if wizard_hat != null:
+		wizard_hat.dismiss(true)
+	if unicorn_cage != null:
+		unicorn_cage.free_unicorn(true)
+
+
+func _should_play_intro() -> bool:
+	return super._should_play_intro() and not _any_button_locked()
+
+
+func _play_intro() -> void:
+	var target := Vector2(534.0, 176.0)
+	if wizard_hat != null and unicorn_cage != null:
+		target = (wizard_hat.global_position + unicorn_cage.global_position) * 0.5 + Vector2(0.0, -32.0)
+	play_camera_pan([{"target": target, "duration": 0.85, "hold": 0.8}], Callable(), 0.65)
 
 
 func _any_button_locked() -> bool:
@@ -109,34 +97,14 @@ func _on_moon_button_locked(_button_key: String) -> void:
 
 func _trigger_unicorn_rescue() -> void:
 	cancel_camera_pan(false)
-	_rescued = true
 	if wizard_hat != null:
 		wizard_hat.dismiss(false)
 	else:
 		MagicZap.dissipate_all(get_tree(), "dismissed")
 	if unicorn_cage != null:
 		unicorn_cage.free_unicorn(false)
-	GameState.unlock_ability("unicorn_dash")
-	unicorn_rescued.emit()
-	if _world != null:
-		var p := _get_active_player()
-		if p != null:
-			p.set_input_enabled(false)
-		_awaiting_rescue_dialogue = true
-		_world.show_dialogue.call_deferred(RESCUE_DIALOGUE_KEYS, _on_rescue_dialogue_finished)
-	else:
-		GameState.collect_clue(CLUE_ID)
-
-
-func _on_rescue_dialogue_finished() -> void:
-	_awaiting_rescue_dialogue = false
-	GameState.collect_clue(CLUE_ID)
-
-
-func _on_unicorn_fed() -> void:
-	if _world != null:
-		var lines: Array[String] = ["UNICORN_FEED_THANKS"]
-		_world.show_dialogue(lines)
+	# Deferred: this runs inside the moon_button_locked signal chain.
+	_complete_rescue(RESCUE_DIALOGUE_KEYS, true)
 
 
 func _build_tile_layers() -> void:
