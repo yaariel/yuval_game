@@ -107,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func use_fairy_arch_return() -> bool:
 	if not GameState.fairy_arch_unlocked or _world == null:
 		return false
-	if _world.request_transition("res://scenes/world/Room5.tscn", "from_fairy_arch"):
+	if _world.request_transition(RoomGraph.get_scene_path("room_5"), "from_fairy_arch"):
 		SfxPlayer.play("teleport")
 		return true
 	return false
@@ -135,32 +135,31 @@ func _on_arch_return_exited(body: Node2D) -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
-	_ensure_pink_cloud_tileset(pink_cloud_tiles)
+	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224), dirt at rows 15..16.
-		_place_floor_span(solid_tiles, 0, 39, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 39, 14)
 
 		# Full-height left border wall (col 0, rows -12..13); right side is open to Room 2.
-		for y in range(-12, 14):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
+		TileKit.fill_column(solid_tiles, 0, -12, 14, TileKit.DIRT_LEFT)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# One-way jump-up ledges (layer 7) for testing forgiving platforming (REQ-02).
-		_place_one_way_ledge(one_way_ledges, 17, 21, 11)
-		_place_one_way_ledge(one_way_ledges, 23, 27, 8)
-		_place_one_way_ledge(one_way_ledges, 30, 34, 11)
+		TileKit.place_one_way_ledge(one_way_ledges, 17, 21, 11)
+		TileKit.place_one_way_ledge(one_way_ledges, 23, 27, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 30, 34, 11)
 
 	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
 		# Lowest pink cloud at row 2 (y=32), 96px above row 8 (y=128) ledge:
 		# unreachable without Double Jump (REQ-15-F1) and reachable in 2 seconds once flight unlocks (REQ-15).
-		_place_pink_cloud_platform(pink_cloud_tiles, 22, 28, 2)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 28, 2)
 		# Right upper pink cloud (row -4 => y=-64): Cavern 5 skylight landing + SkyReturnArch.
-		_place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -4)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -4)
 		# Mid-left stepping pink cloud (row -4 => y=-64) toward Cloudy Peaks.
-		_place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -4)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -4)
 		# Center-high canopy cloud (row -9 => y=-144) holding GladeCanopyChest (wings_pegasus).
-		_place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -9)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -9)
 		# Top-left Cloudy Peaks vista terrace (row -9 => y=-144): CloudyPeaksSign + CloudyPeaksChest (cloud_bow).
-		_place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -9)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -9)

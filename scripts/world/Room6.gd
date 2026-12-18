@@ -14,7 +14,7 @@ signal return_arch_entered
 
 const BUTTON_1_KEY := "room_6:moon_1"
 const BUTTON_2_KEY := "room_6:moon_2"
-const RETURN_ROOM_PATH := "res://scenes/world/Room3.tscn"
+const RETURN_ROOM_ID := "room_3"
 const RETURN_SPAWN_NAME := "from_room_6"
 
 var _player_at_return: Player = null
@@ -83,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func return_to_glade() -> bool:
 	if _world != null:
-		if _world.request_transition(RETURN_ROOM_PATH, RETURN_SPAWN_NAME):
+		if _world.request_transition(RoomGraph.get_scene_path(RETURN_ROOM_ID), RETURN_SPAWN_NAME):
 			SfxPlayer.play("teleport")
 			return_arch_entered.emit()
 			return true
@@ -131,49 +131,47 @@ func _on_sign_body_exited(body: Node2D) -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_glade_tilesets(solid_tiles, one_way_ledges, low_ceiling_tiles)
+	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges, low_ceiling_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main floor across room width (cols 0..39, row 14 => y=224).
-		_place_floor_span(solid_tiles, 0, 39, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 39, 14)
 
 		# Sealed outer left & right sanctuary walls (cols 0 and 39, rows 0..13).
-		for y in range(0, 14):
-			solid_tiles.set_cell(Vector2i(0, y), 0, Vector2i(13, 5))
-			solid_tiles.set_cell(Vector2i(39, y), 0, Vector2i(15, 5))
+		TileKit.fill_column(solid_tiles, 0, 0, 14, TileKit.DIRT_LEFT)
+		TileKit.fill_column(solid_tiles, 39, 0, 14, TileKit.DIRT_RIGHT)
 
 		# Upper Bridge (cols 11..38 => x=176..624, row 6 => y=96, leaving 48px headroom above Mid Ledge y=160).
-		_place_solid_platform(solid_tiles, 11, 38, 6)
+		TileKit.place_solid_platform(solid_tiles, 11, 38, 6)
 
 		# Stone lintels above MoonWall1 (col 19..20, rows 0..2 => y=0..48) and MoonWall2 (col 34, rows 0..2).
-		for y in range(0, 3):
-			solid_tiles.set_cell(Vector2i(19, y), 0, Vector2i(14, 5))
-			solid_tiles.set_cell(Vector2i(20, y), 0, Vector2i(14, 5))
-			solid_tiles.set_cell(Vector2i(34, y), 0, Vector2i(14, 5))
+		TileKit.fill_column(solid_tiles, 19, 0, 3)
+		TileKit.fill_column(solid_tiles, 20, 0, 3)
+		TileKit.fill_column(solid_tiles, 34, 0, 3)
 
 	if low_ceiling_tiles != null and low_ceiling_tiles.get_used_cells().is_empty():
 		# Plain dirt low ceiling over the zap corridor (cols 21..26 => x=336..432, rows 0..4 at y=-8 => bottom y=72,
 		# 24px headroom above Upper Bridge y=96), stopping before MoonButton2 (x=464) so Lily can climb over StarBlockB.
 		for x in range(21, 27):
 			for y in range(0, 5):
-				var atlas := Vector2i(14, 5)
+				var atlas := TileKit.DIRT_MID
 				if y == 4:
 					if x == 21:
-						atlas = Vector2i(13, 6)
+						atlas = TileKit.EARTH_LEFT
 					elif x == 26:
-						atlas = Vector2i(15, 6)
+						atlas = TileKit.EARTH_RIGHT
 					else:
-						atlas = Vector2i(14, 6)
+						atlas = TileKit.EARTH_MID
 				elif x == 26:
-					atlas = Vector2i(15, 5)
+					atlas = TileKit.DIRT_RIGHT
 				low_ceiling_tiles.set_cell(Vector2i(x, y), 0, atlas)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# One-way stepping ledges on the left (cols 6..8 => x=96..144) leaving cols 9..10 (x=144..176)
 		# completely clear as a drop shaft for StarBlockB off the Upper Bridge (x=176).
-		_place_one_way_ledge(one_way_ledges, 6, 8, 12)
-		_place_one_way_ledge(one_way_ledges, 6, 8, 10)
-		_place_one_way_ledge(one_way_ledges, 6, 8, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 6, 8, 12)
+		TileKit.place_one_way_ledge(one_way_ledges, 6, 8, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 6, 8, 8)
 		# Mid Ledge (cols 19..31 => x=304..512, row 10 => y=160, 64px above floor) as a one-way platform
 		# matching all other elevated platforms in the game (StarBlock also collides with layer 7).
-		_place_one_way_ledge(one_way_ledges, 19, 31, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 19, 31, 10)

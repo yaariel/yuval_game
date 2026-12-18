@@ -236,8 +236,8 @@ func _apply_rescued_state() -> void:
 func _open_skylight_exit() -> void:
 	if not _rescue_steps_built:
 		_rescue_steps_built = true
-		_place_one_way_ledge(one_way_ledges, 28, 32, -1)
-		_place_one_way_ledge(one_way_ledges, 23, 27, -4)
+		TileKit.place_one_way_ledge(one_way_ledges, 28, 32, -1)
+		TileKit.place_one_way_ledge(one_way_ledges, 23, 27, -4)
 	if exit_to_cavern5 != null:
 		exit_to_cavern5.target_room_path = _exit_target_path
 		exit_to_cavern5.reset_trigger()
@@ -250,31 +250,28 @@ func is_skylight_exit_open() -> bool:
 # --- Tiles ------------------------------------------------------------------------------------
 
 func _build_tile_layers() -> void:
-	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_cavern_tilesets(solid_tiles, one_way_ledges)
 	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_floor_span(solid_tiles, 0, 49, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 49, 14)
 		# Tall ceiling at row -7 (y=-112) with a 4-tile skylight over the altar (cols 23..26).
 		for x in range(0, 50):
 			if x < 23 or x > 26:
-				solid_tiles.set_cell(Vector2i(x, -7), 0, TILE_CAVERN_MID)
+				solid_tiles.set_cell(Vector2i(x, -7), 0, TileKit.DIRT_MID)
 		# Left wall (rows 11..13 stay open as the doorway from Cavern 3), sealed right wall.
-		for y in range(-6, 11):
-			solid_tiles.set_cell(Vector2i(0, y), 0, TILE_CAVERN_LEFT)
-		for y in range(-6, 14):
-			solid_tiles.set_cell(Vector2i(49, y), 0, TILE_CAVERN_RIGHT)
+		TileKit.fill_column(solid_tiles, 0, -6, 11, TileKit.DIRT_LEFT)
+		TileKit.fill_column(solid_tiles, 49, -6, 14, TileKit.DIRT_RIGHT)
 		# Lintels above Wing 1's CrackedWall (col 10) and Wing 2's MoonWall (col 39); rows 11..13 are the walls.
-		for y in range(-6, 11):
-			solid_tiles.set_cell(Vector2i(10, y), 0, TILE_CAVERN_MID)
-			solid_tiles.set_cell(Vector2i(39, y), 0, TILE_CAVERN_MID)
+		TileKit.fill_column(solid_tiles, 10, -6, 11)
+		TileKit.fill_column(solid_tiles, 39, -6, 11)
 
 	if one_way_was_empty:
 		# Safe ledge for non-punishing dizzy-poof recovery (cols 2..4, row 8 => y=128).
-		_place_one_way_ledge(one_way_ledges, 2, 4, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 2, 4, 8)
 		# Crown Terrace stairs: row 11 (y=176) -> row 8 (y=128) -> row 5 (y=80) -> Crown Terrace row 2 (y=32).
-		_place_one_way_ledge(one_way_ledges, 27, 29, 11)
-		_place_one_way_ledge(one_way_ledges, 31, 34, 8)
-		_place_one_way_ledge(one_way_ledges, 28, 31, 5)
-		_place_one_way_ledge(one_way_ledges, 30, 37, 2)
+		TileKit.place_one_way_ledge(one_way_ledges, 27, 29, 11)
+		TileKit.place_one_way_ledge(one_way_ledges, 31, 34, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 28, 31, 5)
+		TileKit.place_one_way_ledge(one_way_ledges, 30, 37, 2)
 		# Rainbow steps (rows -1 and -4) are only added once the Pegasus is rescued (_open_skylight_exit).

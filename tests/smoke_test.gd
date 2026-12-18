@@ -77,7 +77,7 @@ func _run_checks() -> void:
 	var gs := root.get_node_or_null("GameState")
 	_check(gs != null, "GameState autoload not found")
 	if gs != null:
-		for outfit_id in gs.OUTFIT_SLOTS.keys():
+		for outfit_id in gs.outfit_slots.keys():
 			var okey := "OUTFIT_" + String(outfit_id).to_upper()
 			_check(Loc.tr_safe(okey) != okey, "Expected Hebrew translation for outfit key '%s'" % okey)
 		_check(gs.has_unicorn_dash == false, "has_unicorn_dash should default to false")

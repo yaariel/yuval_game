@@ -13,24 +13,24 @@ func _ready() -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_cavern_tilesets(solid_tiles, one_way_ledges)
 	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_cavern_shell(solid_tiles, 40, true, true)
+		TileKit.place_cavern_shell(solid_tiles, 40, true, true)
 
 		# Low 1-tile crystal plinth (col 13, row 13 => x=208..224) stops Mirror1's initial `/` reflection
 		# inside the room so from_room_5 spawn (x=40) stays shimmer-free until Lily walks into EntryEmitter.
-		solid_tiles.set_cell(Vector2i(13, 13), 0, TILE_CAVERN_MID)
+		solid_tiles.set_cell(Vector2i(13, 13), 0, TileKit.DIRT_MID)
 
 		# High ceiling flight-tease chest alcove (row 5 => y=80, cols 11..15 => x=176..256).
 		# 144px above floor (96px above entry one-way ledge) — unreachable until Double Jump & Glide.
-		_place_solid_platform(solid_tiles, 11, 15, 5)
+		TileKit.place_solid_platform(solid_tiles, 11, 15, 5)
 
 		# SunDoor1 divider wall at col 31 with always-open right-side one-way return ledges.
-		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 31, 33, 36, 32, 35)
+		TileKit.place_sun_door_return_wall(solid_tiles, one_way_ledges, 31, 33, 36, 32, 35)
 
 	if one_way_was_empty:
 		# Crystal-glass one-way ledge crossed vertically by PuzzleEmitter (col 18) above Mirror1,
 		# demonstrating pass-through light on the single purposeful puzzle beam (REQ-07).
-		_place_one_way_ledge(one_way_ledges, 16, 20, 11)
+		TileKit.place_one_way_ledge(one_way_ledges, 16, 20, 11)

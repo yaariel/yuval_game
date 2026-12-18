@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func use_fairy_arch() -> bool:
 	if _world == null:
 		return false
-	if _world.request_transition("res://scenes/world/Room1.tscn", "from_fairy_arch"):
+	if _world.request_transition(RoomGraph.get_scene_path("room_1"), "from_fairy_arch"):
 		GameState.fairy_arch_unlocked = true
 		SfxPlayer.play("teleport")
 		fairy_arch_entered.emit()
@@ -91,26 +91,24 @@ func _on_puff_cloud_body_entered(body: Node2D) -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Left starting ledge (cols 0..10 => x=0..176).
-		_place_floor_span(solid_tiles, 0, 10, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 10, 14)
 
 		# Wide air-dash gap: cols 11..16 (x=176..272, 96px tile gap / ~86px edge-to-edge).
 		# Landing + practice + Crystal Caverns threshold (cols 17..49 => x=272..800).
-		_place_floor_span(solid_tiles, 17, 49, 14)
+		TileKit.place_floor_span(solid_tiles, 17, 49, 14)
 
 		# Stone lintels directly above PracticeWall1 (col 23..24) & PracticeWall2 (col 31..32) so Lily dashes through.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(23, y), 0, Vector2i(14, 5))
-			solid_tiles.set_cell(Vector2i(31, y), 0, Vector2i(14, 5))
+		TileKit.fill_column(solid_tiles, 23, 0, 11)
+		TileKit.fill_column(solid_tiles, 31, 0, 11)
 
 		# Right doorway lintel into Crystal Caverns 1 (col 49, rows 0..10); rows 11..13 open for ExitToCavern1.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(49, y), 0, Vector2i(15, 5))
+		TileKit.fill_column(solid_tiles, 49, 0, 11, TileKit.DIRT_RIGHT)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# Elevated one-way alcove for FairyArchExit (x=724, y=160) so main floor (y=224) stays clear to ExitToCavern1.
-		_place_one_way_ledge(one_way_ledges, 40, 42, 12)
-		_place_one_way_ledge(one_way_ledges, 43, 47, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 40, 42, 12)
+		TileKit.place_one_way_ledge(one_way_ledges, 43, 47, 10)

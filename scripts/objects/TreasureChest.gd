@@ -55,7 +55,7 @@ func open_chest() -> void:
 	_opened = true
 	GameState.open_chest(chest_id)
 	if not reward_outfit_id.is_empty():
-		if not GameState.OUTFIT_SLOTS.has(reward_outfit_id):
+		if not GameState.outfit_slots.has(reward_outfit_id):
 			push_warning("TreasureChest '%s': unknown reward_outfit_id '%s'" % [chest_id, reward_outfit_id])
 		else:
 			GameState.unlock_outfit(reward_outfit_id)

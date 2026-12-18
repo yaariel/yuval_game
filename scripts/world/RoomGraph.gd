@@ -126,6 +126,14 @@ static func get_room(room_id: String) -> Dictionary:
 	return ROOMS.get(room_id, {})
 
 
+## Scene path for a room ID, or "" (with an error) if the ID is unknown.
+static func get_scene_path(room_id: String) -> String:
+	var path := String(get_room(room_id).get("scene_path", ""))
+	if path.is_empty():
+		push_error("RoomGraph: unknown room_id '%s'" % room_id)
+	return path
+
+
 static func get_room_by_path(scene_path: String) -> Dictionary:
 	for room_id in ROOM_ORDER:
 		var info: Dictionary = ROOMS[room_id]

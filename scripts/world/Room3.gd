@@ -5,7 +5,7 @@ extends RoomBase
 ## Lily pushes a StarBlock ahead as a shield to lock room_3:moon_1 and dismiss the hat.
 
 const BUTTON_KEY := "room_3:moon_1"
-const SHRINE_ROOM_PATH := "res://scenes/world/Room6.tscn"
+const SHRINE_ROOM_ID := "room_6"
 const SHRINE_SPAWN_NAME := "from_room_3"
 
 var _player_at_shrine: Player = null
@@ -68,7 +68,7 @@ func enter_star_shrine() -> bool:
 	if not GameState.is_moon_button_locked(BUTTON_KEY):
 		return false
 	if _world != null:
-		if _world.request_transition(SHRINE_ROOM_PATH, SHRINE_SPAWN_NAME):
+		if _world.request_transition(RoomGraph.get_scene_path(SHRINE_ROOM_ID), SHRINE_SPAWN_NAME):
 			SfxPlayer.play("teleport")
 			return true
 	return false
@@ -96,19 +96,18 @@ func _on_moon_button_locked(button_key: String) -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_floor_span(solid_tiles, 0, 45, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 45, 14)
 
 		# Stone arch directly above MoonWall (col 35, rows 0..10 => y=0..176) so it cannot be jumped over.
-		for y in range(0, 11):
-			solid_tiles.set_cell(Vector2i(35, y), 0, Vector2i(14, 5))
+		TileKit.fill_column(solid_tiles, 35, 0, 11)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# Stepping ledges on the left up to the high dash-launch platform (y=224 -> 192 -> 160 -> 128).
-		_place_one_way_ledge(one_way_ledges, 2, 4, 12)
-		_place_one_way_ledge(one_way_ledges, 2, 4, 10)
-		_place_one_way_ledge(one_way_ledges, 5, 8, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 2, 4, 12)
+		TileKit.place_one_way_ledge(one_way_ledges, 2, 4, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 5, 8, 8)
 		# High treasure platform across a 112px Unicorn-Dash-only gap (cols 16..21, y=128).
-		_place_one_way_ledge(one_way_ledges, 16, 21, 8)
+		TileKit.place_one_way_ledge(one_way_ledges, 16, 21, 8)

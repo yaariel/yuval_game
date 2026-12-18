@@ -140,22 +140,22 @@ func _on_unicorn_fed() -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_floor_span(solid_tiles, 0, 45, 14)
+		TileKit.place_floor_span(solid_tiles, 0, 45, 14)
 
 		# Rear cave lintel above RearCrackedWall (cols 39..45, rows 0..10); rows 11..13 open into Room 5.
 		for x in range(39, 46):
 			for y in range(0, 11):
-				var wall_atlas := Vector2i(14, 5)
+				var wall_atlas := TileKit.DIRT_MID
 				if x == 39:
-					wall_atlas = Vector2i(13, 5)
+					wall_atlas = TileKit.DIRT_LEFT
 				elif x == 45:
-					wall_atlas = Vector2i(15, 5)
+					wall_atlas = TileKit.DIRT_RIGHT
 				solid_tiles.set_cell(Vector2i(x, y), 0, wall_atlas)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# Forgiving one-way step-up ledge and elevated platform for MoonButton3 + StarBlock3 (cols 12..25, row 10 => top y=160).
-		_place_one_way_ledge(one_way_ledges, 7, 10, 12)
-		_place_one_way_ledge(one_way_ledges, 12, 25, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 7, 10, 12)
+		TileKit.place_one_way_ledge(one_way_ledges, 12, 25, 10)

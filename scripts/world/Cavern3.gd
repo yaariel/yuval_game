@@ -34,21 +34,20 @@ func _on_preview_sign_interacted() -> void:
 
 
 func _build_tile_layers() -> void:
-	_ensure_cavern_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_cavern_tilesets(solid_tiles, one_way_ledges)
 	var one_way_was_empty := one_way_ledges.get_used_cells().is_empty()
 
 	if solid_tiles.get_used_cells().is_empty():
-		_place_cavern_shell(solid_tiles, 43, true, true)
+		TileKit.place_cavern_shell(solid_tiles, 43, true, true)
 
 		# Lintel above MoonWall (col 29, rows 1..10); rows 11..13 occupied by MoonWall.
-		for y in range(1, 11):
-			solid_tiles.set_cell(Vector2i(29, y), 0, TILE_CAVERN_MID)
+		TileKit.fill_column(solid_tiles, 29, 1, 11)
 
 		# SunDoorC3 divider wall at col 33 with always-open right-side one-way return ledges.
-		_place_sun_door_return_wall(solid_tiles, one_way_ledges, 33, 35, 37, 34, 36)
+		TileKit.place_sun_door_return_wall(solid_tiles, one_way_ledges, 33, 35, 37, 34, 36)
 
 	if one_way_was_empty:
 		# Step-up ledge to reach the StarBlock / MoonButton one-way bridge (row 10 => y=160).
-		_place_one_way_ledge(one_way_ledges, 7, 9, 12)
+		TileKit.place_one_way_ledge(one_way_ledges, 7, 9, 12)
 		# One-way bridge crossed vertically by CrossingEmitter (col 15): StarBlock blocks beam until pinned on MoonButton1!
-		_place_one_way_ledge(one_way_ledges, 10, 22, 10)
+		TileKit.place_one_way_ledge(one_way_ledges, 10, 22, 10)

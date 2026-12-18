@@ -2,18 +2,11 @@ class_name RoomBase
 extends Node2D
 ## Base class for Room1..Room5 (arch seam contract 5, AD-1).
 ## Each room provides named Marker2D nodes under Spawns/, optional RoomExit areas,
-## shared glade tileset helpers, Reset Chime handling (REQ-04), and safe-ledge tracking (REQ-07).
+## camera pans, Reset Chime handling (REQ-04), and safe-ledge tracking (REQ-07).
 
 signal reset_chime_triggered(reset_count: int)
 signal banner_changed(banner_key: String)
 signal camera_pan_finished
-
-const GLADE_TILES := preload("res://assets/sprites/glade_tiles.png")
-const PINK_CLOUD_TILES := preload("res://assets/sprites/pink_cloud_tiles.png")
-const TILE_SIZE := Vector2i(16, 16)
-const VIEWPORT_SIZE := Vector2(480.0, 270.0)
-
-static var _glade_tileset_cache: Dictionary = {}
 
 @export var room_id: String = ""
 @export var camera_bounds: Rect2i = Rect2i(0, 0, 640, 270)
@@ -172,8 +165,16 @@ func _finish_camera_pan() -> void:
 		camera_pan_finished.emit()
 
 
+## Design-resolution viewport size from project settings (display/window/size/viewport_*).
+static func _get_viewport_size() -> Vector2:
+	return Vector2(
+		float(ProjectSettings.get_setting("display/window/size/viewport_width", 480)),
+		float(ProjectSettings.get_setting("display/window/size/viewport_height", 270)),
+	)
+
+
 func _clamp_camera_center(world_pos: Vector2) -> Vector2:
-	var half_vp := VIEWPORT_SIZE * 0.5
+	var half_vp := _get_viewport_size() * 0.5
 	var min_x := float(camera_bounds.position.x) + half_vp.x
 	var max_x := float(camera_bounds.end.x) - half_vp.x
 	var min_y := float(camera_bounds.position.y) + half_vp.y
@@ -236,277 +237,6 @@ func _get_active_player() -> Player:
 func on_room_entered(world: World, player: Player) -> void:
 	_world = world
 	_active_player = player
-
-
-## Shared helper for ensuring solid & one-way glade tilesets are attached (cached per layer/mode).
-func _ensure_glade_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, extra_solid_layer: TileMapLayer = null) -> void:
-	if solid_layer != null and solid_layer.tile_set == null:
-		solid_layer.tile_set = _create_glade_tileset(1, false)
-	if one_way_layer != null and one_way_layer.tile_set == null:
-		one_way_layer.tile_set = _create_glade_tileset(64, true)
-	if extra_solid_layer != null and extra_solid_layer.tile_set == null:
-		extra_solid_layer.tile_set = _create_glade_tileset(1, false)
-
-
-const TILE_CAVERN_LEFT := Vector2i(13, 5)
-const TILE_CAVERN_MID := Vector2i(14, 5)
-const TILE_CAVERN_RIGHT := Vector2i(15, 5)
-
-
-## Shared helper for Crystal Caverns rooms: reuses 16x16 solid collisions with a crystal-indigo palette
-## and gives one-way ledges a translucent crystal-glass grate tileset so light pass-through reads clearly (REQ-07, INV-5).
-func _ensure_cavern_tilesets(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, extra_solid_layer: TileMapLayer = null) -> void:
-	if solid_layer != null and solid_layer.tile_set == null:
-		solid_layer.tile_set = _create_glade_tileset(1, false)
-	if one_way_layer != null and one_way_layer.tile_set == null:
-		one_way_layer.tile_set = _create_cavern_one_way_tileset(64)
-	if extra_solid_layer != null and extra_solid_layer.tile_set == null:
-		extra_solid_layer.tile_set = _create_glade_tileset(1, false)
-	if solid_layer != null:
-		solid_layer.modulate = Color(0.58, 0.66, 0.98, 1.0)
-	if one_way_layer != null:
-		one_way_layer.modulate = Color.WHITE
-		one_way_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if extra_solid_layer != null:
-		extra_solid_layer.modulate = Color(0.52, 0.6, 0.92, 1.0)
-
-
-## Shared builder for a Crystal Caverns room shell: floor, ceiling, and left/right doorway lintels or sealed walls.
-func _place_cavern_shell(solid_layer: TileMapLayer, width_cols: int, open_left: bool = true, open_right: bool = true) -> void:
-	_place_floor_span(solid_layer, 0, width_cols - 1, 14)
-	for x in range(0, width_cols):
-		solid_layer.set_cell(Vector2i(x, 0), 0, TILE_CAVERN_MID)
-	var left_end := 11 if open_left else 14
-	for y in range(1, left_end):
-		solid_layer.set_cell(Vector2i(0, y), 0, TILE_CAVERN_LEFT)
-	var right_end := 11 if open_right else 14
-	for y in range(1, right_end):
-		solid_layer.set_cell(Vector2i(width_cols - 1, y), 0, TILE_CAVERN_RIGHT)
-
-
-## Shared builder for a SunDoor divider wall (open rows 5..7 for one-way return drop) plus its 2-step return ledges.
-func _place_sun_door_return_wall(solid_layer: TileMapLayer, one_way_layer: TileMapLayer, wall_col: int, lower_start_col: int, lower_end_col: int, upper_start_col: int, upper_end_col: int) -> void:
-	for y in range(1, 5):
-		solid_layer.set_cell(Vector2i(wall_col, y), 0, TILE_CAVERN_MID)
-	for y in range(8, 11):
-		solid_layer.set_cell(Vector2i(wall_col, y), 0, TILE_CAVERN_MID)
-	_place_one_way_ledge(one_way_layer, lower_start_col, lower_end_col, 11)
-	_place_one_way_ledge(one_way_layer, upper_start_col, upper_end_col, 8)
-
-
-## Shared helper for placing a 3-row solid glade floor span (grass top + dirt fill + deep earth).
-func _place_floor_span(solid_layer: TileMapLayer, x_start: int, x_end: int, top_row: int = 14) -> void:
-	for x in range(x_start, x_end + 1):
-		var top_atlas := Vector2i(14, 4)
-		var fill_atlas := Vector2i(14, 5)
-		if x == x_start:
-			top_atlas = Vector2i(13, 4)
-			fill_atlas = Vector2i(13, 5)
-		elif x == x_end:
-			top_atlas = Vector2i(15, 4)
-			fill_atlas = Vector2i(15, 5)
-		solid_layer.set_cell(Vector2i(x, top_row), 0, top_atlas)
-		solid_layer.set_cell(Vector2i(x, top_row + 1), 0, fill_atlas)
-		solid_layer.set_cell(Vector2i(x, top_row + 2), 0, Vector2i(14, 6))
-
-
-## Shared helper for placing a single-row solid grass-top platform/bridge.
-func _place_solid_platform(solid_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
-	for x in range(x_start, x_end + 1):
-		var atlas := Vector2i(14, 4)
-		if x == x_start:
-			atlas = Vector2i(13, 4)
-		elif x == x_end:
-			atlas = Vector2i(15, 4)
-		solid_layer.set_cell(Vector2i(x, row_y), 0, atlas)
-
-
-## Shared helper for placing a one-way jump-up ledge on a TileMapLayer (layer 7).
-func _place_one_way_ledge(one_way_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
-	var use_glass_atlas := false
-	if one_way_layer.tile_set != null and one_way_layer.tile_set.has_source(0):
-		var src := one_way_layer.tile_set.get_source(0) as TileSetAtlasSource
-		if src != null and src.has_tile(Vector2i(0, 0)):
-			use_glass_atlas = true
-	var left_atlas := Vector2i(0, 0) if use_glass_atlas else Vector2i(13, 3)
-	var mid_atlas := Vector2i(1, 0) if use_glass_atlas else Vector2i(14, 3)
-	var right_atlas := Vector2i(2, 0) if use_glass_atlas else Vector2i(15, 3)
-	for x in range(x_start, x_end + 1):
-		var atlas := mid_atlas
-		if x == x_start:
-			atlas = left_atlas
-		elif x == x_end:
-			atlas = right_atlas
-		one_way_layer.set_cell(Vector2i(x, row_y), 0, atlas)
-
-
-## Shared helper for walkable one-way Pinkish Cloud Platforms (REQ-15, INV-5). Layer bit 64 (one_way),
-## nearest-neighbour filtered; reused by Phase 3 Cloudy Peaks. Distant parallax clouds stay white/blue.
-func _ensure_pink_cloud_tileset(cloud_layer: TileMapLayer) -> void:
-	if cloud_layer == null:
-		return
-	if cloud_layer.tile_set == null:
-		cloud_layer.tile_set = _create_pink_cloud_tileset(64)
-	cloud_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
-
-## Places a left/mid/right pink cloud platform span on a pink-cloud TileMapLayer.
-func _place_pink_cloud_platform(cloud_layer: TileMapLayer, x_start: int, x_end: int, row_y: int) -> void:
-	for x in range(x_start, x_end + 1):
-		var atlas := Vector2i(1, 0)
-		if x == x_start:
-			atlas = Vector2i(0, 0)
-		elif x == x_end:
-			atlas = Vector2i(2, 0)
-		cloud_layer.set_cell(Vector2i(x, row_y), 0, atlas)
-
-
-func _create_pink_cloud_tileset(collision_layer_bits: int) -> TileSet:
-	var cache_key := "pink_cloud_%d" % collision_layer_bits
-	if _glade_tileset_cache.has(cache_key):
-		return _glade_tileset_cache[cache_key] as TileSet
-
-	var ts := TileSet.new()
-	ts.tile_size = TILE_SIZE
-	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, collision_layer_bits)
-	ts.set_physics_layer_collision_mask(0, 0)
-
-	var source := TileSetAtlasSource.new()
-	source.texture = PINK_CLOUD_TILES
-	source.texture_region_size = TILE_SIZE
-	ts.add_source(source, 0)
-
-	var poly := PackedVector2Array([
-		Vector2(-8, -8),
-		Vector2(8, -8),
-		Vector2(8, 0),
-		Vector2(-8, 0),
-	])
-	for coord in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
-		source.create_tile(coord)
-		var data := source.get_tile_data(coord, 0)
-		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, poly)
-		data.set_collision_polygon_one_way(0, 0, true)
-
-	_glade_tileset_cache[cache_key] = ts
-	return ts
-
-
-## Shared helper for creating (and caching) the 16x16 translucent crystal-glass one-way bridge TileSet
-## used in Crystal Caverns so players immediately read one-way ledges as light-permeable (REQ-07, INV-5).
-func _create_cavern_one_way_tileset(collision_layer_bits: int) -> TileSet:
-	var cache_key := "cavern_glass_%d" % collision_layer_bits
-	if _glade_tileset_cache.has(cache_key):
-		return _glade_tileset_cache[cache_key] as TileSet
-
-	var img := Image.create(48, 16, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-
-	var rim_top := Color(0.92, 0.98, 1.0, 0.92)
-	var rim_bevel := Color(0.62, 0.88, 1.0, 0.78)
-	var glass_pane := Color(0.52, 0.82, 1.0, 0.22)
-	var grate_post := Color(0.76, 0.93, 1.0, 0.56)
-	var glint := Color(0.96, 0.99, 1.0, 0.62)
-	var rim_bottom := Color(0.50, 0.76, 0.98, 0.54)
-	var under_glint := Color(0.76, 0.92, 1.0, 0.48)
-
-	for tile_idx in range(3):
-		var ox := tile_idx * 16
-		var x_min := 1 if tile_idx == 0 else 0
-		var x_max := 14 if tile_idx == 2 else 15
-		for lx in range(x_min, x_max + 1):
-			var px := ox + lx
-			var is_end_cap := (tile_idx == 0 and lx == 1) or (tile_idx == 2 and lx == 14)
-			img.set_pixel(px, 0, rim_top)
-			img.set_pixel(px, 1, rim_top if is_end_cap else rim_bevel)
-			for ly in range(2, 6):
-				if is_end_cap:
-					img.set_pixel(px, ly, rim_bevel)
-				elif lx % 4 == 0:
-					img.set_pixel(px, ly, grate_post)
-				elif (lx + ly) % 7 == 0:
-					img.set_pixel(px, ly, glint)
-				else:
-					img.set_pixel(px, ly, glass_pane)
-			img.set_pixel(px, 6, rim_bevel if is_end_cap else rim_bottom)
-			if lx % 4 == 0 or is_end_cap:
-				img.set_pixel(px, 7, under_glint)
-
-	var tex := ImageTexture.create_from_image(img)
-	var ts := TileSet.new()
-	ts.tile_size = TILE_SIZE
-	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, collision_layer_bits)
-	ts.set_physics_layer_collision_mask(0, 0)
-
-	var source := TileSetAtlasSource.new()
-	source.texture = tex
-	source.texture_region_size = TILE_SIZE
-	ts.add_source(source, 0)
-
-	var poly := PackedVector2Array([
-		Vector2(-8, -8),
-		Vector2(8, -8),
-		Vector2(8, 0),
-		Vector2(-8, 0),
-	])
-	for coord in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]:
-		source.create_tile(coord)
-		var data := source.get_tile_data(coord, 0)
-		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, poly)
-		data.set_collision_polygon_one_way(0, 0, true)
-
-	_glade_tileset_cache[cache_key] = ts
-	return ts
-
-
-## Shared helper for creating (and caching) the 16x16 Sunlit Glade TileSet used across Rooms 1-6 (INV-5).
-func _create_glade_tileset(collision_layer_bits: int, is_one_way: bool) -> TileSet:
-	var cache_key := "%d_%s" % [collision_layer_bits, str(is_one_way)]
-	if _glade_tileset_cache.has(cache_key):
-		return _glade_tileset_cache[cache_key] as TileSet
-
-	var ts := TileSet.new()
-	ts.tile_size = TILE_SIZE
-	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, collision_layer_bits)
-	ts.set_physics_layer_collision_mask(0, 0)
-
-	var source := TileSetAtlasSource.new()
-	source.texture = GLADE_TILES
-	source.texture_region_size = TILE_SIZE
-	ts.add_source(source, 0)
-
-	var poly := PackedVector2Array([
-		Vector2(-8, -8),
-		Vector2(8, -8),
-		Vector2(8, 0 if is_one_way else 8),
-		Vector2(-8, 0 if is_one_way else 8),
-	])
-
-	var coords_to_create: Array[Vector2i] = []
-	if is_one_way:
-		coords_to_create = [Vector2i(13, 3), Vector2i(14, 3), Vector2i(15, 3)]
-	else:
-		coords_to_create = [
-			Vector2i(13, 4), Vector2i(14, 4), Vector2i(15, 4),
-			Vector2i(13, 5), Vector2i(14, 5), Vector2i(15, 5),
-			Vector2i(13, 6), Vector2i(14, 6), Vector2i(15, 6),
-		]
-
-	for coord in coords_to_create:
-		source.create_tile(coord)
-		var data := source.get_tile_data(coord, 0)
-		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, poly)
-		if is_one_way:
-			data.set_collision_polygon_one_way(0, 0, true)
-
-	_glade_tileset_cache[cache_key] = ts
-	return ts
 
 
 ## Shared single-source helper for world-space AABB of a RectangleShape2D CollisionShape2D.

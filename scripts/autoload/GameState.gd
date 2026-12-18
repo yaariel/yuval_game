@@ -37,7 +37,7 @@ const DEFAULT_EQUIPPED_OUTFIT := {
 }
 
 ## Which equipped_outfit slot each known outfit/accessory ID belongs to (derived from OutfitCatalog).
-var OUTFIT_SLOTS: Dictionary = OutfitCatalog.build_slot_map()
+var outfit_slots: Dictionary = OutfitCatalog.build_slot_map()
 
 ## Unlocked ability IDs ("unicorn_dash", etc.) -> true.
 var unlocked_abilities: Dictionary = {}
@@ -46,19 +46,13 @@ var has_unicorn_dash: bool:
 	get:
 		return has_ability("unicorn_dash")
 	set(value):
-		if value:
-			unlocked_abilities["unicorn_dash"] = true
-		else:
-			unlocked_abilities.erase("unicorn_dash")
+		_set_ability_flag("unicorn_dash", value)
 ## Convenience accessor for Phase 2's Pegasus Double Jump & Glide ability.
 var has_pegasus_flight: bool:
 	get:
 		return has_ability("pegasus_flight")
 	set(value):
-		if value:
-			unlocked_abilities["pegasus_flight"] = true
-		else:
-			unlocked_abilities.erase("pegasus_flight")
+		_set_ability_flag("pegasus_flight", value)
 ## "<room_id>:<button_id>" -> true. Reset Chime never clears this map.
 var locked_moon_buttons: Dictionary = {}
 ## "<room_id>:<wall_id>" -> true. Shattered walls stay open on re-entry.
@@ -103,7 +97,7 @@ func set_equipped(slot: String, id: String) -> bool:
 		return false
 	if not unlocked_outfits.has(id):
 		return false
-	if OUTFIT_SLOTS.get(id, "") != slot:
+	if outfit_slots.get(id, "") != slot:
 		return false
 	if equipped_outfit[slot] == id:
 		return false
@@ -114,7 +108,7 @@ func set_equipped(slot: String, id: String) -> bool:
 
 ## Unlocks a known outfit/accessory ID for the session. Returns true if newly unlocked.
 func unlock_outfit(id: String) -> bool:
-	if not OUTFIT_SLOTS.has(id):
+	if not outfit_slots.has(id):
 		return false
 	if unlocked_outfits.has(id):
 		return false
@@ -126,7 +120,7 @@ func unlock_outfit(id: String) -> bool:
 func get_unlocked_for_slot(slot: String) -> Array[String]:
 	var result: Array[String] = []
 	for id in unlocked_outfits:
-		if OUTFIT_SLOTS.get(id, "") == slot:
+		if outfit_slots.get(id, "") == slot:
 			result.append(id)
 	return result
 
@@ -163,6 +157,14 @@ func unlock_ability(ability_id: String) -> bool:
 	unlocked_abilities[ability_id] = true
 	ability_unlocked.emit(ability_id)
 	return true
+
+
+## Raw ability toggle behind the has_* convenience properties; does not emit ability_unlocked.
+func _set_ability_flag(ability_id: String, value: bool) -> void:
+	if value:
+		unlocked_abilities[ability_id] = true
+	else:
+		unlocked_abilities.erase(ability_id)
 
 
 ## Permanently records a shattered cracked wall. Idempotent.
@@ -292,7 +294,7 @@ func from_save_dict(data: Dictionary) -> bool:
 	if raw_outfits is Array:
 		for item in raw_outfits:
 			var oid := String(item)
-			if OUTFIT_SLOTS.has(oid) and not next_outfits.has(oid):
+			if outfit_slots.has(oid) and not next_outfits.has(oid):
 				next_outfits.append(oid)
 
 	var next_equipped: Dictionary = DEFAULT_EQUIPPED_OUTFIT.duplicate()
@@ -300,7 +302,7 @@ func from_save_dict(data: Dictionary) -> bool:
 	if raw_equipped is Dictionary:
 		for slot in SLOT_ORDER:
 			var eq_id := String(raw_equipped.get(slot, DEFAULT_EQUIPPED_OUTFIT[slot]))
-			if next_outfits.has(eq_id) and OUTFIT_SLOTS.get(eq_id, "") == slot:
+			if next_outfits.has(eq_id) and outfit_slots.get(eq_id, "") == slot:
 				next_equipped[slot] = eq_id
 
 	var next_clues: Array[String] = []
