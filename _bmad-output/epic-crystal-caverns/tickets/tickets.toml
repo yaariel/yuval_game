@@ -63,16 +63,16 @@ refine = true
 [[entry]]
 id = 6
 type = "story"
-title = "Ceiling sunbeams in Caverns 1-3 and the Cavern 1 hat cutscene"
-description = "Caverns 1-3 re-route every light puzzle so its beam falls from the ceiling, and Lily's first entry into Cavern 1 shows the evil wizard's hat dashing into a mirror to lock a Sun Door before flying deeper in."
-verify = "On a new save Lily enters Cavern 1, watches the hat flip a mirror so the door reappears and the hat flies away, then undoes it herself; every Caverns 1-3 beam starts in the ceiling, and pressing R never restores the pre-cutscene door state."
-covers = ["REQ-18", "REQ-23"]
+title = "Ceiling sunbeams in Caverns 1-3, the Cavern 1 mirror tutorial, and re-readable tutorial signs"
+description = "Caverns 1-3 re-route every light puzzle so its beam falls from the ceiling, Lily's first entry into Cavern 1 opens a one-page mirror tutorial built like Room 2's block tutorial, and signs in Room 2 and Cavern 1 replay each tutorial whenever she reads them."
+verify = "On a new save Lily enters Cavern 1, reads the mirror tutorial once, and dashes a mirror to send the light to the sun; every Caverns 1-3 beam starts in the ceiling; reading the Room 2 and Cavern 1 signs replays the same tutorial pages."
+covers = ["REQ-18", "REQ-23", "REQ-27"]
 invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
 context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
 references = ["parent — _bmad-output/epic-crystal-caverns/epic-crystal-caverns.md, section Requirements", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections RoomBase Grounded reset_chime, Screen-Space RoomHud & play_camera_pan() and AD-8"]
 after = [5]
 hitl = false
-risk = "medium"
+risk = "low"
 refine = true
 
 [[entry]]

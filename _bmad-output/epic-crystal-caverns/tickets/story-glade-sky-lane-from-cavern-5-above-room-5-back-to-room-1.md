@@ -65,6 +65,6 @@ Verify: After Pegasus, Lily climbs Cavern 5 and lands above Room 5 as the hat fl
 ## Notes
 
 - Decision (2026-12-18): No extra reach guard; Star Blocks never rise above their original pedestal.
-- Decision (2026-12-18): The hat flight reuses Story 6's fly-away motion.
-- Decision (2026-12-18): Lily is frozen during the hat flight, like the Cavern 1 cutscene.
+- Decision (2026-12-20): This story builds the hat's fly-away motion itself. Story 6 no longer has a hat cutscene to reuse (a text tutorial replaced it), which supersedes the 2026-12-18 'reuses Story 6's fly-away' decision.
+- Decision (2026-12-18): Lily is frozen during the hat flight, like the boss camera pans.
 - Decision (2026-12-18): Single jump reaches about 57 px and Double Jump about 110 px with today's settings, so the existing 96 px cloud gap fits both rules.
