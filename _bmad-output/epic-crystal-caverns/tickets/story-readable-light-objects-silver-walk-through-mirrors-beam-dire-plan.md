@@ -100,6 +100,18 @@ Pass 1 (`quick`): 0 high, 2 medium, 1 low, 2 false, 0 maybe-false.
 | Mirror prompt shows in Cavern 4 while hazards are active (arch AD-9 "zero text") | `false` | reject | The governing requirement `REQ-12-F1` is "zero dialogue prompts"; world prompts already show in Cavern 4 (`Wing1CrackedWall` `DASH_PROMPT_WALL`) and Story 3's suite passes; `REQ-19-F2` requires the prompt on every mirror. |
 | Implementer note after patching: lit crystal sun is covered by the beam's end glow (emitter z 4 > crystal z 3) | `medium` | `patch` | Confirmed against `LightEmitter.tscn` z 4 and `SunCrystal.tscn` z 3; REQ-22-F1 needs the lit sun visible. Fix: `SunSymbol` `z_index = 2` (relative, 5) in `SunCrystal.tscn`; all seven suites re-run green. |
 
+Pass 2 (`quick`, re-review 2026-12-20): 0 high, 0 medium, 3 low, 3 false, 1 maybe-false.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| `scripts/objects/SunSymbol.gd` 13-cell grid sits 1px off-centre in the 14px sockets | `low` | reject | Confirmed: cells cover -6..7 while `SocketRing`/`SunSocket` cover -7..7. A -0.5 shift would put every cell on half pixels (INV-5), and centring needs a new even grid; the 1px margin is cosmetic. |
+| `scenes/objects/CrystalMirror.tscn` prompt panel (z 13) covers the last ~22px of a vertical beam above the mirror (Cavern 1 `Mirror1`, Cavern 3 `MirrorC3`, Cavern 2 `MirrorToggle`) | `low` | defer | Confirmed: panel y -38..-16 sits above `LightEmitter` z 4, but only while Lily is pressed against the mirror. Pulses stay visible on the rest of the beam and on the reflected segment. Moving the prompt is a layout choice the intent does not settle, so it waits for the Story 4 playtest. |
+| `scenes/world/Cavern2.tscn` `LowerMirror` prompt floats above `MirrorToggle` | `maybe-false` | reject | The stacked column (216/184/120 at the same x) leaves no clear spot above `LowerMirror`, and the prompt is generic. Only a playtest would show whether it confuses; at worst it would be `low`. |
+| `tests/phase2_story2_test.gd` Cavern 4 floating-mirror check never proves Lily is on the floor | `low` | `patch` | Confirmed: there was no `is_on_floor`/y assertion. Added one; all seven suites green. |
+| `localization/strings.he.translation` stale against the uncommitted `strings.csv` edits | `false` | reject | The CSV edits are the user's own wording fixes, not this build's code. Rebuilt with `--import` before committing anyway. |
+| Out-of-scope `strings.csv` edits (CAVERN3_BANNER, CAVERN4_INTRO, papillon vocalization) | `false` | reject | Not part of this build's diff. These are the user's own edits, committed separately. |
+| Plan frontmatter `status: in-review` | `false` | reject | Names no code defect; step 5 sets `built`. |
+
 ## Design Notes
 
 - **Prompt timing:** the touch area reaches about 6px past each mirror side, so the prompt is already up at the moment a mirror stops Lily. That is where the tester got stuck.
