@@ -12,14 +12,19 @@ const TUTORIAL_DIALOGUE_KEYS: Array[String] = [
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var tutorial_sign: Signpost = $TutorialSign
 
 
 func _ready() -> void:
 	_build_tile_layers()
+	if tutorial_sign != null:
+		tutorial_sign.dialogue_keys = TUTORIAL_DIALOGUE_KEYS
 
 
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
+	if tutorial_sign != null:
+		tutorial_sign.bind_world(world)
 	if not GameState.room2_tutorial_played and world != null:
 		GameState.room2_tutorial_played = true
 		player.set_input_enabled(false)

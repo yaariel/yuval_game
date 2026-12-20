@@ -88,6 +88,7 @@ func _run() -> void:
 	gs.reset_for_tests()
 	gs.intro_played = true
 	gs.room2_tutorial_played = true
+	gs.cavern1_tutorial_played = true
 	gs.unlock_ability("unicorn_dash")
 
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
@@ -798,6 +799,13 @@ func _run() -> void:
 	# Story 5 / REQ-19-F2: Standing on the floor under a floating Cavern 4 mirror shows no prompt.
 	await _test_story5_cavern4_floating_mirrors(world, player, gs)
 
+	# Story 6: ceiling sunbeams in Caverns 1-3, the Cavern 1 mirror tutorial and re-readable signs.
+	await _test_story6_ceiling_beams(world, gs)
+	await _test_story6_cavern1_tutorial(world, player, gs)
+	await _test_story6_tutorial_signs(world, player)
+	_test_story6_save_flag(gs)
+	_test_story6_sign_prompts()
+
 	world.queue_free()
 	await process_frame
 	_finish()
@@ -1125,6 +1133,222 @@ func _test_story5_cavern4_floating_mirrors(world, player, gs) -> void:
 			"REQ-19-F2: Lily must stand on the floor under floating %s (on_floor=%s, y=%.1f)" % [mirror_name, str(player.is_on_floor()), player.global_position.y])
 		_check(player.input_enabled and not m.touch_area.overlaps_body(player) and not m.prompt_root.visible,
 			"REQ-19-F2: Lily below floating %s must not see its prompt (input=%s, visible=%s, y=%.1f)" % [mirror_name, str(player.input_enabled), str(m.prompt_root.visible), player.global_position.y])
+
+
+
+func _collect_emitters(node: Node, out: Array) -> void:
+	if node.has_method("trace_beam") and "beam_points" in node:
+		out.append(node)
+	for child in node.get_children():
+		_collect_emitters(child, out)
+
+
+func _story6_load(world, path: String, spawn: String) -> Node:
+	world.load_room(path, spawn, false)
+	await process_frame
+	await process_frame
+	await physics_frame
+	await physics_frame
+	return world.current_room
+
+
+## Advances the world's dialogue box page by page and returns the localized texts it showed.
+func _story6_read_pages(world) -> Array[String]:
+	var dbox = world.dialogue_box
+	var texts: Array[String] = []
+	for _page in range(8):
+		if not dbox.is_open():
+			break
+		texts.append(dbox.get_current_text())
+		dbox.advance()
+	await process_frame
+	return texts
+
+
+func _story6_texts(keys: Array) -> Array[String]:
+	var out: Array[String] = []
+	for k in keys:
+		out.append(Loc.tr_safe(String(k)))
+	return out
+
+
+## REQ-18 / REQ-18-F1: every LightEmitter in Caverns 1-3 sits against the ceiling and points down;
+## Cavern 2's beam turns right at HallTurnMirror and stops on the unbroken Cavern2CrackedWall.
+func _test_story6_ceiling_beams(world, gs) -> void:
+	var paths := {
+		"cavern_1": ["res://scenes/world/Cavern1.tscn", "from_room_5"],
+		"cavern_2": ["res://scenes/world/Cavern2.tscn", "from_cavern_1"],
+		"cavern_3": ["res://scenes/world/Cavern3.tscn", "from_cavern_2"],
+	}
+	var wall_id := "cavern_2:prism_wall"
+	var wall_was_shattered: bool = gs.is_wall_shattered(wall_id)
+	gs.shattered_walls.erase(wall_id)
+	for rid in paths.keys():
+		var room = await _story6_load(world, paths[rid][0], paths[rid][1])
+		_check(room != null and room.room_id == rid, "Story 6: expected %s to load" % rid)
+		if room == null:
+			continue
+		var emitters: Array = []
+		_collect_emitters(room, emitters)
+		_check(not emitters.is_empty(), "Story 6: %s must contain a LightEmitter" % rid)
+		for e in emitters:
+			_check(e.global_position.y <= 32.0 and e.direction == Vector2i(0, 1),
+				"REQ-18: %s %s must sit at the ceiling (y<=32) pointing down (pos=%s, dir=%s)" % [rid, e.name, str(e.global_position), str(e.direction)])
+		if rid == "cavern_2":
+			var hall = room.get_node("HallEmitter")
+			var turn = room.get_node("HallTurnMirror")
+			var wall = room.get_node_or_null("Cavern2CrackedWall")
+			hall.trace_beam()
+			var pts: PackedVector2Array = hall.beam_points
+			_check(pts.size() == 3 and pts[1].distance_to(turn.global_position) < 1.0,
+				"REQ-18-F1: Cavern2 HallEmitter's first bounce must be HallTurnMirror at %s (points=%s)" % [str(turn.global_position), str(pts)])
+			if pts.size() == 3 and wall != null:
+				_check(is_equal_approx(pts[2].y, 184.0) and pts[2].x > turn.global_position.x and pts[2].x <= wall.global_position.x,
+					"REQ-18-F1: Cavern2 beam must run right at y=184 and stop on Cavern2CrackedWall (end=%s)" % str(pts[2]))
+			_check(wall != null and not room.get_node("SunDoorChest").is_open and not room.get_node("SunDoorExit").is_open,
+				"REQ-18-F1: with the wall unbroken both Cavern2 SunDoors must start closed")
+			# REQ-18-F2: flipping HallTurnMirror sends the beam left; one more dash flips it back.
+			turn.try_flip_from_dash(9001)
+			hall.trace_beam()
+			var flipped_pts: PackedVector2Array = hall.beam_points
+			_check(turn.angle_state == 0 and flipped_pts.size() >= 3 and flipped_pts[1].distance_to(turn.global_position) < 1.0
+				and is_equal_approx(flipped_pts[2].y, 184.0) and flipped_pts[2].x < turn.global_position.x,
+				"REQ-18-F2: flipped HallTurnMirror must send the beam left (points=%s)" % str(flipped_pts))
+			turn.try_flip_from_dash(9002)
+			hall.trace_beam()
+			var back_pts: PackedVector2Array = hall.beam_points
+			_check(turn.angle_state == 1 and back_pts.size() == 3 and is_equal_approx(back_pts[2].y, 184.0)
+				and back_pts[2].x > turn.global_position.x and wall != null and back_pts[2].x <= wall.global_position.x,
+				"REQ-18-F2: a second flip must send the beam right at y=184 to the wall again (points=%s)" % str(back_pts))
+			# Lily stands under the turning mirror without touching it.
+			var p = world.player
+			p.place_at(Vector2(turn.global_position.x, 224.0))
+			for _f in range(4):
+				await physics_frame
+			_check(p.is_on_floor() and absf(p.global_position.y - 224.0) <= 2.0,
+				"REQ-18-F1: Lily must walk on the floor under HallTurnMirror (y=%.1f)" % p.global_position.y)
+	if wall_was_shattered:
+		gs.shattered_walls[wall_id] = true
+
+
+## REQ-23 / REQ-23-F1 / REQ-23-F2: Cavern 1's mirror tutorial plays once, then never again.
+func _test_story6_cavern1_tutorial(world, player, gs) -> void:
+	world.load_room("res://scenes/world/Cavern2.tscn", "from_cavern_1", false)
+	await process_frame
+	gs.cavern1_tutorial_played = false
+	world.load_room("res://scenes/world/Cavern1.tscn", "from_room_5", false)
+	await process_frame
+	await process_frame
+	var dbox = world.dialogue_box
+	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CAVERN1_TUTORIAL_1"),
+		"REQ-23: first Cavern1 entry must open CAVERN1_TUTORIAL_1")
+	_check(not player.input_enabled, "REQ-23: Lily's input must be disabled while the Cavern1 tutorial is open")
+	_check(gs.cavern1_tutorial_played, "REQ-23: entering Cavern1 must set cavern1_tutorial_played")
+	var pages = await _story6_read_pages(world)
+	await process_frame
+	_check(pages == _story6_texts(["CAVERN1_TUTORIAL_1"]), "REQ-23: Cavern1 tutorial must be exactly one page, got %s" % str(pages))
+	_check(not dbox.is_open() and player.input_enabled, "REQ-23: closing the Cavern1 tutorial must return input")
+	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN1_BANNER"),
+		"REQ-23-F2: CAVERN1_BANNER must show after the tutorial closes")
+	await _story6_load(world, "res://scenes/world/Cavern1.tscn", "from_room_5")
+	_check(not dbox.is_open() and player.input_enabled, "REQ-23-F1: re-entering Cavern1 must skip the tutorial")
+
+
+## REQ-27 / REQ-27-F1 / REQ-27-F2: tutorial signs replay their room's tutorial keys; single-page signs stay single.
+func _test_story6_tutorial_signs(world, player) -> void:
+	var cases := [
+		["res://scenes/world/Room2.tscn", "from_room_1", ["ROOM2_TUTORIAL_1", "ROOM2_TUTORIAL_2"], "StarBlock1"],
+		["res://scenes/world/Cavern1.tscn", "from_room_5", ["CAVERN1_TUTORIAL_1"], "Mirror1"],
+	]
+	for c in cases:
+		var room = await _story6_load(world, c[0], c[1])
+		var sign_node = room.get_node_or_null("TutorialSign")
+		_check(sign_node != null and sign_node.has_method("get_dialogue_lines"), "REQ-27: %s must have a TutorialSign Signpost" % room.room_id)
+		if not (sign_node != null and sign_node.has_method("get_dialogue_lines")):
+			continue
+		var spawn_x: float = room.get_spawn_position(c[1]).x
+		var first_x: float = room.get_node(c[3]).global_position.x
+		_check(sign_node.global_position.x > spawn_x and sign_node.global_position.x < first_x,
+			"REQ-27-F2: %s TutorialSign (x=%.0f) must stand between spawn x=%.0f and %s x=%.0f" % [room.room_id, sign_node.global_position.x, spawn_x, c[3], first_x])
+		_check(sign_node.dialogue_keys == room.TUTORIAL_DIALOGUE_KEYS and Array(room.TUTORIAL_DIALOGUE_KEYS) == c[2],
+			"REQ-27-F1: %s sign keys must equal TUTORIAL_DIALOGUE_KEYS %s" % [room.room_id, str(c[2])])
+		# Real interact press while standing at the sign.
+		player.place_at(Vector2(sign_node.global_position.x, 224.0))
+		for _f in range(4):
+			await physics_frame
+		await process_frame
+		_check(sign_node.prompt_root.visible, "REQ-27: %s sign prompt must show while Lily stands at it" % room.room_id)
+		var sign_prompt_rect: Rect2 = sign_node.prompt_root.get_global_rect()
+		_check(Rect2(room.camera_bounds).encloses(sign_prompt_rect),
+			"REQ-27: %s TutorialSign prompt %s must stay inside camera_bounds %s" % [room.room_id, str(sign_prompt_rect), str(room.camera_bounds)])
+		sign_node._unhandled_input(_action_event("interact", true))
+		await process_frame
+		var pages = await _story6_read_pages(world)
+		_check(pages == _story6_texts(c[2]), "REQ-27: %s sign must play %s in order, got %s" % [room.room_id, str(c[2]), str(pages)])
+		await process_frame
+		_check(not world.dialogue_box.is_open() and player.input_enabled, "REQ-27: %s sign dialogue must close and return input" % room.room_id)
+
+	var c3 = await _story6_load(world, "res://scenes/world/Cavern3.tscn", "from_cavern_2")
+	c3.read_preview_sign()
+	await process_frame
+	var preview_pages = await _story6_read_pages(world)
+	_check(preview_pages == _story6_texts(["CAVERN4_PREVIEW_SIGN"]),
+		"REQ-27: Cavern3 preview sign must still play one page, got %s" % str(preview_pages))
+
+
+## REQ-23-F1: the flag survives a save round-trip; old saves fall back to "has visited Cavern 1".
+func _test_story6_save_flag(gs) -> void:
+	gs.cavern1_tutorial_played = true
+	var data: Dictionary = gs.to_save_dict()
+	_check(data.get("cavern1_tutorial_played", false) == true, "REQ-23-F1: to_save_dict must store cavern1_tutorial_played")
+	gs.cavern1_tutorial_played = false
+	_check(gs.from_save_dict(data.duplicate(true)) and gs.cavern1_tutorial_played, "REQ-23-F1: save round-trip must keep cavern1_tutorial_played")
+	var old_visited: Dictionary = data.duplicate(true)
+	old_visited.erase("cavern1_tutorial_played")
+	var visited: Array = old_visited.get("visited_rooms", [])
+	if not visited.has("cavern_1"):
+		visited.append("cavern_1")
+	old_visited["visited_rooms"] = visited
+	gs.cavern1_tutorial_played = false
+	_check(gs.from_save_dict(old_visited) and gs.cavern1_tutorial_played,
+		"REQ-23-F1: an old save that visited cavern_1 must skip the tutorial")
+	var old_fresh: Dictionary = data.duplicate(true)
+	old_fresh.erase("cavern1_tutorial_played")
+	var fresh_visited: Array = []
+	for rid in old_fresh.get("visited_rooms", []):
+		if String(rid) != "cavern_1":
+			fresh_visited.append(rid)
+	old_fresh["visited_rooms"] = fresh_visited
+	gs.cavern1_tutorial_played = true
+	_check(gs.from_save_dict(old_fresh) and not gs.cavern1_tutorial_played,
+		"REQ-23-F1: an old save that never visited cavern_1 must still show the tutorial")
+	gs.from_save_dict(data.duplicate(true))
+
+
+## INV-3: plain signs share SIGN_PROMPT; the Pier and Cavern 3 preview keep their own prompts.
+func _test_story6_sign_prompts() -> void:
+	var shared := Loc.tr_safe("SIGN_PROMPT")
+	_check(shared == "שֶׁלֶט (ק)", "INV-3: SIGN_PROMPT must read 'שֶׁלֶט (ק)', got '%s'" % shared)
+	for gone in ["CAVERN5_HINT_PROMPT", "CLOUDY_PEAKS_PROMPT"]:
+		_check(Loc.tr_safe(gone) == gone or Loc.tr_safe(gone).is_empty(), "INV-3: old prompt key %s must be deleted" % gone)
+	var cases := [
+		["res://scenes/world/Room2.tscn", "TutorialSign", "SIGN_PROMPT"],
+		["res://scenes/world/Cavern1.tscn", "TutorialSign", "SIGN_PROMPT"],
+		["res://scenes/world/Cavern5.tscn", "FlightHintSign", "SIGN_PROMPT"],
+		["res://scenes/world/Room1.tscn", "CloudyPeaksSign", "SIGN_PROMPT"],
+		["res://scenes/world/Room1.tscn", "FlowerPier", "FLOWER_PIER_PROMPT"],
+		["res://scenes/world/Cavern3.tscn", "Cavern4PreviewSign", "CAVERN4_PREVIEW_PROMPT"],
+	]
+	for c in cases:
+		var room: Node = (load(c[0]) as PackedScene).instantiate()
+		root.add_child(room)
+		var sign_node = room.get_node_or_null(c[1])
+		_check(sign_node != null and sign_node.has_method("get_dialogue_lines"), "INV-3: %s must contain Signpost %s" % [c[0], c[1]])
+		if sign_node != null and sign_node.has_method("get_dialogue_lines"):
+			_check(sign_node.get_prompt_key() == c[2] and sign_node.prompt_label.text == Loc.tr_safe(c[2]),
+				"INV-3: %s prompt must be %s, got key '%s' text '%s'" % [c[1], c[2], sign_node.get_prompt_key(), sign_node.prompt_label.text])
+		root.remove_child(room)
+		room.free()
 
 
 func _finish() -> void:

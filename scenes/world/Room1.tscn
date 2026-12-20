@@ -324,7 +324,6 @@ dialogue_key = "CHEST_WINGS_PEGASUS_FOUND"
 
 [node name="CloudyPeaksSign" parent="." instance=ExtResource("6_signpost")]
 position = Vector2(92, -144)
-prompt_key = "CLOUDY_PEAKS_PROMPT"
 dialogue_key = "CLOUDY_PEAKS_SIGN"
 post_color = Color(0.74, 0.54, 0.68, 1)
 board_color = Color(0.98, 0.84, 0.92, 1)

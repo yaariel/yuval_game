@@ -74,8 +74,8 @@ func _run() -> void:
 		"MAP_ROOM_CAVERN_4", "MAP_ROOM_CAVERN_5",
 		"CAVERN4_INTRO", "CAVERN4_VICTORY",
 		"CLUE_STRAW_HAT_TITLE", "CLUE_STRAW_HAT_DESC",
-		"CAVERN5_HINT_PROMPT", "CAVERN5_HINT_SIGN",
-		"CLOUDY_PEAKS_PROMPT", "CLOUDY_PEAKS_SIGN",
+		"SIGN_PROMPT", "CAVERN5_HINT_SIGN",
+		"CLOUDY_PEAKS_SIGN",
 		"FLOWER_PIER_PROMPT", "FLOWER_PIER_SIGN",
 		"OUTFIT_WINGS_PEGASUS", "OUTFIT_CLOUD_BOW",
 		"CHEST_WINGS_PEGASUS_FOUND", "CHEST_CLOUD_BOW_FOUND",
@@ -114,6 +114,7 @@ func _run() -> void:
 	gs.reset_for_tests()
 	gs.intro_played = true
 	gs.room2_tutorial_played = true
+	gs.cavern1_tutorial_played = true
 	gs.unlock_ability("unicorn_dash")
 
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene

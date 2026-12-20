@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room2.gd" id="1_room2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="8_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="9_chest"]
 [ext_resource type="Texture2D" path="res://assets/sprites/sunflower_wreath.png" id="10_sunflower"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="11_signpost"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -110,6 +111,9 @@ position = Vector2(632, 136)
 target_room_path = "res://scenes/world/Room3.tscn"
 target_spawn_name = "from_room_2"
 ignore_height = true
+
+[node name="TutorialSign" parent="." instance=ExtResource("11_signpost")]
+position = Vector2(136, 224)
 
 [node name="Spawns" type="Node2D" parent="."]
 

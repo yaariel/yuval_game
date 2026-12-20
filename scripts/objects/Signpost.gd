@@ -5,8 +5,13 @@ extends Area2D
 
 signal interacted
 
+## Shared prompt for every plain sign; used whenever `prompt_key` is left empty.
+const DEFAULT_PROMPT_KEY := "SIGN_PROMPT"
+
 @export var prompt_key: String = ""
 @export var dialogue_key: String = ""
+## Optional multi-page dialogue; when non-empty it replaces the single `dialogue_key` page.
+@export var dialogue_keys: Array[String] = []
 @export var post_color: Color = Color(0.52, 0.34, 0.2, 1.0)
 @export var board_color: Color = Color(0.76, 0.56, 0.34, 1.0)
 @export var emblem_color: Color = Color(0.62, 0.86, 1.0, 1.0)
@@ -30,8 +35,7 @@ func _ready() -> void:
 		board_poly.color = board_color
 	if emblem_poly != null:
 		emblem_poly.color = emblem_color
-	if not prompt_key.is_empty():
-		Loc.configure_world_prompt(prompt_root, prompt_panel, prompt_label, prompt_key, false)
+	Loc.configure_world_prompt(prompt_root, prompt_panel, prompt_label, get_prompt_key(), false)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -57,10 +61,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		trigger_read()
 
 
+func get_prompt_key() -> String:
+	return prompt_key if not prompt_key.is_empty() else DEFAULT_PROMPT_KEY
+
+
+## Pages this sign plays: `dialogue_keys` when set, otherwise the single `dialogue_key`.
+func get_dialogue_lines() -> Array[String]:
+	if not dialogue_keys.is_empty():
+		return dialogue_keys.duplicate()
+	var lines: Array[String] = []
+	if not dialogue_key.is_empty():
+		lines.append(dialogue_key)
+	return lines
+
+
 func trigger_read() -> void:
 	interacted.emit()
-	if _world != null and not dialogue_key.is_empty():
-		var lines: Array[String] = [dialogue_key]
+	var lines := get_dialogue_lines()
+	if _world != null and not lines.is_empty():
 		_world.show_dialogue(lines)
 
 

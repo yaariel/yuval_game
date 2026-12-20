@@ -122,6 +122,7 @@ func _run_checks() -> void:
 	# 4. Boot World in Room 1 (verify dormant Fairy Arch landmark).
 	gs.intro_played = true
 	gs.room2_tutorial_played = true
+	gs.cavern1_tutorial_played = true
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
 	_check(world_scene != null, "Failed to load World.tscn")
 	if world_scene == null:

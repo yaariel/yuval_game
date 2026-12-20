@@ -34,7 +34,6 @@ polygon = PackedVector2Array(192, -240, 304, -240, 360, 224, 136, 224)
 
 [node name="FlightHintSign" parent="." instance=ExtResource("3_signpost")]
 position = Vector2(100, 224)
-prompt_key = "CAVERN5_HINT_PROMPT"
 dialogue_key = "CAVERN5_HINT_SIGN"
 post_color = Color(0.46, 0.36, 0.58, 1)
 board_color = Color(0.66, 0.74, 0.94, 1)

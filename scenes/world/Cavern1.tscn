@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern1.gd" id="1_cavern1"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/SunDoor.tscn" id="5_door"]
 [ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="6_chest"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="7_exit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="8_signpost"]
 
 [node name="Cavern1" type="Node2D"]
 script = ExtResource("1_cavern1")
@@ -68,6 +69,12 @@ target_spawn_name = "from_cavern_1"
 position = Vector2(632, 200)
 target_room_path = "res://scenes/world/Cavern2.tscn"
 target_spawn_name = "from_cavern_1"
+
+[node name="TutorialSign" parent="." instance=ExtResource("8_signpost")]
+position = Vector2(88, 224)
+post_color = Color(0.46, 0.36, 0.58, 1)
+board_color = Color(0.66, 0.74, 0.94, 1)
+emblem_color = Color(0.96, 0.88, 0.54, 1)
 
 [node name="Spawns" type="Node2D" parent="."]
 

@@ -79,6 +79,8 @@ var seen_cutscenes: Dictionary = {}
 var intro_played: bool = false
 ## Whether Room 2's Star Block tutorial dialogue has already been shown this session.
 var room2_tutorial_played: bool = false
+## Whether Cavern 1's mirror tutorial dialogue has already been shown.
+var cavern1_tutorial_played: bool = false
 ## Whether Room 5's one-way Fairy Arch shortcut to Room 1 has been activated.
 var fairy_arch_unlocked: bool = false
 ## Reserved for Phase 3 Mermaid; while false, PauseMenu map omits unopened chest markers.
@@ -264,6 +266,7 @@ func to_save_dict() -> Dictionary:
 		"seen_cutscenes": seen_cutscenes.duplicate(),
 		"intro_played": intro_played,
 		"room2_tutorial_played": room2_tutorial_played,
+		"cavern1_tutorial_played": cavern1_tutorial_played,
 		"fairy_arch_unlocked": fairy_arch_unlocked,
 		"has_treasure_compass": has_treasure_compass,
 	}
@@ -340,6 +343,7 @@ func from_save_dict(data: Dictionary) -> bool:
 	seen_cutscenes = next_cutscenes
 	intro_played = bool(data.get("intro_played", false))
 	room2_tutorial_played = bool(data.get("room2_tutorial_played", false))
+	cavern1_tutorial_played = bool(data.get("cavern1_tutorial_played", next_visited.has("cavern_1")))
 	fairy_arch_unlocked = bool(data.get("fairy_arch_unlocked", false))
 	has_treasure_compass = bool(data.get("has_treasure_compass", false))
 
@@ -380,5 +384,6 @@ func reset_for_tests() -> void:
 	seen_cutscenes.clear()
 	intro_played = false
 	room2_tutorial_played = false
+	cavern1_tutorial_played = false
 	fairy_arch_unlocked = false
 	has_treasure_compass = false

@@ -4,12 +4,27 @@ extends RoomBase
 ## Introduces pass-through rainbow beams (across a one-way ledge and entry walkway),
 ## a high ceiling flight-tease chest, and the first Unicorn-Dash CrystalMirror -> SunCrystal -> SunDoor circuit.
 
+const TUTORIAL_DIALOGUE_KEYS: Array[String] = ["CAVERN1_TUTORIAL_1"]
+
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var tutorial_sign: Signpost = $TutorialSign
 
 
 func _ready() -> void:
 	_build_tile_layers()
+	if tutorial_sign != null:
+		tutorial_sign.dialogue_keys = TUTORIAL_DIALOGUE_KEYS
+
+
+func on_room_entered(world: World, player: Player) -> void:
+	super.on_room_entered(world, player)
+	if tutorial_sign != null:
+		tutorial_sign.bind_world(world)
+	if not GameState.cavern1_tutorial_played and world != null:
+		GameState.cavern1_tutorial_played = true
+		player.set_input_enabled(false)
+		world.show_dialogue.call_deferred(TUTORIAL_DIALOGUE_KEYS)
 
 
 func _build_tile_layers() -> void:
