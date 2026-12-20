@@ -1121,6 +1121,8 @@ func _test_story5_cavern4_floating_mirrors(world, player, gs) -> void:
 		for _below_f in range(4):
 			await physics_frame
 		await process_frame
+		_check(player.is_on_floor() and absf(player.global_position.y - 224.0) <= 2.0,
+			"REQ-19-F2: Lily must stand on the floor under floating %s (on_floor=%s, y=%.1f)" % [mirror_name, str(player.is_on_floor()), player.global_position.y])
 		_check(player.input_enabled and not m.touch_area.overlaps_body(player) and not m.prompt_root.visible,
 			"REQ-19-F2: Lily below floating %s must not see its prompt (input=%s, visible=%s, y=%.1f)" % [mirror_name, str(player.input_enabled), str(m.prompt_root.visible), player.global_position.y])
 
