@@ -104,6 +104,8 @@ context:
 
 ## Plan Change Log
 
+- 2026-12-21 (after build, direct edit `2fcd17f`, user-requested): `REQ-23-F2` reversed to "no banner": `banner_key` removed from Caverns 1–5 and the `CAVERN*_BANNER` strings deleted. The Cavern 1 tests now assert no banner shows before or after the tutorial. The I/O matrix row above is left as approved.
+
 ## Review Triage Log
 
 Pass 1 (`quick`): 0 high, 0 medium, 4 low, 0 false, 0 maybe-false.

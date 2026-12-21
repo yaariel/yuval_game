@@ -26,7 +26,7 @@ Caverns 1–3 move every light puzzle's emitter into the ceiling, so light comes
 - **REQ-18-F3 — Reset-safe:** IF Lily presses grounded `ר` in a reworked Caverns 1–3 room, THEN the room shall keep an open exit or reset path.
 - **REQ-23 — Mirror tutorial:** WHEN Lily first enters Cavern 1, Cavern 1 shall open a one-page mirror tutorial dialogue.
 - **REQ-23-F1 — Once only:** IF Lily re-enters Cavern 1 or loads a save after the tutorial, THEN Cavern 1 shall skip the tutorial.
-- **REQ-23-F2 — Banner stays:** WHILE Lily plays Cavern 1, its existing `CAVERN1_BANNER` hint shall stay in the top bar, like Room 2's.
+- **REQ-23-F2 — No banner:** WHILE Lily plays Cavern 1, the top bar shall show no banner.
 - **REQ-27 — Re-readable signs:** Room 2 and Cavern 1 shall each hold a `Signpost` that replays that room's tutorial when Lily reads it.
 - **REQ-27-F1 — Same words:** WHEN Lily reads a tutorial sign, the sign shall show the same localization keys, in the same order, as that room's one-time tutorial.
 - **REQ-27-F2 — Where it fired:** Each tutorial sign shall stand near the room's entrance, before Room 2's first Star Block or Cavern 1's first mirror.
@@ -43,7 +43,7 @@ Caverns 1–3 move every light puzzle's emitter into the ceiling, so light comes
 | --- | --- | --- | --- |
 | REQ-18, REQ-18-F1 | Walk Caverns 1–3 | Every emitter sits in the ceiling; sideways beams start at a mirror under it | Manual run |
 | REQ-18-F2, REQ-18-F3 | Solve each Caverns 1–3 puzzle without Double Jump, pressing grounded `ר` mid-puzzle | Each solves with Dash and blocks; `ר` never traps Lily | Headless suites + manual run |
-| REQ-23, REQ-23-F2 | New save, enter Cavern 1 | The mirror tutorial opens once; after closing it Lily can move and the `CAVERN1_BANNER` hint shows | Headless test + manual run |
+| REQ-23, REQ-23-F2 | New save, enter Cavern 1 | The mirror tutorial opens once; after closing it Lily can move and no top banner shows | Headless test + manual run |
 | REQ-23-F1 | Leave and re-enter Cavern 1; reload the save | No tutorial | Headless test |
 | REQ-27, REQ-27-F1, REQ-27-F3 | Read the Room 2 sign, then the Cavern 1 sign | Room 2's sign plays both block pages in order; Cavern 1's plays the mirror page; the words match the one-time tutorials | Headless test |
 | REQ-27-F2 | Walk into Room 2 and Cavern 1 from their entrances | Each sign stands before the first block / first mirror | Manual run |
@@ -59,6 +59,7 @@ Verify: On a new save, Lily enters Cavern 1, reads the one-page mirror tutorial,
 
 ## Notes
 
+- Decision (2026-12-21): `REQ-23-F2` changed from "banner stays" to "no banner": the user removed the banners from every cavern. Supersedes the 2026-12-20 note that the banner stays. Built after this story, in `2fcd17f`.
 - Decision (2026-12-20): A one-time text tutorial, built like Room 2's, replaces the Cavern 1 hat cutscene. This supersedes the 2026-12-18 decisions that the cutscene, not text, teaches mirrors, that it shows no text, and that this story builds the hat's fly-away for Story 8. The old REQ-23-F1 to F8 (hat dash, door relock, fly-away, freeze, reset-keeps-lock) are dropped.
 - Decision (2026-12-20): Both tutorials (Room 2 blocks, Cavern 1 mirrors) get a re-readable sign so the player can read them again whenever she wants. The sign plays the same keys as the tutorial, so the wording lives in one place.
 - Decision (2026-12-20): The Cavern 1 tutorial is one page, because mirrors have one verb (dash). The banner stays, as in Room 2.

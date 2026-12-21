@@ -59,5 +59,6 @@ Verify: Entering Cavern 4, the pan lingers on the altar and on the hat with its 
 
 ## Notes
 
+- Decision (2026-12-21): After this story was built, the user asked for bigger clouds: about 56x24 pixels (was about 32x14). A spotlight's lamp hides once its cloud shows, and the column and bolt start at the cloud's base, so nothing draws on top of the cloud. Built in `2fcd17f`.
 - Decision (2026-12-18): A bolt shows on every strike, not only on hits, so danger is visible before contact.
 - Decision (2026-12-18): Hold lengths confirmed: altar 1.0 s, hat 1.5 s, rage 2.5 s, Room 4 about 1.2 s (today 0.5 / 0.8 / 1.5 / 0.8); tune after the playtest.

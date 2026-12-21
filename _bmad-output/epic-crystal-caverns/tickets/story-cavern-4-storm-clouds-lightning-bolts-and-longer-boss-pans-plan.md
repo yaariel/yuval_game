@@ -117,6 +117,7 @@ context:
 ## Plan Change Log
 
 - 2026-12-21 (review pass 1, patched in place): The Code Map said to roll the clouds in before the rage pan over 0.5 s, from y -24. That finished as the camera arrived, so the motion happened off screen (REQ-24-F4). Amended in code: `_on_rage_framed()` (the pan step callback) starts the roll-in and the demo strike; `RAGE_CLOUD_ROLL_IN` is 0.8 s; the roll-in starts at y -12, so it stays inside the view (top at world y -111). KEEP: hold constants, raised rage target, bolt tied to `STRIKE`, telegraph darkness.
+- 2026-12-21 (after build, direct edit `2fcd17f`, user-requested): `StormCloud` puffs enlarged to about 56x24 cells (`BOTTOM_Y` 10). `CLOUD_REST_Y` is now 4 and the new `COLUMN_TOP_Y` (cloud rest + base, 14) is the top of the column, its hit rect and the bolt. The lamp hides while the cloud is visible. The hat's cloud moved to (0,-14). The test now expects rest y 4, a hidden lamp and the column starting at the cloud's base; all seven suites green.
 
 ## Review Triage Log
 
