@@ -14,6 +14,8 @@ const HAT_FLIGHT_DURATION := 2.5
 const SKY_LANDING_SPAWN := "from_cavern_5"
 const HAT_START_OFFSET := Vector2(-24.0, -40.0)
 const HAT_EXIT_MARGIN := 48.0
+## Share of the flight speed that is constant; the rest ramps up, so the hat ends ~3x faster than it starts.
+const HAT_START_SPEED_SHARE := 0.5
 
 ## The hat that flies off left on the first landing from Cavern 5's skylight (REQ-26).
 @export var fleeing_hat_scene: PackedScene
@@ -61,9 +63,16 @@ func _play_hat_flight(player: Player) -> void:
 	_fleeing_hat = hat
 	play_camera_pan([{"target": player.global_position, "duration": 0.01, "hold": HAT_FLIGHT_DURATION}], Callable(), 0.01)
 	var exit_x := _clamp_camera_center(player.global_position).x - _get_viewport_size().x * 0.5 - HAT_EXIT_MARGIN
+	var start_x := hat.global_position.x
 	var tween := hat.create_tween()
-	tween.tween_property(hat, "global_position:x", exit_x, HAT_FLIGHT_DURATION)
+	tween.tween_method(func(t: float) -> void:
+		hat.global_position.x = lerpf(start_x, exit_x, _hat_flight_progress(t)), 0.0, 1.0, HAT_FLIGHT_DURATION)
 	tween.tween_callback(hat.queue_free)
+
+
+## Gentle speed-up: velocity runs from 0.5x to 1.5x of the average across the flight.
+func _hat_flight_progress(t: float) -> float:
+	return HAT_START_SPEED_SHARE * t + (1.0 - HAT_START_SPEED_SHARE) * t * t
 
 
 func get_fleeing_hat() -> Node2D:

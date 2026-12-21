@@ -29,7 +29,7 @@ Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, inte
 | Beam direction pulses | Small rainbow pixel dots travelling along every `LightEmitter` beam segment (`scripts/objects/LightEmitter.gd`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
 | `StormCloud` | Puffy purple storm cloud behind Cavern 4's `CavernStormHat` and over each `CeilingSpotlight`, darkening while a strike is telegraphed (`scripts/boss/StormCloud.gd`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
 | Spotlight bolt | Pale-yellow zigzag lightning bolt shown down a `CeilingSpotlight` column on every strike (`scripts/boss/CeilingSpotlight.gd`) | Original, drawn in code (`Line2D`) at the 16x16 grid scale | This project | CC0 1.0 |
-| `FleeingHat` | The Wizard's Hat on its storm cloud, flying off left above Room 5's sky landing (`scenes/objects/FleeingHat.tscn`; polygons copied from `CavernStormHat`, cloud is `StormCloud`) | Original, drawn with `Polygon2D` and in code at the 16x16 grid scale | This project | CC0 1.0 |
+| `FleeingHat` | The Wizard's Hat speeding off left above Room 5's sky landing (`scenes/objects/FleeingHat.tscn`; polygons copied from the Room 6 `WizardHat`) | Original, drawn with `Polygon2D` and in code at the 16x16 grid scale | This project | CC0 1.0 |
 
 ## Fonts (`assets/fonts/`)
 

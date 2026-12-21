@@ -1125,8 +1125,11 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 		and String(autosave.get("current_spawn_name", "")) == "from_cavern_5",
 		"REQ-26-F1: The flag must be set before the landing autosave (flag=%s, save=%s)" % [str(gs.glade_hat_flight_played), str(autosave.get("glade_hat_flight_played"))])
 	var hat = r5.get_fleeing_hat()
-	_check(hat != null and hat.get_node_or_null("HatVisual") != null and hat.get_node_or_null("StormCloud") != null,
-		"REQ-26: First skylight landing must spawn the FleeingHat (HatVisual + StormCloud)")
+	_check(hat != null and hat.get_node_or_null("HatVisual/GoldBand") != null and hat.get_node_or_null("StormCloud") == null,
+		"REQ-26: First skylight landing must spawn the FleeingHat with the unicorn-fight WizardHat model (no storm cloud)")
+	_check(r5._hat_flight_progress(0.5) < 0.5 and is_equal_approx(r5._hat_flight_progress(1.0), 1.0)
+		and r5._hat_flight_progress(1.0) - r5._hat_flight_progress(0.9) > 1.5 * r5._hat_flight_progress(0.1),
+		"REQ-26: The hat must speed up as it flies (progress curve is ease-in)")
 	_check(not player.input_enabled and r5.is_camera_pan_active(), "REQ-26-F2: Input must be off while the hat flies")
 	_check(is_equal_approx(r5.HAT_FLIGHT_DURATION, 2.5), "REQ-26-F2: HAT_FLIGHT_DURATION must be 2.5s")
 	var hat_labels := 0
