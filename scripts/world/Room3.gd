@@ -12,6 +12,7 @@ var _player_at_shrine: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var wizard_hat: WizardHat = $WizardHat
 @onready var star_shrine_arch: Area2D = $StarShrineArch
 @onready var shrine_badge_root: Control = $StarShrineArch/OptionalBadgeRoot
@@ -97,12 +98,14 @@ func _on_moon_button_locked(button_key: String) -> void:
 
 func _build_tile_layers() -> void:
 	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		TileKit.place_floor_span(solid_tiles, 0, 45, 14)
 
-		# Stone arch directly above MoonWall (col 35, rows 0..10 => y=0..176) so it cannot be jumped over.
-		TileKit.fill_column(solid_tiles, 35, 0, 11)
+		# Stone arch directly above MoonWall (col 35, rows 7..10 => y=112..176) so it cannot be jumped over:
+		# its top stays 39px above the 151 peak from StarBlock1 pushed to the MoonWall.
+		TileKit.fill_column(solid_tiles, 35, 7, 11)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# Stepping ledges on the left up to the high dash-launch platform (y=224 -> 192 -> 160 -> 128).
@@ -111,3 +114,13 @@ func _build_tile_layers() -> void:
 		TileKit.place_one_way_ledge(one_way_ledges, 5, 8, 8)
 		# High treasure platform across a 112px Unicorn-Dash-only gap (cols 16..21, y=128).
 		TileKit.place_one_way_ledge(one_way_ledges, 16, 21, 8)
+
+	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
+		# Sky lane (REQ-15). On-ramp row 2 (y=32), the lowest cloud: 96px above the y=128 ledges.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 15, 20, 2)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 11, 19, -3)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 32, -2)
+		# Arrival cloud (y=-48) at the right edge: sky_from_room_4 spawn.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 37, 45, -3)
+		# Exit cloud (y=-32) at the left edge: sky_from_room_2 spawn, leads into Room 2's sky.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 0, 7, -2)

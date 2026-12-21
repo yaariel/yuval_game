@@ -12,6 +12,7 @@ const TUTORIAL_DIALOGUE_KEYS: Array[String] = [
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var tutorial_sign: Signpost = $TutorialSign
 
 
@@ -33,6 +34,7 @@ func on_room_entered(world: World, player: Player) -> void:
 
 func _build_tile_layers() -> void:
 	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Main glade floor: cols 0..39, grass top at row 14 (y=224). Left side is open to Room 1.
@@ -45,11 +47,23 @@ func _build_tile_layers() -> void:
 		# Cave back wall (col 39, rows 11..13) seals the alcove; top-right above cave roof is open to Room 3.
 		TileKit.fill_column(solid_tiles, 39, 11, 14, TileKit.DIRT_RIGHT)
 
-		# Upper stone arch directly above MoonWall (col 35, rows 0..6 => y=0..112) so it cannot be jumped over.
-		TileKit.fill_column(solid_tiles, 35, 0, 7)
+		# Upper stone arch directly above MoonWall (col 35, rows 3..6 => y=48..112) so it cannot be jumped over:
+		# its top stays 39px above the 87 peak from StarBlock2 pushed onto the roof at MoonButton1.
+		TileKit.fill_column(solid_tiles, 35, 3, 7)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# High one-way ledge (cols 21..29 => x=336..480, y=160, 64px above floor) — too tall for a floor jump (~57px),
 		# so Lily pushes StarBlock1 underneath and uses it as a stepping platform to reach the upper MoonButton/MoonWall puzzle.
 		TileKit.place_one_way_ledge(one_way_ledges, 21, 29, 10)
 		one_way_ledges.set_cell(Vector2i(29, 10), 0, TileKit.LEDGE_MID)
+
+	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
+		# Sky lane (REQ-15). On-ramp row 4 (y=64), the lowest cloud: 96px above the y=160 ledge/roof
+		# and 80px above StarBlock2's top (y=144).
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 27, 4)
+		# Mid cloud (y=-32) holding CloudyPeaksChest.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 18, 26, -2)
+		# Arrival cloud (y=-48) at the right edge: sky_from_room_3 spawn.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 31, 39, -3)
+		# Exit cloud (y=-48) at the left edge: sky_from_room_1 spawn, leads into Room 1's sky.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 0, 13, -3)

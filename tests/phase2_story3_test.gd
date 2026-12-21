@@ -157,11 +157,15 @@ func _run() -> void:
 	# 10. REQ-15: Cavern 1 high chest reachability with Double Jump.
 	await _test_cavern1_high_chest(world, player)
 
-	# 11. REQ-15: Cavern 5 skylight shaft -> Room 1 Pinkish Cloud Canopy, Cloudy Peaks shortcut, Flower Pier, Pause Map.
-	await _test_cavern5_and_room1_canopy(world, player)
+	# 11. REQ-15: Cavern 5 skylight shaft -> Room 5 landing cloud and return arch, lane chests in Rooms 4/2,
+	# Room 1's Cloudy Peaks terrace and Flower Pier, Pause Map.
+	await _test_cavern5_and_room5_landing(world, player)
 
 	# 12. Story 7 (REQ-24, REQ-24-F1..F6, REQ-25, REQ-25-F1..F4): storm clouds, bolts and longer pans.
 	await _test_story7_storm_clouds_and_pans(world, player, gs)
+
+	# 13. Story 8 (REQ-15, REQ-15-F2..F5, REQ-26, REQ-26-F1..F3): glade sky lane, sky doorways, hat flight.
+	await _test_story8_glade_sky_lane(world, player, gs, sm)
 
 	world.queue_free()
 	await process_frame
@@ -566,7 +570,8 @@ func _test_cavern1_high_chest(world, player) -> void:
 		"REQ-15: Cavern1 FlightTeaseChest ledge (y=80) must be reachable with Double Jump (y=%.1f)" % player.global_position.y)
 
 
-func _test_cavern5_and_room1_canopy(world, player) -> void:
+func _test_cavern5_and_room5_landing(world, player) -> void:
+	var gs = root.get_node("GameState")
 	world.load_room("res://scenes/world/Cavern5.tscn", "from_cavern_4")
 	await process_frame
 	await process_frame
@@ -574,19 +579,48 @@ func _test_cavern5_and_room1_canopy(world, player) -> void:
 	var c5 = world.current_room
 	_check(c5.room_id == "cavern_5", "Expected Cavern5 room")
 	_check(not _has_rigid_body(c5), "INV-4: Cavern5 must contain zero RigidBody2D")
-	var sky_exit = c5.get_node_or_null("ExitToRoom1Sky")
-	_check(sky_exit != null and sky_exit.target_room_path == "res://scenes/world/Room1.tscn" and sky_exit.target_spawn_name == "from_cavern_5",
-		"REQ-15: Cavern5 ExitToRoom1Sky must target Room1.tscn spawn from_cavern_5")
+	var sky_exit = c5.get_node_or_null("ExitToRoom5Sky")
+	_check(sky_exit != null and sky_exit.target_room_path == "res://scenes/world/Room5.tscn" and sky_exit.target_spawn_name == "from_cavern_5",
+		"REQ-15: Cavern5 ExitToRoom5Sky must target Room5.tscn spawn from_cavern_5")
+	_check(c5.get_node_or_null("ExitToRoom1Sky") == null and c5.get_node_or_null("Spawns/from_room_5") != null
+		and c5.get_node_or_null("Spawns/from_room_1") == null,
+		"REQ-15-F7: Cavern5 must name its skylight exit ExitToRoom5Sky and its return spawn from_room_5")
 
-	# Transition out of Cavern 5 skylight into Room 1 -> lands directly on a walkable Pinkish Cloud!
-	world.load_room("res://scenes/world/Room1.tscn", "from_cavern_5")
+	# Transition out of Cavern 5 skylight into Room 5 -> lands directly on a walkable Pinkish Cloud!
+	# The hat flight is covered by the Story 8 checks; here it has already played.
+	gs.glade_hat_flight_played = true
+	world.load_room("res://scenes/world/Room5.tscn", "from_cavern_5")
 	await process_frame
 	await process_frame
 	await _step_physics(6)
+	var r5 = world.current_room
+	_check(r5.room_id == "room_5", "REQ-15: Cavern5 skylight must exit into Room5")
+	_check(player.is_on_floor() and absf(player.global_position.y - (-32.0)) < 2.0,
+		"REQ-15: Exiting Cavern5 must land Lily directly on walkable Pinkish Cloud at y=-32 (y=%.1f, floor=%s)" % [player.global_position.y, str(player.is_on_floor())])
+	_check(r5.pink_cloud_tiles != null
+		and r5.pink_cloud_tiles.get_cell_source_id(r5.pink_cloud_tiles.local_to_map(player.global_position + Vector2(0.0, 1.0))) != -1,
+		"REQ-15: Room5 skylight landing must be a PinkCloudTiles cell")
+	_check(player.input_enabled and r5.get_fleeing_hat() == null, "REQ-26-F1: No hat and input on once the flight has played")
+	var r5_arch_exit = r5.get_node_or_null("ExitToCavern5")
+	_check(r5.get_node_or_null("SkyReturnArch") != null and r5_arch_exit != null
+		and r5_arch_exit.target_room_path == "res://scenes/world/Cavern5.tscn" and r5_arch_exit.target_spawn_name == "from_room_5"
+		and not r5_arch_exit.ignore_height,
+		"REQ-15-F7: Room5 must hold SkyReturnArch + ExitToCavern5 (Cavern5.tscn / from_room_5, ignore_height = false)")
+
+	# Room 1 keeps its canopy but no longer holds the return arch or the moved chests.
+	world.load_room("res://scenes/world/Room1.tscn", "start")
+	await process_frame
+	await process_frame
+	await _step_physics(4)
 	var r1 = world.current_room
-	_check(r1.room_id == "room_1", "REQ-15: Cavern5 skylight must exit into Room1")
-	_check(player.is_on_floor() and absf(player.global_position.y - (-64.0)) < 2.0,
-		"REQ-15: Exiting Cavern5 must land Lily directly on walkable Pinkish Cloud at y=-64 (y=%.1f, floor=%s)" % [player.global_position.y, str(player.is_on_floor())])
+	_check(r1.room_id == "room_1", "Expected room_1 for the canopy checks")
+	_check(r1.get_node_or_null("SkyReturnArch") == null and r1.get_node_or_null("ExitToCavern5") == null
+		and r1.get_node_or_null("Spawns/from_cavern_5") == null,
+		"REQ-15-F7: Room1 must have no SkyReturnArch, ExitToCavern5 or from_cavern_5 spawn")
+	_check(r1.get_node_or_null("GladeCanopyChest") == null and r1.get_node_or_null("CloudyPeaksChest") == null,
+		"REQ-15-F8: GladeCanopyChest and CloudyPeaksChest must have moved out of Room1")
+	_check(r1.pink_cloud_tiles.get_cell_source_id(Vector2i(31, -4)) != -1 and r1.pink_cloud_tiles.get_cell_source_id(Vector2i(39, -4)) != -1,
+		"REQ-15: Room1 right pink cloud must span cols 31..39 at row -4")
 
 	# Verify Double Jump from Room 1's y=128 ledge reaches the lowest Pinkish Cloud (y=32)!
 	player.place_at(Vector2(400.0, 128.0))
@@ -610,17 +644,15 @@ func _test_cavern5_and_room1_canopy(world, player) -> void:
 	_check(landed_pink_cloud,
 		"REQ-15: With pegasus_flight, Double Jump from y=128 ledge must land on Room1's lowest pink cloud y=32 (y=%.1f)" % player.global_position.y)
 
-	# Verify GladeCanopyChest (wings_pegasus), CloudyPeaksChest (cloud_bow), CloudyPeaksSign, and FlowerPier.
-	var canopy_chest = r1.get_node_or_null("GladeCanopyChest")
-	var peaks_chest = r1.get_node_or_null("CloudyPeaksChest")
+	# REQ-15-F6: Cloudy Peaks terrace (the lane's last cloud) holds CloudyPeaksSign; FlowerPier stays.
 	var peaks_sign = r1.get_node_or_null("CloudyPeaksSign")
 	var flower_pier = r1.get_node_or_null("FlowerPier")
-	_check(canopy_chest != null and canopy_chest.reward_outfit_id == "wings_pegasus",
-		"REQ-15: Room1 GladeCanopyChest must grant wings_pegasus")
-	_check(peaks_chest != null and peaks_chest.reward_outfit_id == "cloud_bow",
-		"REQ-15: Room1 CloudyPeaksChest must grant cloud_bow")
 	_check(peaks_sign != null and flower_pier != null,
 		"REQ-15: Room1 must include CloudyPeaksSign and FlowerPier")
+	if peaks_sign != null:
+		_check(r1.pink_cloud_tiles.get_cell_source_id(r1.pink_cloud_tiles.local_to_map(peaks_sign.global_position + Vector2(0.0, 1.0))) != -1
+			and is_equal_approx(peaks_sign.global_position.y, -144.0),
+			"REQ-15-F6: CloudyPeaksSign must stand on the y=-144 Cloudy Peaks terrace cloud")
 
 	# Verify world prompts stay inside Room1 camera_bounds!
 	var r1_bounds := Rect2(r1.camera_bounds)
@@ -644,16 +676,76 @@ func _test_cavern5_and_room1_canopy(world, player) -> void:
 	world.dialogue_box.close()
 	await process_frame
 
-	# Pause Menu World Map & Locket check: cavern_4 & cavern_5 displayed on map, Clue #2 in Locket.
+	# REQ-15-F8: moved chests keep their ids, rewards and dialogue.
+	world.load_room("res://scenes/world/Room4.tscn", "from_room_3")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var canopy_chest = world.current_room.get_node_or_null("GladeCanopyChest")
+	_check(canopy_chest != null and canopy_chest.chest_id == "room_1:pegasus_wings_chest"
+		and canopy_chest.reward_outfit_id == "wings_pegasus" and canopy_chest.dialogue_key == "CHEST_WINGS_PEGASUS_FOUND"
+		and canopy_chest.position == Vector2(440, -48),
+		"REQ-15-F8: Room4 GladeCanopyChest must keep id/reward/dialogue at (440, -48)")
+	if canopy_chest != null:
+		_check(world.current_room.pink_cloud_tiles.get_cell_source_id(world.current_room.pink_cloud_tiles.local_to_map(canopy_chest.global_position + Vector2(0.0, 1.0))) != -1,
+			"REQ-15-F8: GladeCanopyChest must sit on a Room4 lane cloud")
+		canopy_chest.open_chest()
+		await process_frame
+		_check(gs.is_chest_opened("room_1:pegasus_wings_chest") and gs.unlocked_outfits.has("wings_pegasus"),
+			"REQ-15-F8: Opening GladeCanopyChest must record its id and unlock wings_pegasus")
+		_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CHEST_WINGS_PEGASUS_FOUND"),
+			"REQ-15-F8: GladeCanopyChest must show CHEST_WINGS_PEGASUS_FOUND")
+		world.dialogue_box.close()
+		await process_frame
+
+	world.load_room("res://scenes/world/Room2.tscn", "from_room_1")
+	await process_frame
+	await process_frame
+	await physics_frame
+	var peaks_chest = world.current_room.get_node_or_null("CloudyPeaksChest")
+	_check(peaks_chest != null and peaks_chest.chest_id == "room_1:cloud_bow_chest"
+		and peaks_chest.reward_outfit_id == "cloud_bow" and peaks_chest.dialogue_key == "CHEST_CLOUD_BOW_FOUND"
+		and peaks_chest.position == Vector2(360, -32),
+		"REQ-15-F8: Room2 CloudyPeaksChest must keep id/reward/dialogue at (360, -32)")
+	if peaks_chest != null:
+		_check(world.current_room.pink_cloud_tiles.get_cell_source_id(world.current_room.pink_cloud_tiles.local_to_map(peaks_chest.global_position + Vector2(0.0, 1.0))) != -1,
+			"REQ-15-F8: CloudyPeaksChest must sit on a Room2 lane cloud")
+		peaks_chest.open_chest()
+		await process_frame
+		_check(gs.is_chest_opened("room_1:cloud_bow_chest") and gs.unlocked_outfits.has("cloud_bow"),
+			"REQ-15-F8: Opening CloudyPeaksChest must record its id and unlock cloud_bow")
+		_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CHEST_CLOUD_BOW_FOUND"),
+			"REQ-15-F8: CloudyPeaksChest must show CHEST_CLOUD_BOW_FOUND")
+		world.dialogue_box.close()
+		await process_frame
+	# An old save that already opened the chest keeps it open in its new room.
+	world.load_room("res://scenes/world/Room2.tscn", "from_room_1")
+	await process_frame
+	await process_frame
+	var reloaded_chest = world.current_room.get_node_or_null("CloudyPeaksChest")
+	_check(reloaded_chest != null and reloaded_chest.is_opened(), "REQ-15-F8: An already-opened CloudyPeaksChest must stay open")
+
+	# Pause Menu World Map & Locket check: cavern_4, cavern_5 and room_5 displayed on map, Clue #2 in Locket.
 	world.pause_menu.open()
 	await process_frame
 	var map_rooms: Array[String] = world.pause_menu.get_displayed_map_rooms()
-	_check(map_rooms.has("cavern_4") and map_rooms.has("cavern_5"),
-		"REQ-15: PauseMenu World Map must show visited cavern_4 and cavern_5 (got %s)" % str(map_rooms))
+	_check(map_rooms.has("cavern_4") and map_rooms.has("cavern_5") and map_rooms.has("room_5"),
+		"REQ-15: PauseMenu World Map must show visited cavern_4, cavern_5 and room_5 (got %s)" % str(map_rooms))
 	var locket_states: Array[Dictionary] = world.pause_menu.get_locket_slot_states()
 	_check(locket_states.size() >= 2 and bool(locket_states[1].get("collected", false)) and bool(locket_states[1].get("has_texture", false)),
 		"REQ-13: PauseMenu Locket slot 2 must display collected clue_straw_hat with texture")
 	world.pause_menu.close()
+	await process_frame
+
+	# REQ-15-F9: map links cavern_5 <-> room_5, no room_1 sky link, room count unchanged.
+	var graph = load("res://scripts/world/RoomGraph.gd")
+	var c5_links: Array = graph.get_room("cavern_5").get("connections", [])
+	var r5_links: Array = graph.get_room("room_5").get("connections", [])
+	var r1_links: Array = graph.get_room("room_1").get("connections", [])
+	_check(c5_links.has("room_5") and r5_links.has("cavern_5") and not c5_links.has("room_1") and not r1_links.has("cavern_5"),
+		"REQ-15-F9: RoomGraph must link cavern_5 <-> room_5 and drop the room_1 sky link (c5=%s, r5=%s, r1=%s)" % [str(c5_links), str(r5_links), str(r1_links)])
+	_check(graph.get_all_room_ids().size() == 11 and graph.ROOMS.size() == 11,
+		"REQ-15-F9: RoomGraph room count must stay 11")
 
 
 # --- Story 7: Cavern 4 storm clouds, lightning bolts and longer boss pans ------------------------
@@ -900,6 +992,366 @@ func _test_story7_storm_clouds_and_pans(world, player, gs) -> void:
 	_check(clouds_gone, "REQ-24-F1: deactivate() must hide spotlight clouds and bolts")
 	hat.dismiss(true)
 	_check(hat_cloud != null and not hat_cloud.is_visible_in_tree(), "REQ-24: Hat cloud must hide when the hat is dismissed")
+
+
+# --- Story 8: glade sky lane from Cavern 5 above Room 5 back to Room 1 ----------------------------
+# Constants are read through instances (r5.HAT_FLIGHT_DURATION, exit.SKY_ABOVE_Y), not class names.
+
+func _load_and_settle(world, path: String, spawn: String) -> void:
+	world.load_room(path, spawn)
+	await process_frame
+	await process_frame
+	await _step_physics(4)
+
+
+func _story8_setup(gs) -> void:
+	gs.reset_for_tests()
+	gs.intro_played = true
+	gs.room2_tutorial_played = true
+	gs.cavern1_tutorial_played = true
+	gs.unlock_ability("unicorn_dash")
+	gs.unlock_ability("pegasus_flight")
+	gs.collect_clue("clue_sunflower_necklace")
+	gs.collect_clue("clue_straw_hat")
+
+
+func _close_open_modals(world) -> void:
+	if world.dialogue_box.is_open():
+		world.dialogue_box.close()
+	if world.clue_popup.is_open():
+		world.clue_popup.close()
+	await process_frame
+	await process_frame
+
+
+## Jump (with an optional air-dash at the peak) from `stand`, optionally holding `move_dir`.
+## Returns {min_y, max_x, min_x, room_id}; stops early once Lily lands back on a floor.
+func _physics_jump(world, player, stand: Vector2, move_dir: int, dash: bool, double_jump: bool) -> Dictionary:
+	player.place_at(stand)
+	await _step_physics(4)
+	var start_room: String = world.current_room.room_id
+	var on_start: bool = player.is_on_floor() and absf(player.global_position.y - stand.y) < 2.0
+	var move_action := "move_right" if move_dir > 0 else "move_left"
+	if move_dir != 0:
+		Input.action_press(move_action)
+	Input.action_press("jump")
+	var min_y: float = player.global_position.y
+	var max_x: float = player.global_position.x
+	var min_x: float = player.global_position.x
+	var landed_y := INF
+	for i in range(70):
+		await physics_frame
+		if world.current_room == null or world.current_room.room_id != start_room:
+			break
+		min_y = minf(min_y, player.global_position.y)
+		max_x = maxf(max_x, player.global_position.x)
+		min_x = minf(min_x, player.global_position.x)
+		if i == 17:
+			Input.action_release("jump")
+			if dash:
+				Input.action_press("dash")
+		elif i == 19:
+			if dash:
+				Input.action_release("dash")
+			if double_jump:
+				Input.action_press("jump")
+		elif i == 34 and double_jump:
+			Input.action_release("jump")
+		if i > 22 and player.is_on_floor():
+			landed_y = player.global_position.y
+			break
+	Input.action_release("jump")
+	Input.action_release("dash")
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	await process_frame
+	await physics_frame
+	return {
+		"on_start": on_start,
+		"min_y": min_y,
+		"max_x": max_x,
+		"min_x": min_x,
+		"landed_y": landed_y,
+		"room_id": world.current_room.room_id if world.current_room != null else "",
+	}
+
+
+func _lowest_cloud_top(room) -> float:
+	var lowest := -INF
+	if room.pink_cloud_tiles == null:
+		return lowest
+	for cell: Vector2i in room.pink_cloud_tiles.get_used_cells():
+		lowest = maxf(lowest, float(cell.y * 16))
+	return lowest
+
+
+func _on_pink_cloud(room, pos: Vector2) -> bool:
+	var tiles: TileMapLayer = room.get_node_or_null("PinkCloudTiles") as TileMapLayer
+	if tiles == null:
+		return false
+	return tiles.get_cell_source_id(tiles.local_to_map(tiles.to_local(pos + Vector2(0.0, 1.0)))) != -1
+
+
+func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
+	await _close_open_modals(world)
+	_story8_setup(gs)
+
+	# --- REQ-15, REQ-26, REQ-26-F2, REQ-26-F3: first skylight exit plays the hat flight ---------------
+	await _load_and_settle(world, "res://scenes/world/Cavern5.tscn", "from_room_5")
+	await _close_open_modals(world)
+	_check(world.current_room.room_id == "cavern_5" and player.global_position.distance_to(world.current_room.get_spawn_position("from_room_5")) < 24.0,
+		"REQ-15-F7: Cavern5 from_room_5 spawn must place Lily in Cavern 5")
+	await _step_physics(20)
+	var sky_exit = world.current_room.get_node("ExitToRoom5Sky")
+	sm.auto_save_enabled = true
+	player.place_at(sky_exit.global_position + Vector2(0.0, 4.0))
+	var arrived := false
+	for _f in range(20):
+		await physics_frame
+		await process_frame
+		if world.current_room != null and world.current_room.room_id == "room_5":
+			arrived = true
+			break
+	sm.auto_save_enabled = false
+	var r5 = world.current_room
+	_check(arrived, "REQ-15: Entering Cavern5/ExitToRoom5Sky must load Room5")
+	if not arrived:
+		return
+	var autosave_result: Dictionary = sm.read_slot_data("autosave")
+	var autosave: Dictionary = autosave_result.get("data", {})
+	_check(bool(autosave_result.get("ok", false)), "REQ-26-F1: The landing autosave must be written and readable")
+	sm.delete_slot("autosave")
+	_check(gs.glade_hat_flight_played and bool(autosave.get("glade_hat_flight_played", false))
+		and String(autosave.get("current_spawn_name", "")) == "from_cavern_5",
+		"REQ-26-F1: The flag must be set before the landing autosave (flag=%s, save=%s)" % [str(gs.glade_hat_flight_played), str(autosave.get("glade_hat_flight_played"))])
+	var hat = r5.get_fleeing_hat()
+	_check(hat != null and hat.get_node_or_null("HatVisual") != null and hat.get_node_or_null("StormCloud") != null,
+		"REQ-26: First skylight landing must spawn the FleeingHat (HatVisual + StormCloud)")
+	_check(not player.input_enabled and r5.is_camera_pan_active(), "REQ-26-F2: Input must be off while the hat flies")
+	_check(is_equal_approx(r5.HAT_FLIGHT_DURATION, 2.5), "REQ-26-F2: HAT_FLIGHT_DURATION must be 2.5s")
+	var hat_labels := 0
+	if hat != null:
+		for n in hat.find_children("*", "Label", true, false):
+			hat_labels += 1
+		for n in hat.find_children("*", "RichTextLabel", true, false):
+			hat_labels += 1
+	_check(hat_labels == 0, "INV-3: The FleeingHat must carry no player-facing text")
+	var flight_start := Time.get_ticks_msec()
+	var input_frozen := true
+	var dialogue_seen := false
+	var hat_left_view := false
+	var hat_moved_left := true
+	var last_hat_x: float = hat.global_position.x if hat != null else 0.0
+	var paused_once := false
+	var landed_on_cloud := false
+	var deadline := flight_start + 6000
+	while r5.is_camera_pan_active() and Time.get_ticks_msec() < deadline:
+		var elapsed := Time.get_ticks_msec() - flight_start
+		if not paused_once and elapsed > 700:
+			paused_once = true
+			world.open_pause_menu()
+			await process_frame
+			await process_frame
+			world.pause_menu.close()
+			await process_frame
+		if player.input_enabled:
+			input_frozen = false
+		if world.dialogue_box.is_open():
+			dialogue_seen = true
+		var h = r5.get_fleeing_hat()
+		if h != null:
+			if h.global_position.x > last_hat_x + 0.01:
+				hat_moved_left = false
+			last_hat_x = h.global_position.x
+			var view := _camera_view_rect(player)
+			if h.global_position.x + 32.0 < view.position.x:
+				hat_left_view = true
+		await process_frame
+	var flight_ms := Time.get_ticks_msec() - flight_start
+	await process_frame
+	await process_frame
+	_check(not r5.is_camera_pan_active(), "REQ-26-F2: The hat-flight hold must finish")
+	_check(flight_ms >= 2300, "REQ-26-F2: The hat flight must hold input for about 2.5s (took %d ms)" % flight_ms)
+	_check(input_frozen, "REQ-26-F2: Input must stay off for the whole flight, including across a pause")
+	_check(paused_once, "REQ-26-F2: The pause check must have run during the flight")
+	_check(hat_moved_left and hat_left_view, "REQ-26-F3: The hat must fly left until it is outside the camera view")
+	_check(r5.get_fleeing_hat() == null, "REQ-26-F3: The hat must be freed after the flight")
+	_check(player.input_enabled, "REQ-26-F3: Input must return when the flight ends")
+	_check(not dialogue_seen and not world.dialogue_box.is_open(), "INV-3: No dialogue may appear during the hat flight")
+	await _step_physics(4)
+	landed_on_cloud = player.is_on_floor() and _on_pink_cloud(r5, player.global_position)
+	_check(landed_on_cloud, "REQ-15: Lily must stand on Room5's landing cloud after the flight (pos=%s)" % str(player.global_position))
+
+	# REQ-15-F7: walking into the return arch on the landing cloud goes back to Cavern 5 at from_room_5.
+	await _step_physics(16)
+	Input.action_press("move_right")
+	var back_in_c5 := false
+	for _f in range(90):
+		await physics_frame
+		await process_frame
+		if is_instance_valid(world.current_room) and world.current_room.room_id == "cavern_5":
+			back_in_c5 = true
+			break
+	Input.action_release("move_right")
+	_check(back_in_c5 and gs.current_spawn_name == "from_room_5",
+		"REQ-15-F7: Walking into Room5's SkyReturnArch must load Cavern5 at from_room_5 (spawn=%s)" % gs.current_spawn_name)
+	await _step_physics(4)
+	_check(player.is_on_floor() and absf(player.global_position.y - (-192.0)) < 2.0,
+		"REQ-15-F7: Cavern5 from_room_5 must stand Lily on the top ledge (pos=%s)" % str(player.global_position))
+
+	# --- REQ-26-F1: landing again, or reloading that autosave, shows no hat --------------------------
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_cavern_5")
+	_check(world.current_room.get_fleeing_hat() == null and player.input_enabled and not world.current_room.is_camera_pan_active(),
+		"REQ-26-F1: A repeat skylight landing must show no hat and keep input on")
+	gs.reset_for_tests()
+	_check(not gs.glade_hat_flight_played, "REQ-26-F1: reset_for_tests must clear glade_hat_flight_played")
+	_check(gs.from_save_dict(autosave), "REQ-26-F1: The landing autosave must load")
+	_check(gs.glade_hat_flight_played, "REQ-26-F1: Loading the landing autosave must restore glade_hat_flight_played")
+	await _load_and_settle(world, String(autosave.get("current_room_path", "")), String(autosave.get("current_spawn_name", "")))
+	_check(world.current_room.room_id == "room_5" and world.current_room.get_fleeing_hat() == null and player.input_enabled,
+		"REQ-26-F1: Loading the landing autosave must show no hat and keep input on")
+	var legacy := autosave.duplicate()
+	legacy.erase("glade_hat_flight_played")
+	gs.from_save_dict(legacy)
+	_check(not gs.glade_hat_flight_played, "REQ-26-F1: Saves without the key must load glade_hat_flight_played = false")
+	await _close_open_modals(world)
+	_story8_setup(gs)
+	gs.glade_hat_flight_played = true
+
+	# --- REQ-15-F2: sky doorways land on the next room's edge cloud; ground warps stay unchanged ------
+	var warps := [
+		["res://scenes/world/Room1.tscn", "from_room_2", "ExitToRoom2", "sky_from_room_1"],
+		["res://scenes/world/Room2.tscn", "from_room_1", "ExitToRoom1", "sky_from_room_2"],
+		["res://scenes/world/Room2.tscn", "from_room_1", "ExitToRoom3", "sky_from_room_2"],
+		["res://scenes/world/Room3.tscn", "from_room_2", "ExitToRoom2", "sky_from_room_3"],
+		["res://scenes/world/Room3.tscn", "from_room_2", "ExitToRoom4", "sky_from_room_3"],
+		["res://scenes/world/Room4.tscn", "from_room_3", "ExitToRoom3", "sky_from_room_4"],
+		["res://scenes/world/Room4.tscn", "from_room_3", "ExitToRoom5", "sky_from_room_4"],
+		["res://scenes/world/Room5.tscn", "from_room_4", "ExitToRoom4", "sky_from_room_5"],
+	]
+	for w in warps:
+		await _load_and_settle(world, w[0], w[1])
+		await _close_open_modals(world)
+		var room = world.current_room
+		var room_name: String = room.room_id
+		var room_iid: int = room.get_instance_id()
+		var exit = room.get_node_or_null(w[2])
+		_check(exit != null and exit.sky_spawn_name == w[3] and exit.ignore_height,
+			"REQ-15-F2: %s/%s must keep ignore_height and use sky_spawn_name '%s'" % [room_name, w[2], w[3]])
+		if exit == null:
+			continue
+		var probe := Node2D.new()
+		room.add_child(probe)
+		probe.position = Vector2(exit.position.x, 40.0)
+		var ground_spawn: String = exit._spawn_for(probe)
+		probe.position = Vector2(exit.position.x, exit.SKY_ABOVE_Y - 1.0)
+		var sky_spawn: String = exit._spawn_for(probe)
+		probe.free()
+		_check(ground_spawn == exit.target_spawn_name and sky_spawn == w[3],
+			"REQ-15-F2: %s/%s must use '%s' at y>=0 and '%s' above (got '%s' / '%s')" % [room_name, w[2], exit.target_spawn_name, w[3], ground_spawn, sky_spawn])
+		await _step_physics(20)
+		var target_path: String = exit.target_room_path
+		player.place_at(Vector2(exit.global_position.x, -40.0))
+		var moved := false
+		for _f in range(20):
+			await physics_frame
+			await process_frame
+			if is_instance_valid(world.current_room) and world.current_room.get_instance_id() != room_iid:
+				moved = true
+				break
+		_check(moved and gs.current_room_path == target_path and gs.current_spawn_name == w[3],
+			"REQ-15-F2: Crossing %s/%s above y=0 must load %s at '%s' (got %s / %s)" % [room_name, w[2], target_path, w[3], gs.current_room_path, gs.current_spawn_name])
+		if not moved:
+			continue
+		var target = world.current_room
+		var marker = target.get_node_or_null("Spawns/" + String(w[3]))
+		_check(marker != null and _on_pink_cloud(target, marker.global_position),
+			"REQ-15-F2: %s spawn '%s' must sit on a PinkCloudTiles cell" % [target.room_id, w[3]])
+		await _step_physics(6)
+		_check(player.is_on_floor() and marker != null and absf(player.global_position.y - marker.global_position.y) < 2.0,
+			"REQ-15-F2: Lily must stand on the %s edge cloud after the sky warp (pos=%s)" % [target.room_id, str(player.global_position)])
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_room_4")
+	var r5_cavern_exit = world.current_room.get_node_or_null("ExitToCavern1")
+	_check(r5_cavern_exit != null and r5_cavern_exit.sky_spawn_name.is_empty() and r5_cavern_exit.ignore_height,
+		"REQ-15-F2: Room5/ExitToCavern1 must stay full-height with no sky spawn")
+	var c5_landing = world.current_room.get_node_or_null("Spawns/from_cavern_5")
+	_check(c5_landing != null and _on_pink_cloud(world.current_room, c5_landing.global_position),
+		"REQ-15: Room5 from_cavern_5 must sit on a PinkCloudTiles cell")
+
+	# --- REQ-15-F3, REQ-15-F4, REQ-15-F5: pre-flight reach vs. the lowest cloud, then the on-ramp ------
+	# [room, spawn, tallest pre-flight stand point, expected lowest cloud top]
+	var reach := [
+		["res://scenes/world/Room2.tscn", "from_room_1", Vector2(424, 144), 64.0],
+		["res://scenes/world/Room3.tscn", "from_room_2", Vector2(300, 128), 32.0],
+		["res://scenes/world/Room4.tscn", "from_room_3", Vector2(248, 144), 64.0],
+		["res://scenes/world/Room5.tscn", "from_room_4", Vector2(720, 160), 64.0],
+	]
+	for r in reach:
+		await _load_and_settle(world, r[0], r[1])
+		await _close_open_modals(world)
+		var room = world.current_room
+		var lowest := _lowest_cloud_top(room)
+		_check(is_equal_approx(lowest, r[3]), "REQ-15-F3: %s lowest cloud top must be y=%.0f (got %.0f)" % [room.room_id, r[3], lowest])
+		_check(r[2].y - lowest >= 80.0, "REQ-15-F3: %s lowest cloud must be >= 80px above the tallest pre-flight surface" % room.room_id)
+		gs.has_pegasus_flight = false
+		var pre: Dictionary = await _physics_jump(world, player, r[2], 0, true, true)
+		_check(pre["on_start"], "REQ-15-F3: Lily must stand on %s's tallest pre-flight surface at %s" % [room.room_id, str(r[2])])
+		_check(pre["min_y"] > lowest, "REQ-15-F3, REQ-15-F4: %s pre-flight jump + air-dash must stay below the lowest cloud top %.0f (min_y=%.1f)" % [room.room_id, lowest, pre["min_y"]])
+		gs.has_pegasus_flight = true
+		var post: Dictionary = await _physics_jump(world, player, r[2], 0, false, true)
+		_check(absf(float(post["landed_y"]) - lowest) < 2.0 and _on_pink_cloud(room, player.global_position),
+			"REQ-15-F5: %s Double Jump at the peak must land on the on-ramp cloud y=%.0f (landed_y=%s, pos=%s)" % [room.room_id, lowest, str(post["landed_y"]), str(player.global_position)])
+
+	# --- Lowered columns: a pre-flight jump from the peak surface beside each stays on the near side ---
+	gs.has_pegasus_flight = false
+	# [room, spawn, block name or "", block position, stand point, move dir, air-dash, near-side limit x]
+	var columns := [
+		["res://scenes/world/Room2.tscn", "from_room_1", "StarBlock2", Vector2(544, 160), Vector2(544, 144), 1, true, 560.0],
+		["res://scenes/world/Room3.tscn", "from_room_2", "StarBlock1", Vector2(552, 224), Vector2(552, 208), 1, true, 560.0],
+		["res://scenes/world/Room4.tscn", "from_room_3", "StarBlock2", Vector2(616, 224), Vector2(616, 208), 1, false, 624.0],
+		["res://scenes/world/Room5.tscn", "from_room_4", "", Vector2.ZERO, Vector2(350, 224), 1, false, 368.0],
+		["res://scenes/world/Room5.tscn", "from_room_4", "", Vector2.ZERO, Vector2(478, 224), 1, false, 496.0],
+		# Col 49 is Room 5's full-height right border wall: touching its face from the y=160 ledge may take the
+		# full-height ExitToCavern1 at its ground spawn, but Lily must never get past the wall.
+		["res://scenes/world/Room5.tscn", "from_room_4", "", Vector2.ZERO, Vector2(764, 160), 1, false, 784.0],
+	]
+	var col49_doorway_ok := {"cavern_1": "from_room_5"}
+	for c in columns:
+		await _load_and_settle(world, c[0], c[1])
+		await _close_open_modals(world)
+		var room = world.current_room
+		var room_name: String = room.room_id
+		if not String(c[2]).is_empty():
+			var block = room.get_node(String(c[2]))
+			block.global_position = c[3]
+			await _step_physics(4)
+		var res: Dictionary = await _physics_jump(world, player, c[4], c[5], c[6], false)
+		_check(res["on_start"], "Story8 columns: Lily must start on the peak surface in %s at %s" % [room_name, str(c[4])])
+		var same_room: bool = res["room_id"] == room_name
+		if not same_room and float(c[7]) == 784.0 and col49_doorway_ok.get(res["room_id"], "") == gs.current_spawn_name:
+			same_room = true
+		_check(same_room and float(res["max_x"]) < float(c[7]),
+			"Story8 columns: %s jump from %s must stay on the near side of the column at x=%.0f (max_x=%.1f, room=%s)"
+			% [room_name, str(c[4]), c[7], res["max_x"], res["room_id"]])
+	gs.has_pegasus_flight = true
+
+	# Room 5's col 49 wall rises to the sky top, so no lane cloud at y<0 can reach ExitToCavern1.
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_room_4")
+	var r5_tiles: TileMapLayer = world.current_room.solid_tiles
+	var col49_solid := true
+	for row in range(-12, 11):
+		if r5_tiles.get_cell_source_id(Vector2i(49, row)) == -1:
+			col49_solid = false
+	var doorway_open := true
+	for row in range(11, 14):
+		if r5_tiles.get_cell_source_id(Vector2i(49, row)) != -1:
+			doorway_open = false
+	_check(col49_solid and doorway_open, "Story8: Room5 col 49 must be solid at rows -12..10 with rows 11..13 open for ExitToCavern1")
+	# With flight, a double jump right off the landing cloud stays in Room 5's sky.
+	var sky_res: Dictionary = await _physics_jump(world, player, Vector2(744, -32), 1, false, true)
+	_check(sky_res["on_start"] and sky_res["room_id"] == "room_5" and float(sky_res["max_x"]) < 784.0,
+		"Story8: A flight jump right off Room5's landing cloud must stay in room_5 (max_x=%.1f, room=%s)" % [sky_res["max_x"], sky_res["room_id"]])
+	await _close_open_modals(world)
 
 
 func _finish() -> void:

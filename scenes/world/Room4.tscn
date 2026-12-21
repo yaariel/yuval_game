@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room4.gd" id="1_room4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/boss/UnicornCage.tscn" id="7_cage"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="8_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="9_crackedwall"]
+[ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="10_chest"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -39,18 +40,18 @@ script = ExtResource("1_room4")
 room_id = "room_4"
 rescue_ability_id = "unicorn_dash"
 rescue_clue_id = "clue_sunflower_necklace"
-camera_bounds = Rect2i(0, 0, 736, 270)
+camera_bounds = Rect2i(0, -192, 736, 462)
 default_spawn_name = "from_room_3"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
-scroll_scale = Vector2(0.15, 0.0)
+scroll_scale = Vector2(0.15, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 8
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2784, 0.5098, 0.7176, 1)
-polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
 
 [node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
 position = Vector2(0, 96)
@@ -75,6 +76,9 @@ texture = SubResource("AtlasTexture_tree")
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="PinkCloudTiles" type="TileMapLayer" parent="."]
+z_index = -1
 
 [node name="ResetPedestal1" parent="." instance=ExtResource("3_pedestal")]
 position = Vector2(144, 224)
@@ -161,17 +165,25 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="GladeCanopyChest" parent="." instance=ExtResource("10_chest")]
+position = Vector2(440, -48)
+chest_id = "room_1:pegasus_wings_chest"
+reward_outfit_id = "wings_pegasus"
+dialogue_key = "CHEST_WINGS_PEGASUS_FOUND"
+
 [node name="ExitToRoom3" parent="." instance=ExtResource("8_exit")]
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room3.tscn"
 target_spawn_name = "from_room_4"
 ignore_height = true
+sky_spawn_name = "sky_from_room_4"
 
 [node name="ExitToRoom5" parent="." instance=ExtResource("8_exit")]
 position = Vector2(724, 200)
 target_room_path = "res://scenes/world/Room5.tscn"
 target_spawn_name = "from_room_4"
 ignore_height = true
+sky_spawn_name = "sky_from_room_4"
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -180,3 +192,9 @@ position = Vector2(44, 224)
 
 [node name="from_room_5" type="Marker2D" parent="Spawns"]
 position = Vector2(680, 224)
+
+[node name="sky_from_room_5" type="Marker2D" parent="Spawns"]
+position = Vector2(680, -64)
+
+[node name="sky_from_room_3" type="Marker2D" parent="Spawns"]
+position = Vector2(40, -48)

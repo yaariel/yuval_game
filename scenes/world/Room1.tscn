@@ -316,41 +316,12 @@ chest_id = "room_1:crown_chest"
 reward_outfit_id = "crown_gold"
 dialogue_key = "CHEST_CROWN_FOUND"
 
-[node name="GladeCanopyChest" parent="." instance=ExtResource("4_chest")]
-position = Vector2(396, -144)
-chest_id = "room_1:pegasus_wings_chest"
-reward_outfit_id = "wings_pegasus"
-dialogue_key = "CHEST_WINGS_PEGASUS_FOUND"
-
 [node name="CloudyPeaksSign" parent="." instance=ExtResource("6_signpost")]
 position = Vector2(92, -144)
 dialogue_key = "CLOUDY_PEAKS_SIGN"
 post_color = Color(0.74, 0.54, 0.68, 1)
 board_color = Color(0.98, 0.84, 0.92, 1)
 emblem_color = Color(0.74, 0.9, 1, 1)
-
-[node name="CloudyPeaksChest" parent="." instance=ExtResource("4_chest")]
-position = Vector2(132, -144)
-chest_id = "room_1:cloud_bow_chest"
-reward_outfit_id = "cloud_bow"
-dialogue_key = "CHEST_CLOUD_BOW_FOUND"
-
-[node name="SkyReturnArch" type="Node2D" parent="."]
-position = Vector2(592, -64)
-z_index = -2
-
-[node name="ArchFrame" type="Polygon2D" parent="SkyReturnArch"]
-color = Color(0.62, 0.78, 0.98, 1)
-polygon = PackedVector2Array(-18, 0, -18, -32, -10, -42, 0, -46, 10, -42, 18, -32, 18, 0, 12, 0, 12, -28, 6, -36, 0, -39, -6, -36, -12, -28, -12, 0)
-
-[node name="ArchGlow" type="Polygon2D" parent="SkyReturnArch"]
-color = Color(0.98, 0.82, 0.94, 0.45)
-polygon = PackedVector2Array(-12, 0, -12, -28, -6, -36, 0, -39, 6, -36, 12, -28, 12, 0)
-
-[node name="ExitToCavern5" parent="." instance=ExtResource("5_exit")]
-position = Vector2(592, -88)
-target_room_path = "res://scenes/world/Cavern5.tscn"
-target_spawn_name = "from_room_1"
 
 [node name="FlowerPierVisual" type="Node2D" parent="."]
 position = Vector2(42, 224)
@@ -385,6 +356,7 @@ position = Vector2(632, 200)
 target_room_path = "res://scenes/world/Room2.tscn"
 target_spawn_name = "from_room_1"
 ignore_height = true
+sky_spawn_name = "sky_from_room_1"
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -397,5 +369,5 @@ position = Vector2(596, 224)
 [node name="from_fairy_arch" type="Marker2D" parent="Spawns"]
 position = Vector2(236, 224)
 
-[node name="from_cavern_5" type="Marker2D" parent="Spawns"]
-position = Vector2(536, -64)
+[node name="sky_from_room_2" type="Marker2D" parent="Spawns"]
+position = Vector2(600, -64)

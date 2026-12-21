@@ -155,11 +155,11 @@ func _build_tile_layers() -> void:
 		# Lowest pink cloud at row 2 (y=32), 96px above row 8 (y=128) ledge:
 		# unreachable without Double Jump (REQ-15-F1) and reachable in 2 seconds once flight unlocks (REQ-15).
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 28, 2)
-		# Right upper pink cloud (row -4 => y=-64): Cavern 5 skylight landing + SkyReturnArch.
-		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 31, 37, -4)
+		# Right upper pink cloud (row -4 => y=-64): end of the sky lane from Room 2 (sky_from_room_2 spawn).
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 31, 39, -4)
 		# Mid-left stepping pink cloud (row -4 => y=-64) toward Cloudy Peaks.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 12, 18, -4)
-		# Center-high canopy cloud (row -9 => y=-144) holding GladeCanopyChest (wings_pegasus).
+		# Center-high canopy cloud (row -9 => y=-144).
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 27, -9)
-		# Top-left Cloudy Peaks vista terrace (row -9 => y=-144): CloudyPeaksSign + CloudyPeaksChest (cloud_bow).
+		# Top-left Cloudy Peaks vista terrace (row -9 => y=-144): CloudyPeaksSign, the sky lane's last cloud.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 2, 10, -9)

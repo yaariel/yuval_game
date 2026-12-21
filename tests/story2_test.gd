@@ -83,9 +83,11 @@ func _run_checks() -> void:
 
 	# 3. Room1 -> Room2 exit check (letting transition cooldown decay naturally) + one-time Room 2 tutorial dialogue.
 	var r1_exit = world.current_room.get_node_or_null("ExitToRoom2")
-	var r1_sky_exit = world.current_room.get_node_or_null("ExitToCavern5")
 	_check(r1_exit != null and r1_exit.ignore_height, "Room1 ExitToRoom2 should exist with ignore_height = true")
-	_check(r1_sky_exit != null and not r1_sky_exit.ignore_height, "Room1 ExitToCavern5 must keep ignore_height = false")
+	var room5_probe = (load("res://scenes/world/Room5.tscn") as PackedScene).instantiate()
+	var r5_sky_exit = room5_probe.get_node_or_null("ExitToCavern5")
+	_check(r5_sky_exit != null and not r5_sky_exit.ignore_height, "Room5 ExitToCavern5 must keep ignore_height = false")
+	room5_probe.free()
 	_check(world.current_room.solid_tiles.get_cell_source_id(Vector2i(39, 5)) == -1,
 		"Room1 right boundary above ExitToRoom2 must have no solid doorway lintel")
 	_check(world.current_room.get_node_or_null("Spawns/from_room_2") != null, "Room1 should have Spawns/from_room_2")

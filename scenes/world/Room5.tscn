@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room5.gd" id="1_room5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="3_crackedwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="4_exit"]
+[ext_resource type="PackedScene" path="res://scenes/objects/FleeingHat.tscn" id="5_fleeing_hat"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -34,19 +35,20 @@ size = Vector2(40, 48)
 [node name="Room5" type="Node2D"]
 script = ExtResource("1_room5")
 room_id = "room_5"
-camera_bounds = Rect2i(0, 0, 800, 270)
+camera_bounds = Rect2i(0, -192, 800, 462)
 default_spawn_name = "from_room_4"
 banner_key = "ROOM5_BANNER"
+fleeing_hat_scene = ExtResource("5_fleeing_hat")
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
-scroll_scale = Vector2(0.15, 0.0)
+scroll_scale = Vector2(0.15, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 10
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2394, 0.4282, 0.7032, 1)
-polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
 
 [node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
 modulate = Color(0.86, 0.84, 0.98, 1)
@@ -76,6 +78,9 @@ polygon = PackedVector2Array(760, 224, 772, 168, 782, 224)
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="PinkCloudTiles" type="TileMapLayer" parent="."]
+z_index = -1
 
 [node name="PuffCloudCatch" type="Area2D" parent="."]
 position = Vector2(224, 254)
@@ -169,11 +174,29 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="SkyReturnArch" type="Node2D" parent="."]
+position = Vector2(728, -32)
+z_index = -2
+
+[node name="ArchFrame" type="Polygon2D" parent="SkyReturnArch"]
+color = Color(0.62, 0.78, 0.98, 1)
+polygon = PackedVector2Array(-18, 0, -18, -32, -10, -42, 0, -46, 10, -42, 18, -32, 18, 0, 12, 0, 12, -28, 6, -36, 0, -39, -6, -36, -12, -28, -12, 0)
+
+[node name="ArchGlow" type="Polygon2D" parent="SkyReturnArch"]
+color = Color(0.98, 0.82, 0.94, 0.45)
+polygon = PackedVector2Array(-12, 0, -12, -28, -6, -36, 0, -39, 6, -36, 12, -28, 12, 0)
+
+[node name="ExitToCavern5" parent="." instance=ExtResource("4_exit")]
+position = Vector2(728, -56)
+target_room_path = "res://scenes/world/Cavern5.tscn"
+target_spawn_name = "from_room_5"
+
 [node name="ExitToRoom4" parent="." instance=ExtResource("4_exit")]
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_5"
 ignore_height = true
+sky_spawn_name = "sky_from_room_5"
 
 [node name="ExitToCavern1" parent="." instance=ExtResource("4_exit")]
 position = Vector2(792, 200)
@@ -194,3 +217,9 @@ position = Vector2(760, 224)
 
 [node name="from_fairy_arch" type="Marker2D" parent="Spawns"]
 position = Vector2(724, 160)
+
+[node name="from_cavern_5" type="Marker2D" parent="Spawns"]
+position = Vector2(632, -32)
+
+[node name="sky_from_room_4" type="Marker2D" parent="Spawns"]
+position = Vector2(40, -48)

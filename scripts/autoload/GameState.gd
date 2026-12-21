@@ -83,6 +83,8 @@ var room2_tutorial_played: bool = false
 var cavern1_tutorial_played: bool = false
 ## Whether Room 5's one-way Fairy Arch shortcut to Room 1 has been activated.
 var fairy_arch_unlocked: bool = false
+## Whether the hat's flight off Room 5's sky landing has played (REQ-26-F1).
+var glade_hat_flight_played: bool = false
 ## Reserved for Phase 3 Mermaid; while false, PauseMenu map omits unopened chest markers.
 var has_treasure_compass: bool = false
 
@@ -268,6 +270,7 @@ func to_save_dict() -> Dictionary:
 		"room2_tutorial_played": room2_tutorial_played,
 		"cavern1_tutorial_played": cavern1_tutorial_played,
 		"fairy_arch_unlocked": fairy_arch_unlocked,
+		"glade_hat_flight_played": glade_hat_flight_played,
 		"has_treasure_compass": has_treasure_compass,
 	}
 
@@ -345,6 +348,7 @@ func from_save_dict(data: Dictionary) -> bool:
 	room2_tutorial_played = bool(data.get("room2_tutorial_played", false))
 	cavern1_tutorial_played = bool(data.get("cavern1_tutorial_played", next_visited.has("cavern_1")))
 	fairy_arch_unlocked = bool(data.get("fairy_arch_unlocked", false))
+	glade_hat_flight_played = bool(data.get("glade_hat_flight_played", false))
 	has_treasure_compass = bool(data.get("has_treasure_compass", false))
 
 	outfit_changed.emit(equipped_outfit.duplicate())
@@ -386,4 +390,5 @@ func reset_for_tests() -> void:
 	room2_tutorial_played = false
 	cavern1_tutorial_played = false
 	fairy_arch_unlocked = false
+	glade_hat_flight_played = false
 	has_treasure_compass = false

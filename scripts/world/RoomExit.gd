@@ -7,6 +7,12 @@ signal transition_requested(target_room_path: String, target_spawn_name: String)
 @export_file("*.tscn") var target_room_path: String = ""
 @export var target_spawn_name: String = "start"
 @export var ignore_height: bool = false
+## Spawn used instead of target_spawn_name when Lily crosses above SKY_ABOVE_Y (room-local), so a glade
+## side warp taken in the sky lands her on the next room's edge cloud (REQ-15-F2). Empty = ground spawn only.
+@export var sky_spawn_name: String = ""
+
+## Room-local height above which a warp counts as a sky crossing (glade ground play never rises above it).
+const SKY_ABOVE_Y := 0.0
 
 var _triggered: bool = false
 
@@ -42,7 +48,15 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body is Player and body.input_enabled and body.state != Player.State.DIZZY_POOF:
 		_triggered = true
-		transition_requested.emit(target_room_path, target_spawn_name)
+		transition_requested.emit(target_room_path, _spawn_for(body))
+
+
+func _spawn_for(body: Node2D) -> String:
+	if sky_spawn_name.is_empty():
+		return target_spawn_name
+	var room := get_parent() as Node2D
+	var local_y := room.to_local(body.global_position).y if room != null else body.global_position.y
+	return sky_spawn_name if local_y < SKY_ABOVE_Y else target_spawn_name
 
 
 func _on_body_exited(body: Node2D) -> void:

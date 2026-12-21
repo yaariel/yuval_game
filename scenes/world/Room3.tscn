@@ -41,19 +41,19 @@ content_margin_bottom = 2.0
 [node name="Room3" type="Node2D"]
 script = ExtResource("1_room3")
 room_id = "room_3"
-camera_bounds = Rect2i(0, 0, 736, 270)
+camera_bounds = Rect2i(0, -192, 736, 462)
 default_spawn_name = "from_room_2"
 banner_key = "ROOM3_HINT"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
-scroll_scale = Vector2(0.15, 0.0)
+scroll_scale = Vector2(0.15, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 8
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2784, 0.5098, 0.7176, 1)
-polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
 
 [node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
 position = Vector2(0, 96)
@@ -78,6 +78,9 @@ texture = SubResource("AtlasTexture_tree")
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="PinkCloudTiles" type="TileMapLayer" parent="."]
+z_index = -1
 
 [node name="ResetPedestal1" parent="." instance=ExtResource("3_pedestal")]
 position = Vector2(136, 224)
@@ -209,12 +212,14 @@ position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room2.tscn"
 target_spawn_name = "from_room_3"
 ignore_height = true
+sky_spawn_name = "sky_from_room_3"
 
 [node name="ExitToRoom4" parent="." instance=ExtResource("7_exit")]
 position = Vector2(728, 200)
 target_room_path = "res://scenes/world/Room4.tscn"
 target_spawn_name = "from_room_3"
 ignore_height = true
+sky_spawn_name = "sky_from_room_3"
 
 [node name="Spawns" type="Node2D" parent="."]
 
@@ -226,3 +231,9 @@ position = Vector2(692, 224)
 
 [node name="from_room_6" type="Marker2D" parent="Spawns"]
 position = Vector2(624, 224)
+
+[node name="sky_from_room_4" type="Marker2D" parent="Spawns"]
+position = Vector2(692, -48)
+
+[node name="sky_from_room_2" type="Marker2D" parent="Spawns"]
+position = Vector2(40, -32)

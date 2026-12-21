@@ -23,19 +23,19 @@ region = Rect2(208, 0, 48, 48)
 [node name="Room2" type="Node2D"]
 script = ExtResource("1_room2")
 room_id = "room_2"
-camera_bounds = Rect2i(0, 0, 640, 270)
+camera_bounds = Rect2i(0, -192, 640, 462)
 default_spawn_name = "from_room_1"
 banner_key = "ROOM2_HINT"
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
 z_index = -30
-scroll_scale = Vector2(0.15, 0.0)
+scroll_scale = Vector2(0.15, 1.0)
 repeat_size = Vector2(160, 0)
 repeat_times = 8
 
 [node name="UpperSkyFill" type="Polygon2D" parent="SkyParallax"]
 color = Color(0.2784, 0.5098, 0.7176, 1)
-polygon = PackedVector2Array(0, 0, 160, 0, 160, 100, 0, 100)
+polygon = PackedVector2Array(0, -240, 160, -240, 160, 100, 0, 100)
 
 [node name="SkyBackdrop" type="Sprite2D" parent="SkyParallax"]
 position = Vector2(0, 96)
@@ -65,6 +65,9 @@ polygon = PackedVector2Array(488, 176, 624, 176, 624, 224, 488, 224)
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
+
+[node name="PinkCloudTiles" type="TileMapLayer" parent="."]
+z_index = -1
 
 [node name="ResetPedestal1" parent="." instance=ExtResource("3_pedestal")]
 position = Vector2(248, 224)
@@ -100,17 +103,25 @@ dialogue_key = "CHEST_SUNFLOWER_FOUND"
 position = Vector2(568, 160)
 button_key = "room_2:moon_1"
 
+[node name="CloudyPeaksChest" parent="." instance=ExtResource("9_chest")]
+position = Vector2(360, -32)
+chest_id = "room_1:cloud_bow_chest"
+reward_outfit_id = "cloud_bow"
+dialogue_key = "CHEST_CLOUD_BOW_FOUND"
+
 [node name="ExitToRoom1" parent="." instance=ExtResource("7_exit")]
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Room1.tscn"
 target_spawn_name = "from_room_2"
 ignore_height = true
+sky_spawn_name = "sky_from_room_2"
 
 [node name="ExitToRoom3" parent="." instance=ExtResource("7_exit")]
 position = Vector2(632, 136)
 target_room_path = "res://scenes/world/Room3.tscn"
 target_spawn_name = "from_room_2"
 ignore_height = true
+sky_spawn_name = "sky_from_room_2"
 
 [node name="TutorialSign" parent="." instance=ExtResource("11_signpost")]
 position = Vector2(136, 224)
@@ -122,3 +133,9 @@ position = Vector2(48, 224)
 
 [node name="from_room_3" type="Marker2D" parent="Spawns"]
 position = Vector2(588, 160)
+
+[node name="sky_from_room_3" type="Marker2D" parent="Spawns"]
+position = Vector2(600, -48)
+
+[node name="sky_from_room_1" type="Marker2D" parent="Spawns"]
+position = Vector2(40, -48)

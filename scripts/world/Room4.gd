@@ -22,6 +22,7 @@ const INTRO_HOLD := 1.2
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var wizard_hat: WizardHat = $WizardHat
 @onready var unicorn_cage: UnicornCage = $UnicornCage
 @onready var rear_cracked_wall: CrackedWall = get_node_or_null("RearCrackedWall") as CrackedWall
@@ -111,13 +112,15 @@ func _trigger_unicorn_rescue() -> void:
 
 func _build_tile_layers() -> void:
 	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		TileKit.place_floor_span(solid_tiles, 0, 45, 14)
 
-		# Rear cave lintel above RearCrackedWall (cols 39..45, rows 0..10); rows 11..13 open into Room 5.
+		# Rear cave lintel above RearCrackedWall (cols 39..45, rows 7..10, top y=112: 39px above the 151 peak
+		# from a Star Block beside the wall); rows 11..13 open into Room 5.
 		for x in range(39, 46):
-			for y in range(0, 11):
+			for y in range(7, 11):
 				var wall_atlas := TileKit.DIRT_MID
 				if x == 39:
 					wall_atlas = TileKit.DIRT_LEFT
@@ -129,3 +132,15 @@ func _build_tile_layers() -> void:
 		# Forgiving one-way step-up ledge and elevated platform for MoonButton3 + StarBlock3 (cols 12..25, row 10 => top y=160).
 		TileKit.place_one_way_ledge(one_way_ledges, 7, 10, 12)
 		TileKit.place_one_way_ledge(one_way_ledges, 12, 25, 10)
+
+	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
+		# Sky lane (REQ-15). On-ramp row 4 (y=64), the lowest cloud: 96px above the y=160 ledge
+		# and 80px above StarBlock3's top (y=144).
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 14, 20, 4)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 12, 19, -2)
+		# Cloud (y=-48) holding GladeCanopyChest.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 24, 31, -3)
+		# Arrival cloud (y=-64) at the right edge: sky_from_room_5 spawn.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 36, 44, -4)
+		# Exit cloud (y=-48) at the left edge: sky_from_room_3 spawn, leads into Room 3's sky.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 0, 7, -3)

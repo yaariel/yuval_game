@@ -3,15 +3,27 @@ extends RoomBase
 ## Room 5: Dash Practice & Crystal Caverns Entry (REQ-09, INV-1, INV-3).
 ## Entry from Room 4 on the left, wide air-dash gap over a soft puff-cloud catch,
 ## practice CrackedWalls, an elevated interactive Fairy Arch portal to Room 1,
-## and the right doorway into Crystal Caverns 1.
+## and the right doorway into Crystal Caverns 1. Above it, the Cavern 5 skylight lands Lily on a pink sky
+## cloud (with the arch back to Cavern 5) at the start of the glade sky lane to Room 1 (REQ-15, REQ-26).
 
 signal puff_cloud_caught
 signal fairy_arch_entered
 
+## How long the hat takes to fly off-screen on the first skylight landing; Lily is frozen meanwhile (REQ-26-F2).
+const HAT_FLIGHT_DURATION := 2.5
+const SKY_LANDING_SPAWN := "from_cavern_5"
+const HAT_START_OFFSET := Vector2(-24.0, -40.0)
+const HAT_EXIT_MARGIN := 48.0
+
+## The hat that flies off left on the first landing from Cavern 5's skylight (REQ-26).
+@export var fleeing_hat_scene: PackedScene
+
 var _player_at_arch: Player = null
+var _fleeing_hat: Node2D = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
+@onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var puff_cloud_catch: Area2D = $PuffCloudCatch
 @onready var fairy_arch_area: Area2D = $FairyArchVisual/PortalArea
 @onready var arch_prompt_root: Control = $FairyArchVisual/PromptRoot
@@ -31,6 +43,33 @@ func _ready() -> void:
 
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
+	if GameState.current_spawn_name == SKY_LANDING_SPAWN and not GameState.glade_hat_flight_played:
+		_play_hat_flight(player)
+
+
+## REQ-26, REQ-26-F2, REQ-26-F3: the hat flies off left while a camera hold on Lily keeps input off.
+## The flag is set first so the autosave written right after room entry already records it (REQ-26-F1).
+func _play_hat_flight(player: Player) -> void:
+	GameState.glade_hat_flight_played = true
+	if player == null or fleeing_hat_scene == null:
+		return
+	var hat := fleeing_hat_scene.instantiate() as Node2D
+	if hat == null:
+		return
+	add_child(hat)
+	hat.global_position = player.global_position + HAT_START_OFFSET
+	_fleeing_hat = hat
+	play_camera_pan([{"target": player.global_position, "duration": 0.01, "hold": HAT_FLIGHT_DURATION}], Callable(), 0.01)
+	var exit_x := _clamp_camera_center(player.global_position).x - _get_viewport_size().x * 0.5 - HAT_EXIT_MARGIN
+	var tween := hat.create_tween()
+	tween.tween_property(hat, "global_position:x", exit_x, HAT_FLIGHT_DURATION)
+	tween.tween_callback(hat.queue_free)
+
+
+func get_fleeing_hat() -> Node2D:
+	if _fleeing_hat != null and not is_instance_valid(_fleeing_hat):
+		_fleeing_hat = null
+	return _fleeing_hat
 
 
 func _process(_delta: float) -> void:
@@ -92,6 +131,7 @@ func _on_puff_cloud_body_entered(body: Node2D) -> void:
 
 func _build_tile_layers() -> void:
 	TileKit.ensure_glade_tilesets(solid_tiles, one_way_ledges)
+	TileKit.ensure_pink_cloud_tileset(pink_cloud_tiles)
 
 	if solid_tiles.get_used_cells().is_empty():
 		# Left starting ledge (cols 0..10 => x=0..176).
@@ -102,13 +142,25 @@ func _build_tile_layers() -> void:
 		TileKit.place_floor_span(solid_tiles, 17, 49, 14)
 
 		# Stone lintels directly above PracticeWall1 (col 23..24) & PracticeWall2 (col 31..32) so Lily dashes through.
-		TileKit.fill_column(solid_tiles, 23, 0, 11)
-		TileKit.fill_column(solid_tiles, 31, 0, 11)
+		# Rows 7..10 (top y=112): 55px above the 167 floor-jump peak, so neither wall can be jumped over before Pegasus.
+		TileKit.fill_column(solid_tiles, 23, 7, 11)
+		TileKit.fill_column(solid_tiles, 31, 7, 11)
 
-		# Right doorway lintel into Crystal Caverns 1 (col 49, rows 0..10); rows 11..13 open for ExitToCavern1.
-		TileKit.fill_column(solid_tiles, 49, 0, 11, TileKit.DIRT_RIGHT)
+		# Full-height right border wall (col 49, rows -12..10, like Room 1's left wall) so the sky lane can never
+		# reach the full-height ExitToCavern1; rows 11..13 stay open for that doorway.
+		TileKit.fill_column(solid_tiles, 49, -12, 11, TileKit.DIRT_RIGHT)
 
 	if one_way_ledges.get_used_cells().is_empty():
 		# Elevated one-way alcove for FairyArchExit (x=724, y=160) so main floor (y=224) stays clear to ExitToCavern1.
 		TileKit.place_one_way_ledge(one_way_ledges, 40, 42, 12)
 		TileKit.place_one_way_ledge(one_way_ledges, 43, 47, 10)
+
+	if pink_cloud_tiles != null and pink_cloud_tiles.get_used_cells().is_empty():
+		# Sky lane (REQ-15). On-ramp row 4 (y=64), the lowest cloud: 96px above the y=160 alcove ledge.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 42, 47, 4)
+		# Skylight landing (y=-32): from_cavern_5 spawn, SkyReturnArch + ExitToCavern5.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 38, 46, -2)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 26, 33, -3)
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 14, 21, -2)
+		# Exit cloud (y=-48) at the left edge: sky_from_room_4 spawn, leads into Room 4's sky.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 0, 9, -3)

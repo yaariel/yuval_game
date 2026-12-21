@@ -37,7 +37,7 @@ const ROOMS := {
 		"biome": "glade",
 		"title_key": "MAP_ROOM_1",
 		"map_pos": Vector2(0, 1),
-		"connections": ["room_2", "cavern_5"],
+		"connections": ["room_2"],
 	},
 	"room_2": {
 		"room_id": "room_2",
@@ -77,7 +77,7 @@ const ROOMS := {
 		"biome": "glade",
 		"title_key": "MAP_ROOM_5",
 		"map_pos": Vector2(4, 1),
-		"connections": ["room_4", "room_1", "cavern_1"],
+		"connections": ["room_4", "room_1", "cavern_1", "cavern_5"],
 	},
 	"cavern_1": {
 		"room_id": "cavern_1",
@@ -117,7 +117,7 @@ const ROOMS := {
 		"biome": "caverns",
 		"title_key": "MAP_ROOM_CAVERN_5",
 		"map_pos": Vector2(8, 0),
-		"connections": ["cavern_4", "room_1"],
+		"connections": ["cavern_4", "room_5"],
 	},
 }
 

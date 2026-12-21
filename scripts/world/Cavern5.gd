@@ -2,7 +2,7 @@ class_name Cavern5
 extends RoomBase
 ## Crystal Caverns 5: Skylight Ascent Shaft (REQ-15). A vertical one-way-ledge climb that teaches
 ## Double Jump & Glide (96px steps need the mid-air second jump) up the blasted skylight, ending at
-## ExitToRoom1Sky which lands Lily on Room 1's walkable Pinkish Cloud Platform.
+## ExitToRoom5Sky which lands Lily on Room 5's walkable Pinkish Cloud Platform, the start of the glade sky lane.
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -26,7 +26,7 @@ func _build_tile_layers() -> void:
 	if solid_tiles.get_used_cells().is_empty():
 		# The floor has a hole (cols 12..18) that ExitToCavern4 spans completely: dropping through it
 		# returns Lily to Cavern 4's skylight. Side walls and the ceiling gap (row -15, cols 12..18, spanned
-		# by ExitToRoom1Sky) are otherwise sealed.
+		# by ExitToRoom5Sky) are otherwise sealed.
 		TileKit.place_floor_span(solid_tiles, 0, 11, 14)
 		TileKit.place_floor_span(solid_tiles, 19, 29, 14)
 		TileKit.fill_column(solid_tiles, 0, -14, 14, TileKit.DIRT_LEFT)
