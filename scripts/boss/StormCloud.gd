@@ -4,7 +4,7 @@ extends Node2D
 ## Shared puffy purple storm cloud (REQ-24, REQ-24-F1, REQ-24-F2), drawn in code at the 16x16 scale (INV-5).
 ## Used behind Cavern 4's CavernStormHat and over each CeilingSpotlight. `darkness` (0..1) blends the cloud
 ## from light purple to dark storm purple (spotlights raise it while a strike is telegraphed).
-## Drawn as whole-pixel cells (about 32x14) centred on the origin so it stays crisp pixel art.
+## Drawn as whole-pixel cells (about 56x24) centred on the origin so it stays crisp pixel art.
 
 const IDLE_DARKNESS := 0.0
 const TELEGRAPH_DARKNESS := 0.8
@@ -18,12 +18,12 @@ const DARK_HIGHLIGHT := Color(0.46, 0.32, 0.64, 1.0)
 
 ## Puffs as (centre x, centre y, radius) in pixel cells; their union forms the cloud silhouette.
 const PUFFS: Array[Vector3i] = [
-	Vector3i(-10, 2, 5),
-	Vector3i(-3, -1, 6),
-	Vector3i(5, 0, 6),
-	Vector3i(11, 3, 4),
+	Vector3i(-18, 3, 9),
+	Vector3i(-6, -2, 11),
+	Vector3i(8, 0, 11),
+	Vector3i(20, 4, 8),
 ]
-const BOTTOM_Y := 6 ## Flat cloud base (cells below this row are cut off).
+const BOTTOM_Y := 10 ## Flat cloud base (cells below this row are cut off).
 
 @export_range(0.0, 1.0) var darkness: float = 0.0:
 	set(value):
@@ -39,14 +39,14 @@ static func get_cells() -> Dictionary:
 	var body: Array[Vector2i] = []
 	var shade: Array[Vector2i] = []
 	var highlight: Array[Vector2i] = []
-	for y in range(-8, BOTTOM_Y + 1):
-		for x in range(-16, 16):
+	for y in range(-14, BOTTOM_Y + 1):
+		for x in range(-30, 30):
 			if not _inside(x, y):
 				continue
 			var c := Vector2i(x, y)
 			if not _inside(x, y + 1) or y >= BOTTOM_Y - 1:
 				shade.append(c)
-			elif not _inside(x, y - 1) and y < 2:
+			elif not _inside(x, y - 1) and y < 3:
 				highlight.append(c)
 			else:
 				body.append(c)

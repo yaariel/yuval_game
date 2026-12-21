@@ -14,7 +14,6 @@ script = ExtResource("1_cavern2")
 room_id = "cavern_2"
 camera_bounds = Rect2i(0, 0, 720, 270)
 default_spawn_name = "from_cavern_1"
-banner_key = "CAVERN2_BANNER"
 
 [node name="CavernBackdrop" type="Node2D" parent="."]
 z_index = -30

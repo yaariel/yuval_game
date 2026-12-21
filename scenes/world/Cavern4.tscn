@@ -23,7 +23,6 @@ rescue_ability_id = "pegasus_flight"
 rescue_clue_id = "clue_straw_hat"
 camera_bounds = Rect2i(0, -112, 800, 382)
 default_spawn_name = "from_cavern_3"
-banner_key = "CAVERN4_BANNER"
 
 [node name="CavernBackdrop" type="Node2D" parent="."]
 z_index = -30

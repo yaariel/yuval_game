@@ -68,7 +68,6 @@ func _run() -> void:
 
 	# 2. Verify all new vocalized Hebrew localization keys resolve cleanly (INV-3) and are spoiler-free.
 	var new_keys := [
-		"CAVERN1_BANNER", "CAVERN2_BANNER", "CAVERN3_BANNER",
 		"CAVERN4_PREVIEW_PROMPT", "CAVERN4_PREVIEW_SIGN",
 		"MAP_BIOME_CAVERNS", "MAP_ROOM_CAVERN_1", "MAP_ROOM_CAVERN_2", "MAP_ROOM_CAVERN_3",
 		"OUTFIT_PALETTE_CRYSTAL", "OUTFIT_PALETTE_AURORA",
@@ -201,7 +200,7 @@ func _run() -> void:
 	var c1 = world.current_room
 	_check(not _has_rigid_body(c1), "INV-4: Cavern1 must contain zero RigidBody2D")
 	_check(not _has_wizard_hat(c1), "Cavern1 must contain zero WizardHat spoilers")
-	_check(world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN1_BANNER"), "RoomHud must show CAVERN1_BANNER")
+	_check(world.room_hud.get_banner_key().is_empty() and not world.room_hud.is_banner_visible(), "Cavern1 must show no RoomHud banner")
 
 	# REQ-07: Cavern 1 uses a single purposeful PuzzleEmitter that passes through the crystal-glass
 	# one-way ledge (row 11, y=176) to Mirror1 (296, 216) and reflects left to the plinth (x=224).
@@ -1248,8 +1247,7 @@ func _test_story6_cavern1_tutorial(world, player, gs) -> void:
 	await process_frame
 	_check(pages == _story6_texts(["CAVERN1_TUTORIAL_1"]), "REQ-23: Cavern1 tutorial must be exactly one page, got %s" % str(pages))
 	_check(not dbox.is_open() and player.input_enabled, "REQ-23: closing the Cavern1 tutorial must return input")
-	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN1_BANNER"),
-		"REQ-23-F2: CAVERN1_BANNER must show after the tutorial closes")
+	_check(not world.room_hud.is_banner_visible(), "Cavern1 must still show no RoomHud banner after the tutorial closes")
 	await _story6_load(world, "res://scenes/world/Cavern1.tscn", "from_room_5")
 	_check(not dbox.is_open() and player.input_enabled, "REQ-23-F1: re-entering Cavern1 must skip the tutorial")
 

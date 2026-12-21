@@ -33,7 +33,9 @@ var _bolt: Line2D = null
 var _cloud_shown: bool = false
 var _cloud_tween: Tween = null
 
-const CLOUD_REST_Y := 8.0
+const CLOUD_REST_Y := 4.0
+## The light column starts at the cloud's flat base so it and the bolt come out from under the cloud.
+const COLUMN_TOP_Y := CLOUD_REST_Y + StormCloud.BOTTOM_Y
 ## Starts just inside the top of the clamped rage-pan view (ceiling y -96 - 12 = -108 vs view top -111).
 const CLOUD_ROLL_START_Y := -12.0
 
@@ -65,8 +67,8 @@ func _build_visuals() -> void:
 	_column.name = "Column"
 	_column.z_index = 5
 	_column.polygon = PackedVector2Array([
-		Vector2(-column_half_width, 8.0),
-		Vector2(column_half_width, 8.0),
+		Vector2(-column_half_width, COLUMN_TOP_Y),
+		Vector2(column_half_width, COLUMN_TOP_Y),
 		Vector2(column_half_width, column_height),
 		Vector2(-column_half_width, column_height),
 	])
@@ -82,10 +84,10 @@ func _build_visuals() -> void:
 	add_child(_bolt)
 
 
-## Zigzag from just under the cloud (y 12) down to the column floor, staying inside the column's width.
+## Zigzag from just under the cloud's base down to the column floor, staying inside the column's width.
 func _build_bolt_points() -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	var top := 12.0
+	var top := COLUMN_TOP_Y + 1.0
 	var bottom := maxf(column_height, top + 1.0)
 	var steps := 8
 	var swing := maxf(column_half_width - 3.0, 1.0)
@@ -161,8 +163,8 @@ func demo_strike() -> void:
 
 func get_column_rect() -> Rect2:
 	return Rect2(
-		global_position + Vector2(-column_half_width, 8.0),
-		Vector2(column_half_width * 2.0, column_height - 8.0)
+		global_position + Vector2(-column_half_width, COLUMN_TOP_Y),
+		Vector2(column_half_width * 2.0, column_height - COLUMN_TOP_Y)
 	)
 
 
@@ -230,7 +232,8 @@ func _apply_visuals() -> void:
 		_cloud.visible = active or _demo or _cloud_shown
 		_cloud.darkness = StormCloud.TELEGRAPH_DARKNESS if shown else StormCloud.IDLE_DARKNESS
 	if _lamp != null:
-		_lamp.visible = active or _demo
+		# The cloud replaces the lamp once it is showing.
+		_lamp.visible = (active or _demo) and not (_cloud != null and _cloud.visible)
 		_lamp.color = Color(1.0, 0.95, 0.7, 1.0) if shown else Color(0.78, 0.74, 0.9, 1.0)
 	if phase == Phase.TELEGRAPH:
 		var progress := 1.0 - clampf(_timer / maxf(telegraph_duration, 0.001), 0.0, 1.0)

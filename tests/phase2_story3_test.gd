@@ -70,7 +70,6 @@ func _run() -> void:
 
 	# 2. INV-3: All Story 3 vocalized Hebrew keys resolve cleanly.
 	var new_keys := [
-		"CAVERN4_BANNER", "CAVERN5_BANNER",
 		"MAP_ROOM_CAVERN_4", "MAP_ROOM_CAVERN_5",
 		"CAVERN4_INTRO", "CAVERN4_VICTORY",
 		"CLUE_STRAW_HAT_TITLE", "CLUE_STRAW_HAT_DESC",
@@ -814,9 +813,20 @@ func _test_story7_storm_clouds_and_pans(world, player, gs) -> void:
 	var clouds_full := true
 	for light in lights:
 		var cl = light.get_cloud()
-		if not cl.visible or not is_equal_approx(cl.modulate.a, 1.0) or not is_equal_approx(cl.position.y, 8.0):
+		if not cl.visible or not is_equal_approx(cl.modulate.a, 1.0) or not is_equal_approx(cl.position.y, 4.0):
 			clouds_full = false
-	_check(clouds_full, "REQ-24-F1: Spotlight clouds must be fully rolled in (alpha 1, y 8) after the rage pan")
+	_check(clouds_full, "REQ-24-F1: Spotlight clouds must be fully rolled in (alpha 1, y 4) after the rage pan")
+	var lamps_hidden := true
+	var column_below_cloud := true
+	for light in lights:
+		var lamp = light.get_node_or_null("Lamp")
+		if lamp == null or lamp.visible:
+			lamps_hidden = false
+		var cloud_base: float = light.get_cloud().position.y + 10.0
+		if light.get_column_rect().position.y - light.global_position.y < cloud_base - 0.01:
+			column_below_cloud = false
+	_check(lamps_hidden, "REQ-24-F1: Spotlight lamps must hide while their storm cloud is showing")
+	_check(column_below_cloud, "REQ-24-F1: Spotlight columns must start at the cloud's base, not inside it")
 
 	# Keep the hat and other lights out of the way for deterministic bolt checks.
 	hat.active = false
