@@ -744,8 +744,8 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 	var r1_links: Array = graph.get_room("room_1").get("connections", [])
 	_check(c5_links.has("room_5") and r5_links.has("cavern_5") and not c5_links.has("room_1") and not r1_links.has("cavern_5"),
 		"REQ-15-F9: RoomGraph must link cavern_5 <-> room_5 and drop the room_1 sky link (c5=%s, r5=%s, r1=%s)" % [str(c5_links), str(r5_links), str(r1_links)])
-	_check(graph.get_all_room_ids().size() == 11 and graph.ROOMS.size() == 11,
-		"REQ-15-F9: RoomGraph room count must stay 11")
+	_check(graph.get_all_room_ids().size() == 12 and graph.ROOMS.size() == 12,
+		"REQ-15-F9: RoomGraph room count must be 12 (Story 4 adds cavern_6)")
 
 
 # --- Story 7: Cavern 4 storm clouds, lightning bolts and longer boss pans ------------------------

@@ -97,7 +97,28 @@ const ITEMS := {
 			"color": Color(1.0, 1.0, 1.0, 1.0),
 		},
 	},
+	## Rainbow Prism Trail (Cavern 6 Star-Ride Prism Vault reward): the star particles cycle through
+	## the rainbow over their lifetime.
+	"trail_prism": {
+		"slot": "trail_id",
+		"trail": {
+			"amount": 18,
+			"lifetime": 0.8,
+			"color": Color(1.0, 1.0, 1.0, 1.0),
+			"rainbow": true,
+		},
+	},
 }
+
+## Rainbow stops (red, orange, yellow, green, blue, violet) for "rainbow" trails.
+const RAINBOW_COLORS: Array[Color] = [
+	Color(1.0, 0.42, 0.5, 1.0),
+	Color(1.0, 0.7, 0.32, 1.0),
+	Color(1.0, 0.95, 0.4, 1.0),
+	Color(0.48, 0.96, 0.6, 1.0),
+	Color(0.48, 0.74, 1.0, 1.0),
+	Color(0.8, 0.56, 1.0, 1.0),
+]
 
 
 static func build_slot_map() -> Dictionary:
@@ -121,6 +142,25 @@ static func make_star_atlas_texture() -> AtlasTexture:
 	star.atlas = GLADE_TILES
 	star.region = STAR_REGION
 	return star
+
+
+## Rainbow colour ramp across a particle's lifetime, fading out at the end.
+static func make_rainbow_ramp() -> GradientTexture1D:
+	var g := Gradient.new()
+	var offsets := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var n := RAINBOW_COLORS.size()
+	for i in range(n):
+		offsets.append(float(i) / float(n))
+		colors.append(RAINBOW_COLORS[i])
+	var last := RAINBOW_COLORS[n - 1]
+	offsets.append(1.0)
+	colors.append(Color(last.r, last.g, last.b, 0.0))
+	g.offsets = offsets
+	g.colors = colors
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = g
+	return ramp
 
 
 static func make_fade_ramp(start_color: Color, end_color: Color) -> GradientTexture1D:

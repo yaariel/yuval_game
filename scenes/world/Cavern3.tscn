@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern3.gd" id="1_cavern3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -11,6 +11,25 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="9_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="10_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="11_signpost"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vault_arch"]
+size = Vector2(28, 40)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vault_prompt"]
+bg_color = Color(0.145, 0.11, 0.24, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.85, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
 
 [node name="Cavern3" type="Node2D"]
 script = ExtResource("1_cavern3")
@@ -68,6 +87,101 @@ position = Vector2(520, 216)
 position = Vector2(536, 224)
 crystal_path = NodePath("../SunCrystalC3")
 
+[node name="VaultArch" type="Area2D" parent="."]
+position = Vector2(568, 224)
+z_index = -2
+collision_layer = 8
+collision_mask = 2
+
+[node name="ArchOuter" type="Polygon2D" parent="VaultArch"]
+color = Color(0.32, 0.26, 0.56, 1)
+polygon = PackedVector2Array(-18, 0, -18, -32, -11, -44, 0, -48, 11, -44, 18, -32, 18, 0, 12, 0, 12, -29, 7, -38, 0, -41, -7, -38, -12, -29, -12, 0)
+
+[node name="ArchGlow" type="Polygon2D" parent="VaultArch"]
+color = Color(0.65, 0.56, 0.96, 0.55)
+polygon = PackedVector2Array(-12, 0, -12, -29, -7, -38, 0, -41, 7, -38, 12, -29, 12, 0)
+
+[node name="ArchStar" type="Polygon2D" parent="VaultArch"]
+position = Vector2(0, -40)
+color = Color(1, 0.92, 0.48, 1)
+polygon = PackedVector2Array(0, -5, 1.4, -1.5, 5, -1.5, 2.2, 0.8, 3.2, 4.5, 0, 2.2, -3.2, 4.5, -2.2, 0.8, -5, -1.5, -1.4, -1.5)
+
+[node name="ArchSparkles" type="CPUParticles2D" parent="VaultArch"]
+position = Vector2(0, -22)
+amount = 10
+lifetime = 0.9
+emission_shape = 3
+emission_rect_extents = Vector2(10, 16)
+direction = Vector2(0, -1)
+spread = 35.0
+gravity = Vector2(0, -8)
+initial_velocity_min = 5.0
+initial_velocity_max = 14.0
+scale_amount_min = 1.5
+scale_amount_max = 2.5
+color = Color(1, 0.94, 0.6, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VaultArch"]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_vault_arch")
+
+[node name="OptionalBadgeRoot" type="Control" parent="VaultArch"]
+z_index = 9
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -40.0
+offset_top = -44.0
+offset_right = 40.0
+offset_bottom = -28.0
+mouse_filter = 2
+
+[node name="OptionalBadgePanel" type="PanelContainer" parent="VaultArch/OptionalBadgeRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vault_prompt")
+
+[node name="OptionalBadgeLabel" type="Label" parent="VaultArch/OptionalBadgeRoot/OptionalBadgePanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PromptRoot" type="Control" parent="VaultArch"]
+visible = false
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -64.0
+offset_top = -72.0
+offset_right = 64.0
+offset_bottom = -52.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="VaultArch/PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vault_prompt")
+
+[node name="PromptLabel" type="Label" parent="VaultArch/PromptRoot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Cavern4PreviewArch" type="Node2D" parent="."]
 position = Vector2(636, 224)
 z_index = -2
@@ -105,3 +219,6 @@ position = Vector2(640, 224)
 
 [node name="from_cavern_2" type="Marker2D" parent="Spawns"]
 position = Vector2(40, 224)
+
+[node name="from_cavern_6" type="Marker2D" parent="Spawns"]
+position = Vector2(568, 224)

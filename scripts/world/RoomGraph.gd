@@ -26,6 +26,7 @@ const ROOM_ORDER: Array[String] = [
 	"cavern_1",
 	"cavern_2",
 	"cavern_3",
+	"cavern_6",
 	"cavern_4",
 	"cavern_5",
 ]
@@ -101,7 +102,15 @@ const ROOMS := {
 		"biome": "caverns",
 		"title_key": "MAP_ROOM_CAVERN_3",
 		"map_pos": Vector2(7, 1),
-		"connections": ["cavern_2", "cavern_4"],
+		"connections": ["cavern_2", "cavern_4", "cavern_6"],
+	},
+	"cavern_6": {
+		"room_id": "cavern_6",
+		"scene_path": "res://scenes/world/Cavern6.tscn",
+		"biome": "caverns",
+		"title_key": "MAP_ROOM_CAVERN_6",
+		"map_pos": Vector2(7, 2),
+		"connections": ["cavern_3"],
 	},
 	"cavern_4": {
 		"room_id": "cavern_4",

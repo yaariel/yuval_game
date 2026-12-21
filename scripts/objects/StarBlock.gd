@@ -13,6 +13,8 @@ signal locked_on_button
 @export var gravity: float = 900.0
 @export var max_fall_speed: float = 320.0
 
+const BLOCKED_SLIDE_EPSILON := 0.1
+
 var home_position: Vector2 = Vector2.ZERO
 var is_locked_on_button: bool = false
 var _player_near: Player = null
@@ -97,11 +99,16 @@ func _physics_process(delta: float) -> void:
 
 ## Deterministic horizontal slide used by Player's PUSH_PULL state.
 ## Returns the actual horizontal distance moved (0.0 if locked or blocked).
+## A blocked slide that only shuffles the block inside its safe_margin is undone, so a block pressed
+## against a wall (or a block_stop) stops at once and Lily, who follows block_dx, never drifts.
 func slide_by(dx: float, _delta: float = 0.0) -> float:
 	if is_locked_on_button or is_zero_approx(dx):
 		return 0.0
 	var before_x := global_position.x
-	move_and_collide(Vector2(dx, 0.0))
+	var hit := move_and_collide(Vector2(dx, 0.0))
+	if hit != null and absf(global_position.x - before_x) < BLOCKED_SLIDE_EPSILON:
+		global_position.x = before_x
+		return 0.0
 	return global_position.x - before_x
 
 

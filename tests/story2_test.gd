@@ -132,8 +132,8 @@ func _run_checks() -> void:
 	var block2 = room2.get_node("StarBlock2")
 	var moon2 = room2.get_node("MoonButton1")
 	_check(block1.is_class("CharacterBody2D") and not block1.is_class("RigidBody2D"), "INV-4: StarBlock1 must be CharacterBody2D")
-	_check(block1.collision_layer == 4 and block1.collision_mask == 101,
-		"StarBlock1 collision_layer/mask should be 4/101 (got %d/%d)" % [block1.collision_layer, block1.collision_mask])
+	_check(block1.collision_layer == 4 and block1.collision_mask == 357,
+		"StarBlock1 collision_layer/mask should be 4/357 (layers 1,3,6,7 + block_stop 9) (got %d/%d)" % [block1.collision_layer, block1.collision_mask])
 
 	# Place Lily immediately left of StarBlock1, verify proximity prompt, and push right.
 	var block1_home: Vector2 = block1.home_position

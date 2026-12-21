@@ -61,12 +61,12 @@ func _apply_trail(trail_id: String) -> void:
 	_trail.amount = int(preset["amount"])
 	_trail.lifetime = float(preset["lifetime"])
 	_trail.modulate = preset["color"]
-	_trail.process_material = _make_star_material()
+	_trail.process_material = _make_star_material(bool(preset.get("rainbow", false)))
 	_trail.visible = true
 	_trail.emitting = true
 
 
-func _make_star_material() -> ParticleProcessMaterial:
+func _make_star_material(rainbow: bool = false) -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.particle_flag_disable_z = true
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -78,5 +78,8 @@ func _make_star_material() -> ParticleProcessMaterial:
 	m.gravity = Vector3(0, 10, 0)
 	m.scale_min = 0.6
 	m.scale_max = 1.0
-	m.color_ramp = OutfitCatalog.make_fade_ramp(Color(1, 1, 1, 1), Color(1, 1, 1, 0))
+	if rainbow:
+		m.color_ramp = OutfitCatalog.make_rainbow_ramp()
+	else:
+		m.color_ramp = OutfitCatalog.make_fade_ramp(Color(1, 1, 1, 1), Color(1, 1, 1, 0))
 	return m
