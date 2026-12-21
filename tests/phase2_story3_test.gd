@@ -1128,8 +1128,14 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 	_check(hat != null and hat.get_node_or_null("HatVisual/GoldBand") != null and hat.get_node_or_null("StormCloud") == null,
 		"REQ-26: First skylight landing must spawn the FleeingHat with the unicorn-fight WizardHat model (no storm cloud)")
 	_check(r5._hat_flight_progress(0.5) < 0.5 and is_equal_approx(r5._hat_flight_progress(1.0), 1.0)
-		and r5._hat_flight_progress(1.0) - r5._hat_flight_progress(0.9) > 1.5 * r5._hat_flight_progress(0.1),
-		"REQ-26: The hat must speed up as it flies (progress curve is ease-in)")
+		and r5._hat_flight_progress(1.0) - r5._hat_flight_progress(0.9) > 10.0 * r5._hat_flight_progress(0.1),
+		"REQ-26: The hat must speed up sharply as it flies (progress curve is a strong ease-in)")
+	if hat != null:
+		await process_frame
+		await process_frame
+		var start_view := _camera_view_rect(player)
+		_check(absf(hat.global_position.x - start_view.get_center().x) < 8.0,
+			"REQ-26: The hat must start in the horizontal middle of the screen (hat x %.1f, view centre %.1f)" % [hat.global_position.x, start_view.get_center().x])
 	_check(not player.input_enabled and r5.is_camera_pan_active(), "REQ-26-F2: Input must be off while the hat flies")
 	_check(is_equal_approx(r5.HAT_FLIGHT_DURATION, 2.5), "REQ-26-F2: HAT_FLIGHT_DURATION must be 2.5s")
 	var hat_labels := 0

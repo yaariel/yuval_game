@@ -12,10 +12,11 @@ signal fairy_arch_entered
 ## How long the hat takes to fly off-screen on the first skylight landing; Lily is frozen meanwhile (REQ-26-F2).
 const HAT_FLIGHT_DURATION := 2.5
 const SKY_LANDING_SPAWN := "from_cavern_5"
-const HAT_START_OFFSET := Vector2(-24.0, -40.0)
+## The hat starts at the horizontal middle of the screen, this far above Lily.
+const HAT_START_HEIGHT := -40.0
 const HAT_EXIT_MARGIN := 48.0
-## Share of the flight speed that is constant; the rest ramps up, so the hat ends ~3x faster than it starts.
-const HAT_START_SPEED_SHARE := 0.5
+## Share of the flight that is constant speed; the rest is a cubic ease-in, so the hat launches slowly and whips off.
+const HAT_START_SPEED_SHARE := 0.1
 
 ## The hat that flies off left on the first landing from Cavern 5's skylight (REQ-26).
 @export var fleeing_hat_scene: PackedScene
@@ -59,10 +60,11 @@ func _play_hat_flight(player: Player) -> void:
 	if hat == null:
 		return
 	add_child(hat)
-	hat.global_position = player.global_position + HAT_START_OFFSET
+	var view_center := _clamp_camera_center(player.global_position)
+	hat.global_position = Vector2(view_center.x, player.global_position.y + HAT_START_HEIGHT)
 	_fleeing_hat = hat
 	play_camera_pan([{"target": player.global_position, "duration": 0.01, "hold": HAT_FLIGHT_DURATION}], Callable(), 0.01)
-	var exit_x := _clamp_camera_center(player.global_position).x - _get_viewport_size().x * 0.5 - HAT_EXIT_MARGIN
+	var exit_x := view_center.x - _get_viewport_size().x * 0.5 - HAT_EXIT_MARGIN
 	var start_x := hat.global_position.x
 	var tween := hat.create_tween()
 	tween.tween_method(func(t: float) -> void:
@@ -70,9 +72,9 @@ func _play_hat_flight(player: Player) -> void:
 	tween.tween_callback(hat.queue_free)
 
 
-## Gentle speed-up: velocity runs from 0.5x to 1.5x of the average across the flight.
+## Strong speed-up: velocity runs from 0.1x to ~2.8x of the average across the flight.
 func _hat_flight_progress(t: float) -> float:
-	return HAT_START_SPEED_SHARE * t + (1.0 - HAT_START_SPEED_SHARE) * t * t
+	return HAT_START_SPEED_SHARE * t + (1.0 - HAT_START_SPEED_SHARE) * t * t * t
 
 
 func get_fleeing_hat() -> Node2D:
