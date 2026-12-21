@@ -17,6 +17,8 @@ const RESCUE_DIALOGUE_KEYS: Array[String] = [
 	"UNICORN_CLUE_1",
 ]
 const REAR_WALL_ID := "room_4:rear_crystal_wall"
+## Intro reveal hold: a little longer than before, still shorter than Cavern 4's hat hold (REQ-25-F3).
+const INTRO_HOLD := 1.2
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -71,7 +73,7 @@ func _play_intro() -> void:
 	var target := Vector2(534.0, 176.0)
 	if wizard_hat != null and unicorn_cage != null:
 		target = (wizard_hat.global_position + unicorn_cage.global_position) * 0.5 + Vector2(0.0, -32.0)
-	play_camera_pan([{"target": target, "duration": 0.85, "hold": 0.8}], Callable(), 0.65)
+	play_camera_pan([{"target": target, "duration": 0.85, "hold": INTRO_HOLD}], Callable(), 0.65)
 
 
 func _any_button_locked() -> bool:

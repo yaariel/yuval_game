@@ -324,7 +324,7 @@ func _run_checks() -> void:
 	room4.wizard_hat.zap_fired.disconnect(on_pan_zap)
 
 	# Wait for pan to finish (or cancel cleanly if testing timeout).
-	for _f in range(200):
+	for _f in range(300):
 		await physics_frame
 		if not room4.is_camera_pan_active():
 			break

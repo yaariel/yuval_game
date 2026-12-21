@@ -4,6 +4,8 @@ extends Node2D
 ## Cycle: IDLE (inactive) -> TELEGRAPH (1.0s thin warning column) -> STRIKE (short bright column) -> COOLDOWN.
 ## A strike that touches Lily only triggers a non-punishing dizzy_poof. Frozen whenever
 ## Player.is_frozen_in_tree(); `demo_strike()` plays one harmless text-free demo even while frozen.
+## Visuals (REQ-24-F1..F5): a purple StormCloud hangs over the lamp once armed (or rolled in by the Beam-2
+## rage pan) and darkens while a strike is telegraphed; a zigzag Bolt shows for every strike, hit or miss.
 
 signal telegraph_started
 signal strike_started
@@ -26,6 +28,14 @@ var _demo: bool = false
 
 var _column: Polygon2D = null
 var _lamp: Polygon2D = null
+var _cloud: StormCloud = null
+var _bolt: Line2D = null
+var _cloud_shown: bool = false
+var _cloud_tween: Tween = null
+
+const CLOUD_REST_Y := 8.0
+## Starts just inside the top of the clamped rage-pan view (ceiling y -96 - 12 = -108 vs view top -111).
+const CLOUD_ROLL_START_Y := -12.0
 
 
 func _ready() -> void:
@@ -37,8 +47,15 @@ func _ready() -> void:
 func _build_visuals() -> void:
 	if _column != null:
 		return
+	_cloud = StormCloud.new()
+	_cloud.name = "Cloud"
+	_cloud.position = Vector2(0.0, CLOUD_REST_Y)
+	_cloud.z_index = 4
+	_cloud.visible = false
+	add_child(_cloud)
 	_lamp = Polygon2D.new()
 	_lamp.name = "Lamp"
+	_lamp.z_index = 5
 	_lamp.color = Color(1.0, 0.95, 0.7, 1.0)
 	_lamp.polygon = PackedVector2Array([
 		Vector2(-8.0, 0.0), Vector2(8.0, 0.0), Vector2(5.0, 8.0), Vector2(-5.0, 8.0),
@@ -54,6 +71,56 @@ func _build_visuals() -> void:
 		Vector2(-column_half_width, column_height),
 	])
 	add_child(_column)
+	_bolt = Line2D.new()
+	_bolt.name = "Bolt"
+	_bolt.z_index = 6
+	_bolt.width = 2.0
+	_bolt.default_color = Color(1.0, 0.97, 0.62, 1.0)
+	_bolt.joint_mode = Line2D.LINE_JOINT_SHARP
+	_bolt.points = _build_bolt_points()
+	_bolt.visible = false
+	add_child(_bolt)
+
+
+## Zigzag from just under the cloud (y 12) down to the column floor, staying inside the column's width.
+func _build_bolt_points() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var top := 12.0
+	var bottom := maxf(column_height, top + 1.0)
+	var steps := 8
+	var swing := maxf(column_half_width - 3.0, 1.0)
+	for i in range(steps + 1):
+		var t := float(i) / float(steps)
+		var x := 0.0
+		if i > 0 and i < steps:
+			x = swing if i % 2 == 1 else -swing * 0.6
+		pts.append(Vector2(roundf(x), roundf(lerpf(top, bottom, t))))
+	return pts
+
+
+func get_cloud() -> StormCloud:
+	return _cloud
+
+
+func get_bolt() -> Line2D:
+	return _bolt
+
+
+## Rage-pan roll-in (REQ-24-F1, REQ-24-F4): shows the cloud, fading it in while it slides down to the lamp.
+func roll_in_cloud(duration: float) -> void:
+	if _cloud == null:
+		return
+	_cloud_shown = true
+	if _cloud_tween != null and _cloud_tween.is_valid():
+		_cloud_tween.kill()
+	_cloud.modulate.a = 0.0
+	_cloud.position.y = CLOUD_ROLL_START_Y
+	_apply_visuals()
+	_cloud_tween = create_tween()
+	_cloud_tween.set_parallel(true)
+	_cloud_tween.tween_property(_cloud, "modulate:a", 1.0, maxf(duration, 0.01))
+	_cloud_tween.tween_property(_cloud, "position:y", CLOUD_REST_Y, maxf(duration, 0.01)) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func is_strike_active() -> bool:
@@ -72,6 +139,13 @@ func activate() -> void:
 func deactivate() -> void:
 	active = false
 	_demo = false
+	_cloud_shown = false
+	if _cloud_tween != null and _cloud_tween.is_valid():
+		_cloud_tween.kill()
+	_cloud_tween = null
+	if _cloud != null:
+		_cloud.modulate.a = 1.0
+		_cloud.position.y = CLOUD_REST_Y
 	phase = Phase.IDLE
 	_apply_visuals()
 
@@ -150,6 +224,11 @@ func _apply_visuals() -> void:
 		return
 	var shown := phase == Phase.TELEGRAPH or phase == Phase.STRIKE
 	_column.visible = shown
+	if _bolt != null:
+		_bolt.visible = phase == Phase.STRIKE
+	if _cloud != null:
+		_cloud.visible = active or _demo or _cloud_shown
+		_cloud.darkness = StormCloud.TELEGRAPH_DARKNESS if shown else StormCloud.IDLE_DARKNESS
 	if _lamp != null:
 		_lamp.visible = active or _demo
 		_lamp.color = Color(1.0, 0.95, 0.7, 1.0) if shown else Color(0.78, 0.74, 0.9, 1.0)

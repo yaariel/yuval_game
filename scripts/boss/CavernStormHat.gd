@@ -30,6 +30,8 @@ var _timer: float = 0.0
 var _bob_time: float = 0.0
 
 @onready var hat_visual: Node2D = get_node_or_null("HatVisual") as Node2D
+## Purple storm cloud drawn behind the hat (REQ-24); shown while the hat is present.
+@onready var storm_cloud: StormCloud = get_node_or_null("StormCloud") as StormCloud
 @onready var windup_glow: Polygon2D = get_node_or_null("HatVisual/WindupGlow") as Polygon2D
 @onready var bolt_visual: Node2D = get_node_or_null("BoltVisual") as Node2D
 @onready var bolt_glow: Line2D = get_node_or_null("BoltVisual/BoltGlow") as Line2D
@@ -174,7 +176,13 @@ func dismiss(immediate: bool = false) -> void:
 		tw.tween_property(hat_visual, "position:y", -140.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_property(hat_visual, "rotation", TAU * 3.0, 0.8)
 		tw.tween_property(hat_visual, "scale", Vector2(0.2, 0.2), 0.8)
+		if storm_cloud != null:
+			tw.tween_property(storm_cloud, "modulate:a", 0.0, 0.8)
 		tw.chain().tween_callback(func() -> void:
 			hat_visual.visible = false
+			if storm_cloud != null:
+				storm_cloud.visible = false
 		)
+	elif storm_cloud != null:
+		storm_cloud.visible = false
 	dismissed.emit()

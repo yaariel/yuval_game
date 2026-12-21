@@ -15,6 +15,12 @@ signal victory_started
 
 const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO"]
 const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY"]
+## Camera-pan holds sized for a young player to take in each shot (REQ-25, REQ-25-F1, REQ-25-F2).
+const ENTRY_ALTAR_HOLD := 1.0
+const ENTRY_HAT_HOLD := 1.5
+const RAGE_HOLD := 2.5
+## How long the spotlight storm clouds take to roll in once the rage pan frames them (REQ-24-F4).
+const RAGE_CLOUD_ROLL_IN := 0.8
 
 var _escalated: bool = false
 var _victory_started: bool = false
@@ -78,8 +84,8 @@ func _play_intro() -> void:
 	var altar_pos := altar.global_position if altar != null else Vector2(400.0, 156.0)
 	var hat_pos := storm_hat.global_position if storm_hat != null else Vector2(400.0, -84.0)
 	play_camera_pan([
-		{"target": altar_pos, "duration": 0.9, "hold": 0.5},
-		{"target": hat_pos, "duration": 0.9, "hold": 0.8},
+		{"target": altar_pos, "duration": 0.9, "hold": ENTRY_ALTAR_HOLD},
+		{"target": hat_pos, "duration": 0.9, "hold": ENTRY_HAT_HOLD},
 	], _show_intro_line, 0.6)
 
 
@@ -100,12 +106,20 @@ func _on_escalation_reached() -> void:
 	_escalated = true
 	escalation_started.emit()
 	var demo_light := _get_demo_spotlight()
-	var target := demo_light.global_position + Vector2(0.0, 150.0) if demo_light != null else Vector2(520.0, 60.0)
+	# Raised target: the camera clamps at the top bounds, so the ceiling clouds stay in frame while they roll in.
+	var target := demo_light.global_position + Vector2(0.0, 120.0) if demo_light != null else Vector2(520.0, 30.0)
 	var started := play_camera_pan([
-		{"target": target, "duration": 0.5, "hold": 1.5, "callback": _play_demo_strike},
+		{"target": target, "duration": 0.5, "hold": RAGE_HOLD, "callback": _on_rage_framed},
 	], _activate_spotlights, 0.5)
 	if not started:
-		_play_demo_strike()
+		_on_rage_framed()
+
+
+## Rage-pan step callback: the camera has arrived, so roll the clouds in on screen and play the demo strike.
+func _on_rage_framed() -> void:
+	for light in get_spotlights():
+		light.roll_in_cloud(RAGE_CLOUD_ROLL_IN)
+	_play_demo_strike()
 
 
 func _get_demo_spotlight() -> CeilingSpotlight:

@@ -161,6 +161,9 @@ func _run() -> void:
 	# 11. REQ-15: Cavern 5 skylight shaft -> Room 1 Pinkish Cloud Canopy, Cloudy Peaks shortcut, Flower Pier, Pause Map.
 	await _test_cavern5_and_room1_canopy(world, player)
 
+	# 12. Story 7 (REQ-24, REQ-24-F1..F6, REQ-25, REQ-25-F1..F4): storm clouds, bolts and longer pans.
+	await _test_story7_storm_clouds_and_pans(world, player, gs)
+
 	world.queue_free()
 	await process_frame
 	_finish()
@@ -266,7 +269,7 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	_check(c4.storm_hat.strike_count == initial_strikes,
 		"REQ-11: CavernStormHat must not strike while entry pan freezes hazards")
 
-	var deadline := Time.get_ticks_msec() + 5500
+	var deadline := Time.get_ticks_msec() + 8000
 	while not world.dialogue_box.is_open() and Time.get_ticks_msec() < deadline:
 		await process_frame
 	_check(world.dialogue_box.is_open(), "REQ-11: Cavern4 entry pan must hand off to paused CAVERN4_INTRO dialogue")
@@ -343,8 +346,8 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 		"REQ-12: Beam-2 escalation must freeze hazards for rage camera pan")
 	_check(not world.dialogue_box.is_open(), "REQ-12-F1: Beam-2 rage pan must be completely text-free")
 
-	# Wait for 2.5s rage pan + demo spotlight to complete and activate live spotlights.
-	deadline = Time.get_ticks_msec() + 4500
+	# Wait for the 3.5s rage pan (0.5s move + 2.5s hold + 0.5s return) + demo spotlight to complete and activate live spotlights.
+	deadline = Time.get_ticks_msec() + 6500
 	var saw_dialogue_during_rage := false
 	while not c4.are_spotlights_active() and Time.get_ticks_msec() < deadline:
 		await process_frame
@@ -652,6 +655,241 @@ func _test_cavern5_and_room1_canopy(world, player) -> void:
 	_check(locket_states.size() >= 2 and bool(locket_states[1].get("collected", false)) and bool(locket_states[1].get("has_texture", false)),
 		"REQ-13: PauseMenu Locket slot 2 must display collected clue_straw_hat with texture")
 	world.pause_menu.close()
+
+
+# --- Story 7: Cavern 4 storm clouds, lightning bolts and longer boss pans ------------------------
+# Constants are read through instances (c4.ENTRY_HAT_HOLD), not class names: this SceneTree script
+# compiles before the autoloads exist.
+
+func _camera_view_rect(player) -> Rect2:
+	var cam: Camera2D = player.camera
+	var size: Vector2 = cam.get_viewport_rect().size / cam.zoom
+	return Rect2(cam.get_screen_center_position() - size * 0.5, size)
+
+
+func _test_story7_storm_clouds_and_pans(world, player, gs) -> void:
+	gs.reset_for_tests()
+	if world.dialogue_box.is_open():
+		world.dialogue_box.close()
+	world.load_room("res://scenes/world/Cavern4.tscn", "from_cavern_3")
+	var entry_start := Time.get_ticks_msec()
+	await process_frame
+	await process_frame
+	await physics_frame
+
+	var c4 = world.current_room
+	_check(c4 != null and c4.room_id == "cavern_4" and not c4.is_rescued(), "Story7: expected a fresh Cavern4")
+	if c4 == null:
+		return
+
+	# REQ-25 constants: altar 1.0s, hat 1.5s, rage 2.5s, and Room4 0.8 < 1.2 < hat hold.
+	_check(is_equal_approx(c4.ENTRY_ALTAR_HOLD, 1.0) and is_equal_approx(c4.ENTRY_HAT_HOLD, 1.5)
+		and is_equal_approx(c4.RAGE_HOLD, 2.5),
+		"REQ-25: Cavern4 holds must be altar 1.0 / hat 1.5 / rage 2.5 (got %.2f / %.2f / %.2f)"
+		% [c4.ENTRY_ALTAR_HOLD, c4.ENTRY_HAT_HOLD, c4.RAGE_HOLD])
+	var room4_scene := load("res://scenes/world/Room4.tscn") as PackedScene
+	var room4_probe = room4_scene.instantiate()
+	var room4_hold: float = room4_probe.INTRO_HOLD
+	room4_probe.free()
+	_check(is_equal_approx(room4_hold, 1.2) and room4_hold > 0.8 and room4_hold < c4.ENTRY_HAT_HOLD,
+		"REQ-25-F3: Room4 intro hold must be 1.2s, between 0.8s and the Cavern4 hat hold (got %.2f)" % room4_hold)
+
+	# REQ-24: hat cloud visible, drawn below HatVisual.
+	var hat = c4.storm_hat
+	var hat_cloud = hat.get_node_or_null("StormCloud")
+	var hat_visual = hat.get_node_or_null("HatVisual")
+	_check(hat_cloud != null and "darkness" in hat_cloud and hat_cloud.is_visible_in_tree(),
+		"REQ-24: CavernStormHat/StormCloud must be visible while the hat is present")
+	if hat_cloud != null and hat_visual != null:
+		_check(hat_cloud.z_index < hat_visual.z_index and hat_cloud.get_index() < hat_visual.get_index(),
+			"REQ-24: Hat StormCloud must draw behind HatVisual (z %d vs %d)" % [hat_cloud.z_index, hat_visual.z_index])
+
+	# REQ-24-F1: spotlight clouds hidden before escalation.
+	var lights: Array = c4.get_spotlights()
+	_check(lights.size() == 3, "Story7: Cavern4 must have three ceiling spotlights (got %d)" % lights.size())
+	var all_hidden := true
+	for light in lights:
+		if light.get_cloud() == null or light.get_bolt() == null or light.get_cloud().visible or light.get_bolt().visible:
+			all_hidden = false
+	_check(all_hidden, "REQ-24-F1: Spotlight clouds and bolts must exist and stay hidden before escalation")
+
+	# REQ-25, REQ-25-F1, REQ-25-F4: entry pan length, frozen input and hat strikes on every sampled frame.
+	_check(c4.is_camera_pan_active(), "REQ-25: Fresh Cavern4 entry must start the entry pan")
+	var entry_strikes: int = hat.strike_count
+	var entry_frozen := true
+	var entry_deadline := entry_start + 8000
+	while c4.is_camera_pan_active() and Time.get_ticks_msec() < entry_deadline:
+		if player.input_enabled or hat.strike_count != entry_strikes:
+			entry_frozen = false
+		await process_frame
+	var entry_ms := Time.get_ticks_msec() - entry_start
+	_check(not c4.is_camera_pan_active(), "REQ-25: Cavern4 entry pan must finish")
+	_check(entry_ms >= int((0.9 + 1.0 + 0.9 + 1.5) * 1000.0),
+		"REQ-25-F1: Entry pan must last >= 4.3s (took %d ms)" % entry_ms)
+	_check(entry_frozen, "REQ-25-F4: Input must stay disabled and the hat must not strike during the entry pan")
+	await process_frame
+	await process_frame
+	_check(world.dialogue_box.is_open(), "REQ-25: Intro dialogue must follow the entry pan")
+	world.dialogue_box.close()
+	await process_frame
+	await physics_frame
+
+	# Solve Wing 1 and Wing 2 to reach the Beam-2 rage pan.
+	player.place_at(Vector2(56.0, 128.0))
+	c4.get_node("Wing1CrackedWall").shatter()
+	c4.get_node("Wing1Mirror").try_flip_from_dash(201)
+	await _step_physics(4)
+	var w2_block = c4.get_node("Wing2StarBlock")
+	w2_block.global_position = c4.get_node("Wing2MoonButton").global_position
+	await _step_physics(4)
+	_check(not c4.is_escalated(), "Story7: Escalation must not start before Beam 2")
+	for light in lights:
+		_check(not light.get_cloud().visible, "REQ-24-F1: Spotlight clouds must stay hidden before Beam 2")
+	c4.get_node("Wing2Mirror").try_flip_from_dash(202)
+	var rage_start := Time.get_ticks_msec()
+	await process_frame
+	_check(c4.is_escalated() and c4.is_camera_pan_active(), "REQ-25-F2: Beam 2 must start the rage pan")
+
+	# REQ-24-F1, REQ-24-F4, REQ-24-F5, REQ-25-F2, REQ-25-F4: sample every frame of the rage pan.
+	var demo_light = c4._get_demo_spotlight()
+	var rage_strikes: int = hat.strike_count
+	var rage_frozen := true
+	var rage_dialogue := false
+	var clouds_framed := true
+	var framed_samples := 0
+	var mid_roll_samples := 0
+	var mid_roll_framed := true
+	var cloud_before_arrival := false
+	var saw_demo_bolt := false
+	var bolt_outside_strike := false
+	var demo_poofed := false
+	var rage_deadline := rage_start + 6500
+	while c4.is_camera_pan_active() and Time.get_ticks_msec() < rage_deadline:
+		if player.input_enabled or hat.strike_count != rage_strikes:
+			rage_frozen = false
+		if world.dialogue_box.is_open():
+			rage_dialogue = true
+		if player.state == player.State.DIZZY_POOF:
+			demo_poofed = true
+		var elapsed := Time.get_ticks_msec() - rage_start
+		var view := _camera_view_rect(player)
+		for light in lights:
+			var cl = light.get_cloud()
+			var cy: float = cl.global_position.y
+			var in_view: bool = cy >= view.position.y and cy <= view.end.y
+			# Before the 0.5s camera move arrives, the clouds must not be shown yet.
+			if elapsed < 450 and cl.visible:
+				cloud_before_arrival = true
+			# Mid roll-in (fading in): the cloud must already be on screen.
+			if cl.visible and cl.modulate.a > 0.0 and cl.modulate.a < 1.0:
+				mid_roll_samples += 1
+				if not in_view:
+					mid_roll_framed = false
+			# Rest of the hold, after the 0.8s roll-in and before the 0.5s return.
+			if elapsed > 1450 and elapsed < 2900:
+				framed_samples += 1
+				if not cl.visible or not in_view:
+					clouds_framed = false
+			if light.get_bolt().visible != (light.phase == light.Phase.STRIKE):
+				bolt_outside_strike = true
+		if demo_light != null and demo_light.get_bolt().visible:
+			saw_demo_bolt = true
+		await process_frame
+	var rage_ms := Time.get_ticks_msec() - rage_start
+	_check(not c4.is_camera_pan_active(), "REQ-25-F2: Rage pan must finish")
+	_check(rage_ms >= int((0.5 + 2.5) * 1000.0), "REQ-25-F2: Rage pan must last >= 3.0s (took %d ms)" % rage_ms)
+	_check(rage_frozen, "REQ-25-F4: Input must stay disabled and the hat must not strike during the rage pan")
+	_check(not rage_dialogue, "REQ-25-F2: Zero dialogue during the rage pan")
+	_check(not cloud_before_arrival, "REQ-24-F4: Spotlight clouds must stay hidden until the rage pan's camera arrives")
+	_check(mid_roll_samples > 0 and mid_roll_framed,
+		"REQ-24-F4: The cloud roll-in must play inside the camera view (mid-roll-in samples=%d)" % mid_roll_samples)
+	_check(framed_samples > 0 and clouds_framed,
+		"REQ-24-F4: Spotlight clouds must be visible and inside the camera view during the rage hold (samples=%d)" % framed_samples)
+	_check(saw_demo_bolt, "REQ-24-F5: The demo strike must show its Bolt")
+	_check(not bolt_outside_strike, "REQ-24-F3: A Bolt must be visible exactly while its spotlight is in STRIKE")
+	_check(not demo_poofed, "INV-1: The demo strike must not hit Lily")
+	await process_frame
+	_check(c4.are_spotlights_active(), "REQ-25-F2: Spotlights must activate after the rage pan")
+	_check(not world.dialogue_box.is_open(), "REQ-25-F2: No dialogue after the rage pan")
+	var clouds_full := true
+	for light in lights:
+		var cl = light.get_cloud()
+		if not cl.visible or not is_equal_approx(cl.modulate.a, 1.0) or not is_equal_approx(cl.position.y, 8.0):
+			clouds_full = false
+	_check(clouds_full, "REQ-24-F1: Spotlight clouds must be fully rolled in (alpha 1, y 8) after the rage pan")
+
+	# Keep the hat and other lights out of the way for deterministic bolt checks.
+	hat.active = false
+	await physics_frame
+	var light0 = lights[0]
+	var cloud0 = light0.get_cloud()
+	var bolt0 = light0.get_bolt()
+
+	# REQ-24-F2: telegraph darkens the cloud; cooldown returns it to idle.
+	light0.phase = light0.Phase.TELEGRAPH
+	light0._timer = 0.5
+	light0._apply_visuals()
+	_check(cloud0.darkness > cloud0.IDLE_DARKNESS and is_equal_approx(cloud0.darkness, cloud0.TELEGRAPH_DARKNESS),
+		"REQ-24-F2: Telegraph must raise the spotlight cloud's darkness (got %.2f)" % cloud0.darkness)
+	_check(not bolt0.visible, "REQ-24-F3: Bolt must stay hidden during TELEGRAPH")
+	light0.phase = light0.Phase.COOLDOWN
+	light0._timer = 2.0
+	light0._apply_visuals()
+	_check(is_equal_approx(cloud0.darkness, cloud0.IDLE_DARKNESS), "REQ-24-F2: Cooldown must return the cloud to idle darkness")
+
+	# REQ-24-F3: normal strike that misses still shows the bolt.
+	player.place_at(Vector2(56.0, 128.0))
+	await _step_physics(2)
+	light0.phase = light0.Phase.STRIKE
+	light0._timer = 0.3
+	light0._apply_visuals()
+	await _step_physics(2)
+	_check(bolt0.visible and player.state != player.State.DIZZY_POOF,
+		"REQ-24-F3: A missed strike must still show the Bolt")
+	var bolt_ok: bool = bolt0.points.size() >= 3
+	for pt in bolt0.points:
+		if pt.y < 12.0 - 0.01 or pt.y > light0.column_height + 0.01 or absf(pt.x) > light0.column_half_width:
+			bolt_ok = false
+	_check(bolt_ok, "REQ-24-F3: Bolt zigzag must run inside the spotlight column")
+	await _step_physics(30)
+	_check(light0.phase != light0.Phase.STRIKE and not bolt0.visible, "REQ-24-F3: Bolt must hide when the strike ends")
+
+	# REQ-24-F5: demo strike shows the bolt.
+	light0.demo_strike()
+	var demo_bolt_seen := false
+	for _f in range(120):
+		await physics_frame
+		if bolt0.visible:
+			demo_bolt_seen = true
+		if light0.phase == light0.Phase.COOLDOWN or light0.phase == light0.Phase.IDLE:
+			if demo_bolt_seen:
+				break
+	_check(demo_bolt_seen, "REQ-24-F5: demo_strike() must show the Bolt")
+
+	# REQ-24-F6, INV-1: a strike that hits Lily causes only DIZZY_POOF.
+	player.place_at(Vector2(light0.global_position.x, 224.0))
+	await _step_physics(2)
+	light0.phase = light0.Phase.STRIKE
+	light0._timer = 0.3
+	light0._apply_visuals()
+	await _step_physics(2)
+	_check(player.state == player.State.DIZZY_POOF and bolt0.visible,
+		"REQ-24-F6: A spotlight strike hit must show the Bolt and cause DIZZY_POOF")
+	await _step_physics(44)
+	_check(player.state != player.State.DIZZY_POOF and gs.is_moon_button_locked("cavern_4:wing2_moon")
+		and c4.get_lit_beam_count() == 2,
+		"REQ-24-F6: After the poof, the locked button and two lit beams must survive")
+
+	# deactivate() hides spotlight clouds; dismissing the hat hides its cloud.
+	for light in lights:
+		light.deactivate()
+	var clouds_gone := true
+	for light in lights:
+		if light.get_cloud().visible or light.get_bolt().visible:
+			clouds_gone = false
+	_check(clouds_gone, "REQ-24-F1: deactivate() must hide spotlight clouds and bolts")
+	hat.dismiss(true)
+	_check(hat_cloud != null and not hat_cloud.is_visible_in_tree(), "REQ-24: Hat cloud must hide when the hat is dismissed")
 
 
 func _finish() -> void:
