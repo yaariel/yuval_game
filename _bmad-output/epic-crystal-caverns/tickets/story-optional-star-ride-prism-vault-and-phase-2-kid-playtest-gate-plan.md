@@ -156,6 +156,13 @@ context:
     - **Star-Ride:** with M2 back at `\`, a grounded ר on `StarBlock3` Star-Rides Lily onto P3. She walks through door B to the chest at (368,128) and `TreasureArch` at (336,128).
     - **Exits and safety:** `LowerArch` at (280,384) leads back to Cavern 3. Only `StarBlock2` can lock the button, because `StarBlock3`'s pedestal is 256px above it.
   - The shaft-fall code now handles both shafts, and chute 3 drops only while door A is open. Every vault block and mirror hides its prompt.
+- User redesign, sixth pass (2026-12-22): the airlock hall is on the entrance level, with no drop, and `LowerArch` was removed.
+  - The whole vault moved down 10 rows, so the room is now 30x33 tiles with `camera_bounds` 480x528. The pit puzzle is unchanged apart from the offset: corridor floor y=288, P1 (168,336), pit floor y=496.
+  - The hall (cols 15-28, rows 12-17) has its floor at y=288, the same as the corridor. Lily leaves it the way she came, through the open SunDoor.
+  - `StarBlock2` starts on its own pedestal at (296,288), west of the `MoonButton` at (328,288), so Lily pushes it east as she arrives.
+  - The `HallEmitter` is at (392,120) and the `MoonWall` at (392,192). M2 is at (392,280), `CrystalA` at (376,280) and `CrystalB` at (424,280).
+  - The sealed chamber and the treasure room are raised to floor y=80. `SunDoorA` (440,128) is the hatch, 160px above the hall floor. `SunDoorB` is at (392,80), P3 at (440,80), the chest at (368,80) and `TreasureArch` at (336,80).
+  - The button key is now `cavern_6:airlock_moon`. Saves from the first vault build already hold `cavern_6:prism_moon` as locked, which put the block on the button before the player touched it.
 
 ## Review Triage Log
 

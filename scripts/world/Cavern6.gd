@@ -13,46 +13,46 @@ extends RoomBase
 ##    M starts at `\` and sends the light up into the wall. A Unicorn Dash flips M to `/`, the light
 ##    goes down to the sensor crystal one tile under M, and it opens the SunDoor ahead in the corridor.
 ##    A grounded ר on the block Star-Rides her back to P1; she jumps up through the one-way ledge.
-## 3) The airlock (AD-11): past the SunDoor Lily drops into the lower hall. Pushing StarBlock2 onto
-##    the hall's Moon Button opens the MoonWall over the ceiling emitter. Mirror M2 at `\` lights
-##    crystal B (door B, sealed chamber -> treasure room); `/` lights crystal A (door A, the sealed
-##    chamber's floor hatch), which drops StarBlock3 down chute 3. With M2 back at `\` door A is a
-##    solid floor again; standing on StarBlock3, grounded ר Star-Rides Lily onto P3 inside the
-##    sealed chamber, and she walks through door B to the Rainbow Prism Trail chest. Only StarBlock2
-##    can lock the button (StarBlock3's pedestal is 256px above it). LowerArch leads back out.
+## 3) The airlock (AD-11), on the entrance level past the SunDoor: pushing StarBlock2 east onto the
+##    hall's Moon Button opens the MoonWall under the ceiling emitter. Mirror M2 at `\` lights crystal
+##    B (door B, sealed chamber -> treasure room); `/` lights crystal A (door A, the sealed chamber's
+##    floor hatch, 160px above the hall), which drops StarBlock3 down chute 3. With M2 back at `\`
+##    door A is a solid floor again; standing on StarBlock3, grounded ר Star-Rides Lily onto P3
+##    inside the sealed chamber, and she walks through door B to the Rainbow Prism Trail chest. Only
+##    StarBlock2 can lock the button (StarBlock3's pedestal is 208px above it). Lily leaves the hall
+##    the way she came, through the open SunDoor.
 
 signal return_arch_entered(arch_name: String)
 
-const BUTTON_KEY := "cavern_6:prism_moon"
+## A new key: saves from the first vault build already hold `cavern_6:prism_moon` as locked.
+const BUTTON_KEY := "cavern_6:airlock_moon"
 const RETURN_ROOM_ID := "cavern_3"
 const RETURN_SPAWN_NAME := "from_cavern_6"
-const ARCH_NAMES: Array[String] = ["EntryArch", "LowerArch", "TreasureArch"]
+const ARCH_NAMES: Array[String] = ["EntryArch", "TreasureArch"]
 const RETURN_PROMPT_KEY := "VAULT_RETURN_PROMPT"
 
-## Room grid: 30 x 27 tiles (480 x 432 px). Every cell starts solid; these rects are carved open
+## Room grid: 30 x 33 tiles (480 x 528 px). Every cell starts solid; these rects are carved open
 ## (Rect2i(col, row, width, height)).
-const GRID_SIZE := Vector2i(30, 27)
+const GRID_SIZE := Vector2i(30, 33)
 const OPEN_RECTS: Array[Rect2i] = [
-	Rect2i(1, 1, 13, 7), # Entrance corridor (cols 1-13, rows 1-7), floor row 8 (y=128).
-	Rect2i(8, 8, 1, 3), # The hole down into the tunnel (col 8, rows 8-10), floor row 11 (y=176).
-	Rect2i(9, 9, 1, 2), # Tunnel tile west of P1 (rows 9-10, under TunnelLip).
-	Rect2i(10, 8, 1, 3), # Gap over the block (rows 8-9, one-way ledge on row 8) + P1 (row 10).
-	Rect2i(11, 9, 1, 2), # Tunnel tile east of P1 (rows 9-10, under PitLip).
-	Rect2i(12, 9, 1, 12), # Pit mouth (rows 9-10, under PitLip) + 1-tile shaft (rows 11-20), floor y=336.
-	Rect2i(13, 19, 3, 1), # Mirror M's wall niche (col 13) and the emitter one tile behind it (col 15).
-	Rect2i(13, 20, 1, 2), # Under Mirror M down to the sensor crystal (col 13, row 21).
-	Rect2i(14, 5, 1, 3), # SunDoor cell (col 14, rows 5-7); rows 1-4 stay solid.
-	Rect2i(15, 5, 4, 3), # Landing past the SunDoor (cols 15-16, floor row 8) and the drop's top (cols 17-18).
-	Rect2i(17, 8, 2, 10), # The drop (cols 17-18, rows 8-17) into the lower hall.
-	Rect2i(17, 18, 12, 6), # Lower hall (cols 17-28, rows 18-23), floor row 24 (y=384).
-	Rect2i(24, 13, 1, 5), # Ceiling niche over Mirror M2: emitter + MoonWall (col 24, rows 13-17).
-	Rect2i(27, 8, 1, 10), # Chute 3: door A cells (rows 8-10) + open chute (rows 11-17).
-	Rect2i(25, 3, 4, 5), # Sealed chamber (cols 25-28, rows 3-7), floor row 8, ceiling row 2.
-	Rect2i(24, 5, 1, 3), # Door B cell (col 24, rows 5-7); rows 3-4 stay solid.
-	Rect2i(20, 3, 4, 5), # Treasure room (cols 20-23, rows 3-7), floor row 8, ceiling row 2.
+	Rect2i(1, 11, 13, 7), # Entrance corridor (cols 1-13, rows 11-17), floor row 18 (y=288).
+	Rect2i(8, 18, 1, 3), # The hole down into the tunnel (col 8, rows 18-20), floor row 21 (y=336).
+	Rect2i(9, 19, 1, 2), # Tunnel tile west of P1 (rows 19-20, under TunnelLip).
+	Rect2i(10, 18, 1, 3), # Gap over the block (rows 18-19, one-way ledge on row 18) + P1 (row 20).
+	Rect2i(11, 19, 1, 2), # Tunnel tile east of P1 (rows 19-20, under PitLip).
+	Rect2i(12, 19, 1, 12), # Pit mouth (rows 19-20, under PitLip) + 1-tile shaft (rows 21-30), floor y=496.
+	Rect2i(13, 29, 3, 1), # Mirror M's wall niche (col 13) and the emitter one tile behind it (col 15).
+	Rect2i(13, 30, 1, 2), # Under Mirror M down to the sensor crystal (col 13, row 31).
+	Rect2i(14, 15, 1, 3), # SunDoor cell (col 14, rows 15-17).
+	Rect2i(15, 12, 14, 6), # Airlock hall (cols 15-28, rows 12-17), floor row 18 (y=288), same as the corridor.
+	Rect2i(24, 7, 1, 5), # Ceiling niche over Mirror M2: emitter + MoonWall (col 24, rows 7-11).
+	Rect2i(27, 5, 1, 7), # Chute 3: door A cells (rows 5-7) + open chute (rows 8-11).
+	Rect2i(25, 1, 4, 4), # Sealed chamber (cols 25-28, rows 1-4), floor row 5 (y=80), ceiling row 0.
+	Rect2i(24, 2, 1, 3), # Door B cell (col 24, rows 2-4); row 1 stays solid.
+	Rect2i(20, 1, 4, 4), # Treasure room (cols 20-23, rows 1-4), floor row 5, ceiling row 0.
 ]
 ## The one-way ledge capping the gap over P1 (col, row).
-const EXIT_LEDGE_CELL := Vector2i(10, 8)
+const EXIT_LEDGE_CELL := Vector2i(10, 18)
 
 ## The pit shaft and chute 3 are exactly as wide as a StarBlock. A CharacterBody2D pushed flat
 ## against the far wall stops one safe_margin short of it and would rest on a 0.08px sliver of the
@@ -62,11 +62,11 @@ const EXIT_LEDGE_CELL := Vector2i(10, 8)
 const SHAFT_FALL_MASK := 256
 const SHAFT_CAPTURE_TOLERANCE := 0.6
 const PIT_X := 200.0
-const PIT_TOP_Y := 176.0
-const PIT_FOOT_Y := 336.0
+const PIT_TOP_Y := 336.0
+const PIT_FOOT_Y := 496.0
 const CHUTE_X := 440.0
-const CHUTE_TOP_Y := 128.0
-const CHUTE_FOOT_Y := 384.0
+const CHUTE_TOP_Y := 80.0
+const CHUTE_FOOT_Y := 288.0
 
 var _arches: Array[Area2D] = []
 var _arch_occupant: Dictionary = {}
