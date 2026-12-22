@@ -133,6 +133,14 @@ context:
   - Mirror M sits in an east-wall niche at (200,360), two tiles above the floor: Lily's height while she stands on the block. The emitter is behind it at (216,360) and shines west. M starts at `\`, which sends the light up into the wall.
   - The sensor `PrismCrystal` is under M at (200,376). A dash from on top of the block flips M to `/`, so the light goes down, lights the sensor and opens `SunDoor`.
   - Lily can never step off the block in the shaft, so the ר refusal (`pit_reset_refused`) was removed as unneeded.
+- User redesign, third pass (2026-12-22): no room-specific movement rules. The prompts are hidden only through new per-instance exports. This supersedes `BlockStop1` and the upper layout above.
+  - The block sits on P1 at (168,176), one tile into a tunnel 48px below the entrance floor. The only way down to it is a 1-tile hole (col 9), walled in at col 8, so a pull west has at most 6px of slack. `BlockStop1` was removed.
+  - The tunnel ceiling has a gap only above P1, capped by one one-way ledge (col 10, row 8) flush with the corridor floor. Star-Ride uses the standard landing on top of the block, and Lily jumps up through the ledge. From above, the ledge holds her at the corridor floor.
+  - `PitLip` (184,148) keeps the pit mouth 24px tall. Lily's run from the corridor can carry her onto the block's top through the hole, but the lip still stops her there.
+  - The emitter moved one tile further behind Mirror M, to (232,360). The sensor moved one tile further down, to (200,392).
+  - `MirrorLintel` (8px, at (200,346)) replaces the tile over M's niche. The niche was exactly Lily's height, and her head clipped that tile by about 0.1px, which stopped the dash against the wall instead of the mirror.
+  - `StarBlock.show_prompt` and `CrystalMirror.show_prompt` were added (default true). The vault sets both to false.
+  - The SunDoor is at (216,128) in the corridor, the chest at (280,128) and `TreasureArch` at (328,128).
 
 ## Review Triage Log
 

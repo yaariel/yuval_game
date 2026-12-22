@@ -16,6 +16,8 @@ const ANGLE_BACKSLASH := 1 ## `\` : Right(1,0)->Down(0,1), Up(0,-1)->Left(-1,0)
 		_update_visuals()
 
 const PROMPT_KEY := "CRYSTAL_MIRROR_PROMPT"
+## Rooms where the prompt would only clutter the view turn it off.
+@export var show_prompt: bool = true
 
 var _last_dash_id: int = -1
 var _player_near: Player = null
@@ -42,7 +44,7 @@ func _process(_delta: float) -> void:
 
 ## True while Lily is in the TouchArea (beside or pressed against the mirror) with input enabled.
 func is_prompt_wanted() -> bool:
-	return _player_near != null and is_instance_valid(_player_near) and _player_near.input_enabled
+	return show_prompt and _player_near != null and is_instance_valid(_player_near) and _player_near.input_enabled
 
 
 func _on_touch_entered(body: Node2D) -> void:

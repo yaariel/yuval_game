@@ -8,11 +8,12 @@ extends SceneTree
 
 const C3_PATH := "res://scenes/world/Cavern3.tscn"
 const C6_PATH := "res://scenes/world/Cavern6.tscn"
-const P1 := Vector2(168, 128)
+const P1 := Vector2(168, 176)
+const FREE_TILE := Vector2(152, 176)
 const PIT_FOOT := Vector2(184, 384)
 const PIT_FLOOR_Y := 384.0
-const DOOR_POS := Vector2(200, 96)
-const TREASURE_FLOOR_Y := 96.0
+const DOOR_POS := Vector2(216, 128)
+const TREASURE_FLOOR_Y := 128.0
 const NIKUD_MIN := 0x0591
 const NIKUD_MAX := 0x05C7
 
@@ -285,26 +286,37 @@ func _test_vault_layout(world, player) -> void:
 	_check(not _has_rigid_body(c6), "INV-4: Cavern6 must contain zero RigidBody2D")
 	_check(not _has_hazard(c6), "INV-1: Cavern6 must contain no hazards")
 	var tiles: TileMapLayer = c6.solid_tiles
-	# The pit is a 1-tile shaft (col 11, rows 8-23) all the way down, between solid walls except
-	# Mirror M's niche (col 12, row 22) and the sensor cell under it (col 12, row 23).
+	# The pit is a 1-tile shaft (col 11, rows 9-23) all the way down, between solid walls except
+	# Mirror M's niche (col 12, rows 21-22, capped by MirrorLintel) and the cells under it down to the sensor (col 12, rows 23-24).
 	var shaft_ok := true
-	for row in range(8, 24):
-		if tiles.get_cell_source_id(Vector2i(11, row)) != -1 or tiles.get_cell_source_id(Vector2i(10, row)) == -1:
+	for row in range(9, 24):
+		if tiles.get_cell_source_id(Vector2i(11, row)) != -1:
 			shaft_ok = false
-		if row < 22 and tiles.get_cell_source_id(Vector2i(12, row)) == -1:
+		if row >= 11 and tiles.get_cell_source_id(Vector2i(10, row)) == -1:
 			shaft_ok = false
-	for cell in [Vector2i(11, 24), Vector2i(12, 24), Vector2i(12, 21), Vector2i(13, 21), Vector2i(13, 23), Vector2i(14, 22)]:
+		if row < 21 and tiles.get_cell_source_id(Vector2i(12, row)) == -1:
+			shaft_ok = false
+	for cell in [Vector2i(11, 24), Vector2i(12, 25), Vector2i(12, 20), Vector2i(13, 21), Vector2i(14, 21),
+			Vector2i(13, 23), Vector2i(15, 22), Vector2i(11, 8)]:
 		if tiles.get_cell_source_id(cell) == -1:
 			shaft_ok = false
-	_check(shaft_ok, "Design: The pit must be a sealed 1-tile shaft (col 11, rows 8-23) with only the mirror niche and sensor cell")
-	var pit_floor_row := 8
+	_check(shaft_ok, "Design: The pit must be a sealed 1-tile shaft (col 11, rows 9-23) with only the mirror niche and sensor cells")
+	_check(c6.get_node("MirrorLintel").collision_layer == 1 and c6.get_node("MirrorLintel").position == Vector2(200, 346),
+		"Design: MirrorLintel (world) caps Mirror M's niche, 2px above Lily's head")
+	var pit_floor_row := 9
 	while pit_floor_row < 27 and tiles.get_cell_source_id(Vector2i(11, pit_floor_row)) == -1:
 		pit_floor_row += 1
-	_check(pit_floor_row * 16 - 128 >= 160, "AD-11: The pit must be >= 160px deep (first solid row %d)" % pit_floor_row)
+	_check(pit_floor_row * 16 - P1.y >= 160, "AD-11: The pit must be >= 160px deep (first solid row %d)" % pit_floor_row)
+	# The block tunnel: 1 free tile behind P1 walled in (col 8), a gap only above P1 capped by a one-way ledge.
+	_check(tiles.get_cell_source_id(Vector2i(9, 10)) == -1 and tiles.get_cell_source_id(Vector2i(8, 10)) != -1
+		and tiles.get_cell_source_id(Vector2i(8, 9)) != -1 and tiles.get_cell_source_id(Vector2i(9, 11)) != -1,
+		"Design: Exactly one free tile (col 9, row 10) behind P1, walled in at col 8")
+	_check(c6.one_way_ledges.get_cell_source_id(Vector2i(10, 8)) != -1 and c6.one_way_ledges.get_used_cells().size() == 1,
+		"Design: One one-way ledge caps the gap above P1 (col 10, row 8)")
 	# Mirror M two tiles above the pit floor (Lily's height on the block), light behind it, sensor below.
-	_check(c6.get_node("MirrorM").position == Vector2(200, 360) and c6.get_node("PrismEmitter").position == Vector2(216, 360)
-		and c6.get_node("PrismEmitter").direction == Vector2i(-1, 0) and c6.get_node("PrismCrystal").position == Vector2(200, 376),
-		"Design: Mirror M at (200,360), emitter behind it shining west, sensor under it at (200,376)")
+	_check(c6.get_node("MirrorM").position == Vector2(200, 360) and c6.get_node("PrismEmitter").position == Vector2(232, 360)
+		and c6.get_node("PrismEmitter").direction == Vector2i(-1, 0) and c6.get_node("PrismCrystal").position == Vector2(200, 392),
+		"Design: Mirror M at (200,360), emitter one tile behind it shining west, sensor one tile under it at (200,392)")
 	# Gates: the door up past the lip starts closed; Mirror M starts at `/` (beam into the floor).
 	var door = c6.get_node("SunDoor")
 	_check(door.position == DOOR_POS and door.is_solid_blocking(), "Cavern6 SunDoor must start closed at %s" % str(DOOR_POS))
@@ -328,8 +340,11 @@ func _test_vault_layout(world, player) -> void:
 			_check(bounds.encloses(Rect2(ctl.global_position, ctl.size)), "Cavern6 %s prompt must stay inside camera_bounds" % arch_name)
 			_check((arch.get_node("PromptRoot/PromptPanel/PromptLabel") as Label).text == Loc.tr_safe("VAULT_RETURN_PROMPT"),
 				"Cavern6 %s must use VAULT_RETURN_PROMPT" % arch_name)
-	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("TreasureArch").position == Vector2(312, 96),
-		"Cavern6 return arches must sit at (40,128) and (312,96)")
+	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("TreasureArch").position == Vector2(328, 128),
+		"Cavern6 return arches must sit at (40,128) and (328,128)")
+	# No push/pull or mirror prompts in the vault.
+	_check(not c6.get_node("StarBlock1").show_prompt and not c6.get_node("MirrorM").show_prompt,
+		"Design: The vault hides the block and mirror prompts")
 
 
 # --- Movement helpers ---------------------------------------------------------------------------
@@ -385,14 +400,14 @@ func _walk(player, action: String, frames: int, stop: Callable = Callable()) -> 
 ## Pushes Block 1 from P1 into the pit and lets Lily drop onto it at the pit foot.
 func _push_block1_into_pit(c6, player) -> bool:
 	var block = c6.get_node("StarBlock1")
-	player.place_at(Vector2(152, 128))
+	player.place_at(FREE_TILE)
 	player.facing = 1
 	await _step_physics(3)
 	Input.action_press("interact")
 	Input.action_press("move_right")
 	for _i in range(120):
 		await physics_frame
-		if block.global_position.y > 136.0:
+		if block.global_position.y > P1.y + 8.0:
 			break
 	Input.action_release("interact")
 	# Step into the open mouth, then let go so Lily drops straight down the shaft after the block.
@@ -430,30 +445,32 @@ func _dash_mirror(c6, player) -> void:
 func _test_plugged_lip(world, player) -> void:
 	var c6 = world.current_room
 	var block = c6.get_node("StarBlock1")
-	_check(block.global_position.distance_to(P1) < 0.5 and block.home_position == P1, "Block 1 must start on P1 (168,128)")
+	_check(block.global_position.distance_to(P1) < 0.5 and block.home_position == P1, "Block 1 must start on P1 %s" % str(P1))
 	_check(block.collision_mask == 357, "Cavern6 Block 1 must collide with block_stop (mask 357)")
-	var lip = c6.get_node("PitLip")
-	var stop = c6.get_node("BlockStop1")
-	_check(lip.collision_layer == 1 and stop.collision_layer == 256 and (player.collision_mask & 256) == 0,
-		"PitLip must be world (1); BlockStop1 must be block_stop (256) and ignored by Lily")
+	_check(c6.get_node("PitLip").collision_layer == 1 and c6.get_node_or_null("BlockStop1") == null,
+		"PitLip must be world (1); no hidden block stop")
 	var limit := 176.0 - 5.0 + 0.2 # Lily's right edge never passes Block 1's east face / the mouth.
-	var door_limit := DOOR_POS.x - 8.0 - 5.0 + 0.2 # ...or the closed SunDoor's west face above the lip.
+	var door_limit := DOOR_POS.x - 8.0 - 5.0 + 0.2 # ...or the closed SunDoor's west face.
 
-	# Walk east from the spawn into Block 1.
+	# Walk east from the spawn: Lily drops down the hole behind Block 1 (her run may carry her under the
+	# ledge onto the block's top), never past it into the pit.
 	player.place_at(Vector2(56, 128))
 	await _step_physics(3)
 	await _walk(player, "move_right", 90)
-	_check(player.global_position.x < 160.0 and block.global_position.distance_to(P1) < 0.5,
-		"REQ-16-F1: Walking east must stop at Block 1 (x=%.1f)" % player.global_position.x)
-	# Jump / air-dash / double jump / glide east from the corridor floor and from on top of Block 1.
-	for stand in [Vector2(140, 128), Vector2(168, 112)]:
+	_check(player.global_position.x <= limit and player.global_position.y <= P1.y + 0.5 and player.global_position.y > 136.0
+		and block.global_position.distance_to(P1) < 0.5,
+		"REQ-16-F1: Walking east must drop Lily down the hole and stop at Block 1 (pos=%s)" % str(player.global_position))
+	await _walk(player, "move_left", 20)
+	_check(player.global_position.distance_to(FREE_TILE) < 6.0, "Walking west off the block must leave Lily in the free tile (pos=%s)" % str(player.global_position))
+	# Jump / air-dash / double jump / glide east from the corridor and from the free tile.
+	for stand in [Vector2(120, 128), FREE_TILE]:
 		var res := await _flight_attempt(world, player, stand, 1)
 		_check(res["on_start"], "REQ-16-F1: Lily must start grounded at %s" % str(stand))
-		_check(float(res["max_x"]) <= door_limit and float(res["max_y"]) <= 128.5,
+		_check(float(res["max_x"]) <= door_limit and float(res["max_y"]) <= P1.y + 0.5,
 			"REQ-16-F1: Flight east from %s must never drop into the pit or pass the closed door (max_x=%.1f, max_y=%.1f)" % [str(stand), res["max_x"], res["max_y"]])
 		_check(block.global_position.distance_to(P1) < 0.5, "REQ-16-F1: Block 1 must stay on P1 after flight from %s" % str(stand))
 	# Grounded Unicorn Dash east into Block 1.
-	player.place_at(Vector2(120, 128))
+	player.place_at(FREE_TILE)
 	player.facing = 1
 	await _step_physics(3)
 	Input.action_press("dash")
@@ -463,27 +480,33 @@ func _test_plugged_lip(world, player) -> void:
 	_check(player.global_position.x < 160.0 and block.global_position.distance_to(P1) < 0.5,
 		"REQ-16-F1: A grounded dash east must stop at Block 1 (x=%.1f)" % player.global_position.x)
 	# Walk east on top of Block 1: the lip stops her head.
-	player.place_at(Vector2(166, 112))
+	player.place_at(P1 + Vector2(-2, -16))
 	await _step_physics(3)
 	await _walk(player, "move_right", 40)
-	_check(player.global_position.x <= limit and player.global_position.y <= 112.5,
+	_check(player.global_position.x <= limit and player.global_position.y <= P1.y - 15.5,
 		"REQ-16-F1: Walking east on Block 1 must be stopped by PitLip (pos=%s)" % str(player.global_position))
+	# From the corridor, the one-way ledge over the gap holds Lily up: she cannot drop onto the block.
+	player.place_at(Vector2(168, 128))
+	await _step_physics(10)
+	_check(player.is_on_floor() and absf(player.global_position.y - 128.0) < 1.0,
+		"Design: The one-way ledge over P1 must hold Lily at the corridor floor (pos=%s)" % str(player.global_position))
 
-	# Pull Block 1 west: it does not move, Lily keeps her grip and does not drift.
-	player.place_at(Vector2(152, 128))
+	# Pull Block 1 west: with only one free tile behind it, it barely moves and still plugs the mouth.
+	player.place_at(FREE_TILE)
 	player.facing = 1
 	await _step_physics(3)
 	Input.action_press("interact")
 	await _step_physics(3)
-	var grip_x: float = player.global_position.x
-	_check(player.state == player.State.PUSH_PULL, "REQ-16-F1: Lily must grab Block 1 from the west")
+	_check(player.state == player.State.PUSH_PULL, "REQ-16-F1: Lily must grab Block 1 from the free tile")
 	Input.action_press("move_left")
 	await _step_physics(45)
-	_check(block.global_position.distance_to(P1) < 0.5, "REQ-16-F1: Pulling west must leave Block 1 on P1 (got %s)" % str(block.global_position))
-	_check(absf(player.global_position.x - grip_x) < 0.5 and player.state == player.State.PUSH_PULL,
-		"REQ-16-F1: Lily must keep her grip without drifting (x %.2f -> %.2f, state=%d)" % [grip_x, player.global_position.x, player.state])
+	_check(block.global_position.x >= P1.x - 6.5 and absf(block.global_position.y - P1.y) < 0.5,
+		"REQ-16-F1: Pulling west must leave Block 1 within the free tile's slack (got %s)" % str(block.global_position))
 	_release_all()
 	await _step_physics(4)
+	# Off the block, ר sends it home as in every room.
+	await _grounded_reset(c6)
+	_check(block.global_position.distance_to(P1) < 0.5, "Grounded ר must send Block 1 back to P1 (got %s)" % str(block.global_position))
 
 
 # --- REQ-16-F1: pit tutorial --------------------------------------------------------------------
@@ -529,6 +552,19 @@ func _test_pit_tutorial(world, player) -> void:
 		"REQ-16-F1: Grounded ר must Star-Ride Lily onto Block 1 at P1 (block=%s, lily=%s)" % [str(block.global_position), str(player.global_position)])
 	var headroom: float = (P1.y - 16.0) - _ceiling_above(c6, P1 + Vector2(0, -17))
 	_check(headroom >= 48.0, "REQ-16-F1: P1 must have >= 48px headroom after the Star-Ride (got %.1f)" % headroom)
+	# She jumps up through the one-way ledge to the corridor.
+	Input.action_press("jump")
+	await _step_physics(12)
+	Input.action_release("jump")
+	for _i in range(60):
+		await physics_frame
+		if player.is_on_floor():
+			break
+	await _step_physics(4)
+	_check(player.is_on_floor() and absf(player.global_position.y - 128.0) < 1.0,
+		"Design: From Block 1 Lily must jump up through the one-way ledge to the corridor (pos=%s)" % str(player.global_position))
+	player.place_at(P1 + Vector2(0, -16))
+	await _step_physics(4)
 	await _walk(player, "move_right", 40)
 	_check(player.global_position.x <= 171.2 and block.global_position.distance_to(P1) < 0.5,
 		"REQ-16-F1: After the Star-Ride the mouth must be plugged again (x=%.1f)" % player.global_position.x)

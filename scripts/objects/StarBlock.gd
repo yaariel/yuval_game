@@ -12,6 +12,8 @@ signal locked_on_button
 @export var pedestal_path: NodePath = NodePath("")
 @export var gravity: float = 900.0
 @export var max_fall_speed: float = 320.0
+## Rooms where the push/pull prompt would only clutter the view turn it off.
+@export var show_prompt: bool = true
 
 const BLOCKED_SLIDE_EPSILON := 0.1
 
@@ -59,7 +61,8 @@ func _process(_delta: float) -> void:
 	if prompt_root == null:
 		return
 	prompt_root.visible = (
-		not is_locked_on_button
+		show_prompt
+		and not is_locked_on_button
 		and _player_near != null
 		and is_instance_valid(_player_near)
 		and _player_near.input_enabled
@@ -72,7 +75,8 @@ func _on_prompt_entered(body: Node2D) -> void:
 		_player_near = body as Player
 		if prompt_root != null:
 			prompt_root.visible = (
-				not is_locked_on_button
+				show_prompt
+				and not is_locked_on_button
 				and _player_near.input_enabled
 				and _player_near.state == Player.State.IDLE_RUN
 			)
