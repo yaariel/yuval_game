@@ -753,6 +753,12 @@ func _test_airlock(world, player, gs) -> void:
 	var door_a = c6.get_node("SunDoorA")
 	var door_b = c6.get_node("SunDoorB")
 	_check(not crystal_a.is_lit and not crystal_b.is_lit, "REQ-16: Before the lock the MoonWall must keep both crystals dark")
+	var m2x: float = mirror.global_position.x
+	_check(is_equal_approx(m2x - crystal_a.global_position.x, crystal_b.global_position.x - m2x)
+		and is_equal_approx(crystal_a.global_position.y, crystal_b.global_position.y),
+		"Visual: CrystalA and CrystalB must sit symmetrically either side of MirrorM2")
+	_check(crystal_a.z_index < block3.z_index and crystal_b.z_index < block3.z_index,
+		"Visual: Sun crystals must draw behind a StarBlock sharing their tile")
 	_check(block3.global_position.distance_to(P3) < 0.5, "REQ-16: Block 3 must start on P3 over closed door A")
 	# INV-4: the hall's way out is the way in, back west through the open SunDoor to the corridor.
 	await _walk(player, "move_left", 60, func() -> bool: return player.global_position.x < DOOR_POS.x - 16.0)
