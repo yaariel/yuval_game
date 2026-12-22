@@ -146,6 +146,16 @@ context:
   - The pit is 3 tiles shallower: 160px below the block level, with its floor at y=336. The room is now 30x24 tiles, and `camera_bounds` is 480x384.
   - Mirror M is at (216,312), the emitter at (248,312) and the sensor at (216,344). The SunDoor is at (232,128), the chest at (296,128) and `TreasureArch` at (344,128).
   - `MirrorLintel` was removed (it looked odd). In its place, `Player._process_dash` gained a general fallback: when a dash is stopped by a wall, it flips a `CrystalMirror` touching Lily 1px ahead. That covers a mirror set flush with a wall tile where the tile is reported as the collider. Every room gets this.
+- User redesign, fifth pass (2026-12-22):
+  - One more tunnel tile west of P1 (col 9, under the new `TunnelLip`), so the block has tunnel on both sides. The hole moved to col 8 and the wall to col 7. A pull west can now move the block back at most one tile, and it still blocks the way (the test proves it with flight from the hole).
+  - The pit stays at 160px, and the room is back to 30x27.
+  - The planned two-block airlock (AD-11, REQ-16 / REQ-16-F2) now sits between the corridor `SunDoor` and the treasure:
+    - **Lower hall:** past the door is a landing, then a 2-tile drop (cols 17-18) into the lower hall (cols 17-28, floor y=384).
+    - **Moon Button and light:** `StarBlock2`, on its pedestal at (344,384), is pushed west onto the `MoonButton` at (312,384). That opens the `MoonWall` under the `HallEmitter` at (392,216).
+    - **Mirror M2** at (392,376) starts at `\`, which lights `CrystalB` at (424,376) and so `SunDoorB` at (392,128). At `/` it lights `CrystalA` at (376,376) and so `SunDoorA` at (440,176), the floor hatch of the sealed chamber. `StarBlock3` on P3 (440,128) then drops down chute 3 (col 27) onto `ChuteFloor`.
+    - **Star-Ride:** with M2 back at `\`, a grounded ר on `StarBlock3` Star-Rides Lily onto P3. She walks through door B to the chest at (368,128) and `TreasureArch` at (336,128).
+    - **Exits and safety:** `LowerArch` at (280,384) leads back to Cavern 3. Only `StarBlock2` can lock the button, because `StarBlock3`'s pedestal is 256px above it.
+  - The shaft-fall code now handles both shafts, and chute 3 drops only while door A is open. Every vault block and mirror hides its prompt.
 
 ## Review Triage Log
 
