@@ -141,6 +141,11 @@ context:
   - `MirrorLintel` (8px, at (200,346)) replaces the tile over M's niche. The niche was exactly Lily's height, and her head clipped that tile by about 0.1px, which stopped the dash against the wall instead of the mirror.
   - `StarBlock.show_prompt` and `CrystalMirror.show_prompt` were added (default true). The vault sets both to false.
   - The SunDoor is at (216,128) in the corridor, the chest at (280,128) and `TreasureArch` at (328,128).
+- User redesign, fourth pass (2026-12-22):
+  - The tunnel runs one more tile east of P1 (col 11) before the pit mouth (col 12). A full ceiling tile now sits on both sides of the one-way ledge, and `PitLip` (32x8 at (192,148)) spans both tunnel tiles.
+  - The pit is 3 tiles shallower: 160px below the block level, with its floor at y=336. The room is now 30x24 tiles, and `camera_bounds` is 480x384.
+  - Mirror M is at (216,312), the emitter at (248,312) and the sensor at (216,344). The SunDoor is at (232,128), the chest at (296,128) and `TreasureArch` at (344,128).
+  - `MirrorLintel` was removed (it looked odd). In its place, `Player._process_dash` gained a general fallback: when a dash is stopped by a wall, it flips a `CrystalMirror` touching Lily 1px ahead. That covers a mirror set flush with a wall tile where the tile is reported as the collider. Every room gets this.
 
 ## Review Triage Log
 

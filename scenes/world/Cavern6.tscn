@@ -35,7 +35,7 @@ content_margin_bottom = 2.0
 size = Vector2(20, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pit_lip"]
-size = Vector2(16, 8)
+size = Vector2(32, 8)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_shaft_floor"]
 size = Vector2(16, 16)
@@ -43,7 +43,7 @@ size = Vector2(16, 16)
 [node name="Cavern6" type="Node2D"]
 script = ExtResource("1_cavern6")
 room_id = "cavern_6"
-camera_bounds = Rect2i(0, 0, 480, 432)
+camera_bounds = Rect2i(0, 0, 480, 384)
 default_spawn_name = "from_cavern_3"
 
 [node name="CavernBackdrop" type="Node2D" parent="."]
@@ -51,22 +51,22 @@ z_index = -30
 
 [node name="DeepFill" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.08, 0.09, 0.22, 1)
-polygon = PackedVector2Array(0, 0, 480, 0, 480, 432, 0, 432)
+polygon = PackedVector2Array(0, 0, 480, 0, 480, 384, 0, 384)
 
 [node name="PrismGlowUpper" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.44, 0.3, 0.68, 0.3)
-polygon = PackedVector2Array(240, 128, 280, 48, 320, 128)
+polygon = PackedVector2Array(256, 128, 296, 48, 336, 128)
 
 [node name="PrismGlowLower" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.26, 0.38, 0.7, 0.32)
-polygon = PackedVector2Array(168, 400, 200, 320, 240, 400)
+polygon = PackedVector2Array(184, 352, 216, 272, 256, 352)
 
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
 [node name="OneWayLedges" type="TileMapLayer" parent="."]
 
 [node name="PitLip" type="StaticBody2D" parent="."]
-position = Vector2(184, 148)
+position = Vector2(192, 148)
 collision_layer = 1
 collision_mask = 0
 
@@ -75,30 +75,14 @@ shape = SubResource("RectangleShape2D_pit_lip")
 
 [node name="LipCrystal" type="Polygon2D" parent="PitLip"]
 color = Color(0.62, 0.84, 1, 0.95)
-polygon = PackedVector2Array(-8, -4, 8, -4, 8, 1, 5, 4, 2, 1, -1, 4, -4, 1, -8, 4)
+polygon = PackedVector2Array(-16, -4, 16, -4, 16, 1, 13, 4, 10, 1, 7, 4, 4, 1, 1, 4, -2, 1, -5, 4, -8, 1, -11, 4, -14, 1, -16, 4)
 
 [node name="LipGlint" type="Polygon2D" parent="PitLip"]
 color = Color(0.94, 0.98, 1, 0.9)
-polygon = PackedVector2Array(-6, -3, 6, -3, 6, -2, -6, -2)
-
-[node name="MirrorLintel" type="StaticBody2D" parent="."]
-position = Vector2(200, 346)
-collision_layer = 1
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MirrorLintel"]
-shape = SubResource("RectangleShape2D_pit_lip")
-
-[node name="LintelCrystal" type="Polygon2D" parent="MirrorLintel"]
-color = Color(0.62, 0.84, 1, 0.95)
-polygon = PackedVector2Array(-8, -4, 8, -4, 8, 1, 5, 4, 2, 1, -1, 4, -4, 1, -8, 4)
-
-[node name="LintelGlint" type="Polygon2D" parent="MirrorLintel"]
-color = Color(0.94, 0.98, 1, 0.9)
-polygon = PackedVector2Array(-6, -3, 6, -3, 6, -2, -6, -2)
+polygon = PackedVector2Array(-14, -3, 14, -3, 14, -2, -14, -2)
 
 [node name="PitFloor" type="StaticBody2D" parent="."]
-position = Vector2(184, 392)
+position = Vector2(200, 344)
 collision_layer = 256
 collision_mask = 0
 
@@ -114,23 +98,23 @@ pedestal_path = NodePath("../ResetPedestal1")
 show_prompt = false
 
 [node name="PrismEmitter" parent="." instance=ExtResource("7_emitter")]
-position = Vector2(232, 360)
+position = Vector2(248, 312)
 direction = Vector2i(-1, 0)
 
 [node name="MirrorM" parent="." instance=ExtResource("8_mirror")]
-position = Vector2(200, 360)
+position = Vector2(216, 312)
 angle_state = 1
 show_prompt = false
 
 [node name="PrismCrystal" parent="." instance=ExtResource("9_crystal")]
-position = Vector2(200, 392)
+position = Vector2(216, 344)
 
 [node name="SunDoor" parent="." instance=ExtResource("10_door")]
-position = Vector2(216, 128)
+position = Vector2(232, 128)
 crystal_path = NodePath("../PrismCrystal")
 
 [node name="PrismChest" parent="." instance=ExtResource("11_chest")]
-position = Vector2(280, 128)
+position = Vector2(296, 128)
 chest_id = "cavern_6:prism_chest"
 reward_outfit_id = "trail_prism"
 reward_texture = SubResource("AtlasTexture_prism_reward")
@@ -191,7 +175,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="TreasureArch" type="Area2D" parent="."]
-position = Vector2(328, 128)
+position = Vector2(344, 128)
 z_index = -2
 collision_layer = 8
 collision_mask = 2

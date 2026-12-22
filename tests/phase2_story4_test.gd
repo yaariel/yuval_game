@@ -10,9 +10,9 @@ const C3_PATH := "res://scenes/world/Cavern3.tscn"
 const C6_PATH := "res://scenes/world/Cavern6.tscn"
 const P1 := Vector2(168, 176)
 const FREE_TILE := Vector2(152, 176)
-const PIT_FOOT := Vector2(184, 384)
-const PIT_FLOOR_Y := 384.0
-const DOOR_POS := Vector2(216, 128)
+const PIT_FOOT := Vector2(200, 336)
+const PIT_FLOOR_Y := 336.0
+const DOOR_POS := Vector2(232, 128)
 const TREASURE_FLOOR_Y := 128.0
 const NIKUD_MIN := 0x0591
 const NIKUD_MAX := 0x05C7
@@ -281,32 +281,33 @@ func _ceiling_above(room, point: Vector2) -> float:
 
 func _test_vault_layout(world, player) -> void:
 	var c6 = world.current_room
-	_check(c6.room_id == "cavern_6" and c6.camera_bounds == Rect2i(0, 0, 480, 432),
-		"Cavern6 must be room cavern_6 with camera_bounds Rect2i(0,0,480,432)")
+	_check(c6.room_id == "cavern_6" and c6.camera_bounds == Rect2i(0, 0, 480, 384),
+		"Cavern6 must be room cavern_6 with camera_bounds Rect2i(0,0,480,384)")
 	_check(not _has_rigid_body(c6), "INV-4: Cavern6 must contain zero RigidBody2D")
 	_check(not _has_hazard(c6), "INV-1: Cavern6 must contain no hazards")
 	var tiles: TileMapLayer = c6.solid_tiles
-	# The pit is a 1-tile shaft (col 11, rows 9-23) all the way down, between solid walls except
-	# Mirror M's niche (col 12, rows 21-22, capped by MirrorLintel) and the cells under it down to the sensor (col 12, rows 23-24).
+	# The pit is a 1-tile shaft (col 12, rows 9-20) all the way down, between solid walls except
+	# Mirror M's niche (col 13, row 19) and the cells under it down to the sensor (col 13, rows 20-21).
 	var shaft_ok := true
-	for row in range(9, 24):
-		if tiles.get_cell_source_id(Vector2i(11, row)) != -1:
+	for row in range(9, 21):
+		if tiles.get_cell_source_id(Vector2i(12, row)) != -1:
 			shaft_ok = false
-		if row >= 11 and tiles.get_cell_source_id(Vector2i(10, row)) == -1:
+		if row >= 11 and tiles.get_cell_source_id(Vector2i(11, row)) == -1:
 			shaft_ok = false
-		if row < 21 and tiles.get_cell_source_id(Vector2i(12, row)) == -1:
+		if row < 19 and tiles.get_cell_source_id(Vector2i(13, row)) == -1:
 			shaft_ok = false
-	for cell in [Vector2i(11, 24), Vector2i(12, 25), Vector2i(12, 20), Vector2i(13, 21), Vector2i(14, 21),
-			Vector2i(13, 23), Vector2i(15, 22), Vector2i(11, 8)]:
+	for cell in [Vector2i(12, 21), Vector2i(13, 22), Vector2i(13, 18), Vector2i(14, 18), Vector2i(15, 18),
+			Vector2i(14, 20), Vector2i(16, 19), Vector2i(11, 8), Vector2i(12, 8)]:
 		if tiles.get_cell_source_id(cell) == -1:
 			shaft_ok = false
-	_check(shaft_ok, "Design: The pit must be a sealed 1-tile shaft (col 11, rows 9-23) with only the mirror niche and sensor cells")
-	_check(c6.get_node("MirrorLintel").collision_layer == 1 and c6.get_node("MirrorLintel").position == Vector2(200, 346),
-		"Design: MirrorLintel (world) caps Mirror M's niche, 2px above Lily's head")
+	_check(shaft_ok, "Design: The pit must be a sealed 1-tile shaft (col 12, rows 9-20) with only the mirror niche and sensor cells")
 	var pit_floor_row := 9
-	while pit_floor_row < 27 and tiles.get_cell_source_id(Vector2i(11, pit_floor_row)) == -1:
+	while pit_floor_row < 24 and tiles.get_cell_source_id(Vector2i(12, pit_floor_row)) == -1:
 		pit_floor_row += 1
-	_check(pit_floor_row * 16 - P1.y >= 160, "AD-11: The pit must be >= 160px deep (first solid row %d)" % pit_floor_row)
+	_check(pit_floor_row * 16 - P1.y == 160, "AD-11: The pit must be 160px deep below the block level (first solid row %d)" % pit_floor_row)
+	# The tunnel runs one tile east of P1 (col 11) under a full ceiling tile before the mouth.
+	_check(tiles.get_cell_source_id(Vector2i(11, 10)) == -1 and tiles.get_cell_source_id(Vector2i(11, 11)) != -1,
+		"Design: The tunnel must continue one floored tile east of P1 before the pit mouth")
 	# The block tunnel: 1 free tile behind P1 walled in (col 8), a gap only above P1 capped by a one-way ledge.
 	_check(tiles.get_cell_source_id(Vector2i(9, 10)) == -1 and tiles.get_cell_source_id(Vector2i(8, 10)) != -1
 		and tiles.get_cell_source_id(Vector2i(8, 9)) != -1 and tiles.get_cell_source_id(Vector2i(9, 11)) != -1,
@@ -314,9 +315,10 @@ func _test_vault_layout(world, player) -> void:
 	_check(c6.one_way_ledges.get_cell_source_id(Vector2i(10, 8)) != -1 and c6.one_way_ledges.get_used_cells().size() == 1,
 		"Design: One one-way ledge caps the gap above P1 (col 10, row 8)")
 	# Mirror M two tiles above the pit floor (Lily's height on the block), light behind it, sensor below.
-	_check(c6.get_node("MirrorM").position == Vector2(200, 360) and c6.get_node("PrismEmitter").position == Vector2(232, 360)
-		and c6.get_node("PrismEmitter").direction == Vector2i(-1, 0) and c6.get_node("PrismCrystal").position == Vector2(200, 392),
-		"Design: Mirror M at (200,360), emitter one tile behind it shining west, sensor one tile under it at (200,392)")
+	_check(c6.get_node("MirrorM").position == Vector2(216, 312) and c6.get_node("PrismEmitter").position == Vector2(248, 312)
+		and c6.get_node("PrismEmitter").direction == Vector2i(-1, 0) and c6.get_node("PrismCrystal").position == Vector2(216, 344)
+		and c6.get_node_or_null("MirrorLintel") == null,
+		"Design: Mirror M at Lily's height (216,312), emitter one tile behind it shining west, sensor one tile under it (216,344)")
 	# Gates: the door up past the lip starts closed; Mirror M starts at `/` (beam into the floor).
 	var door = c6.get_node("SunDoor")
 	_check(door.position == DOOR_POS and door.is_solid_blocking(), "Cavern6 SunDoor must start closed at %s" % str(DOOR_POS))
@@ -340,8 +342,8 @@ func _test_vault_layout(world, player) -> void:
 			_check(bounds.encloses(Rect2(ctl.global_position, ctl.size)), "Cavern6 %s prompt must stay inside camera_bounds" % arch_name)
 			_check((arch.get_node("PromptRoot/PromptPanel/PromptLabel") as Label).text == Loc.tr_safe("VAULT_RETURN_PROMPT"),
 				"Cavern6 %s must use VAULT_RETURN_PROMPT" % arch_name)
-	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("TreasureArch").position == Vector2(328, 128),
-		"Cavern6 return arches must sit at (40,128) and (328,128)")
+	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("TreasureArch").position == Vector2(344, 128),
+		"Cavern6 return arches must sit at (40,128) and (344,128)")
 	# No push/pull or mirror prompts in the vault.
 	_check(not c6.get_node("StarBlock1").show_prompt and not c6.get_node("MirrorM").show_prompt,
 		"Design: The vault hides the block and mirror prompts")
@@ -413,7 +415,7 @@ func _push_block1_into_pit(c6, player) -> bool:
 	# Step into the open mouth, then let go so Lily drops straight down the shaft after the block.
 	for _i in range(60):
 		await physics_frame
-		if player.global_position.x > 182.0:
+		if player.global_position.x > PIT_FOOT.x - 2.0:
 			break
 	Input.action_release("move_right")
 	for _i in range(200):
@@ -516,13 +518,13 @@ func _test_pit_tutorial(world, player) -> void:
 	var block = c6.get_node("StarBlock1")
 	var dropped := await _push_block1_into_pit(c6, player)
 	_check(dropped, "REQ-16-F1: Pushing Block 1 east must drop it to the pit foot %s (got %s)" % [str(PIT_FOOT), str(block.global_position)])
-	_check(player.is_on_floor() and absf(player.global_position.y - 368.0) < 1.5 and player.get_standing_star_block() == block,
+	_check(player.is_on_floor() and absf(player.global_position.y - (PIT_FLOOR_Y - 16.0)) < 1.5 and player.get_standing_star_block() == block,
 		"REQ-16-F1: Lily must drop onto Block 1 at the pit foot (pos=%s)" % str(player.global_position))
 
 	# Double Jump + Glide + Air-Dash from the block top never climbs back up the shaft.
 	var stand: Vector2 = player.global_position
 	var res := await _flight_attempt(world, player, stand, 0)
-	_check(float(res["min_y"]) > 288.0 - 40.0 and float(res["min_y"]) > 128.0 + 100.0,
+	_check(float(res["min_y"]) > P1.y + 8.0,
 		"REQ-16-F1: Flight from the pit foot must not climb back to the mouth (min_y=%.1f)" % res["min_y"])
 
 	# Mid-air ר does nothing.
@@ -532,7 +534,7 @@ func _test_pit_tutorial(world, player) -> void:
 	await _step_physics(8)
 	_check(not player.is_on_floor(), "Lily must be airborne for the mid-air ר check")
 	await _grounded_reset(c6)
-	_check(block.global_position.distance_to(PIT_FOOT) < 1.5 and player.global_position.y > 250.0,
+	_check(block.global_position.distance_to(PIT_FOOT) < 1.5 and player.global_position.y > P1.y + 40.0,
 		"REQ-16-F1: Mid-air ר must not recall Block 1 or Star-Ride Lily (block=%s, lily=%s)" % [str(block.global_position), str(player.global_position)])
 	Input.action_release("jump")
 	for _i in range(60):
@@ -585,7 +587,7 @@ func _test_pit_dead_end(world, player) -> void:
 			"Design: Walking %s in the pit must leave Lily on the block (pos=%s)" % [action, str(player.global_position)])
 	# Flight from the block never leaves the pit.
 	var res := await _flight_attempt(world, player, PIT_FOOT + Vector2(0, -16), 0)
-	_check(float(res["min_y"]) > 228.0 and player.get_standing_star_block() == block,
+	_check(float(res["min_y"]) > P1.y + 8.0 and player.get_standing_star_block() == block,
 		"Design: Flight from the block must stay in the pit (min_y=%.1f)" % res["min_y"])
 	# ר rides her out.
 	await _grounded_reset(c6)

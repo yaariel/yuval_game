@@ -487,12 +487,32 @@ func _process_dash(delta: float) -> void:
 		elif collider is CrystalMirror and col.get_normal().x * float(_dash_dir) < -0.5:
 			(collider as CrystalMirror).try_flip_from_dash(_dash_id)
 			hit_mirror = true
+	# A mirror set flush into a wall can share its edge with the tile beside it; resting a fraction of a
+	# pixel off the grid, Lily may be stopped by that tile first. Still flip the mirror she is touching.
+	if not hit_mirror and is_on_wall():
+		var mirror := _find_mirror_ahead()
+		if mirror != null:
+			mirror.try_flip_from_dash(_dash_id)
+			hit_mirror = true
 
 	if hit_mirror:
 		_finish_dash(Vector2.ZERO)
 	elif _dash_timer <= 0.0:
 		_finish_dash(Vector2(_dash_dir * walk_speed * 0.6, velocity.y))
 	_update_animation(delta)
+
+
+## The CrystalMirror within 1px ahead of Lily in the dash direction, or null.
+func _find_mirror_ahead() -> CrystalMirror:
+	var shape_query := PhysicsShapeQueryParameters2D.new()
+	shape_query.shape = collision_shape.shape
+	shape_query.transform = collision_shape.global_transform.translated(Vector2(float(_dash_dir), 0.0))
+	shape_query.collision_mask = 128
+	shape_query.collide_with_areas = false
+	for hit in get_world_2d().direct_space_state.intersect_shape(shape_query, 4):
+		if hit["collider"] is CrystalMirror:
+			return hit["collider"] as CrystalMirror
+	return null
 
 
 func _update_animation(delta: float) -> void:
