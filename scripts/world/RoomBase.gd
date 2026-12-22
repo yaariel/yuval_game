@@ -188,7 +188,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("reset_chime") or event.is_echo():
 		return
 	var p := _get_active_player()
-	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF or p.state == Player.State.DASH or not p.is_on_floor():
+	if p == null or not p.input_enabled or p.state == Player.State.DIZZY_POOF or p.state == Player.State.DASH or not (p.is_on_floor() or p.is_wedged()):
 		return
 	var blocks := get_star_blocks()
 	if blocks.is_empty():

@@ -537,10 +537,58 @@ func _test_plugged_lip(world, player) -> void:
 	Input.action_press("interact")
 	await _step_physics(3)
 	_check(player.state == player.State.PUSH_PULL, "REQ-16-F1: Lily must grab Block 1 from the tunnel")
+	var grip_gap: float = block.global_position.x - player.global_position.x
 	Input.action_press("move_left")
 	await _step_physics(45)
 	_check(block.global_position.x >= P1.x - 22.5 and absf(block.global_position.y - P1.y) < 0.5,
 		"REQ-16-F1: Pulling west must move Block 1 back at most one tile (got %s)" % str(block.global_position))
+	# Kept pulling against the wall, the block must not creep toward Lily (playtest: it closed the gap
+	# to exactly her width and wedged her above the hole floor).
+	await _step_physics(240)
+	_check(block.global_position.x - player.global_position.x >= grip_gap - 0.2,
+		"INV-4: A long pull against the wall must not drag the block into Lily (gap %.2f -> %.2f)" % [grip_gap, block.global_position.x - player.global_position.x])
+	_release_all()
+	await _step_physics(4)
+	# Every x where Lily (10px wide) fits between the wall (x=128) and the block's west face.
+	var free_right: float = block.global_position.x - 8.0 - 5.0 - 0.2
+	for drop_x in [133.2, (133.2 + free_right) * 0.5, free_right]:
+		player.place_at(Vector2(drop_x, CORRIDOR_FLOOR_Y + 12.0))
+		await _step_physics(40)
+		_check(player.is_on_floor() and absf(player.global_position.y - P1.y) < 1.0,
+			"INV-4: Dropping into the hole beside the pulled-back block must reach the hole floor (x=%.1f, pos=%s)" % [drop_x, str(player.global_position)])
+	# Even if a block does pin Lily in the air, ר still works: it sends the block home and frees her.
+	block.global_position.x = 146.07
+	player.place_at(Vector2(133.5, CORRIDOR_FLOOR_Y + 12.0))
+	await _step_physics(40)
+	await _grounded_reset(c6)
+	await _step_physics(30)
+	# Perched on the block's corner she rides it home; otherwise the block goes home and she drops.
+	var freed: bool = player.is_on_floor() and (absf(player.global_position.y - P1.y) < 1.0
+		or player.global_position.distance_to(P1 + Vector2(0, -16)) < 1.0)
+	_check(block.global_position.distance_to(P1) < 0.5 and freed,
+		"INV-4: ר must free Lily pinned between the block and the wall (lily=%s, block=%s)" % [str(player.global_position), str(block.global_position)])
+	# Pinned motionless in mid-air (held in place every frame), Lily counts as wedged and ר is accepted.
+	block.global_position.x = 146.0
+	var pin := Vector2(100, CORRIDOR_FLOOR_Y - 40.0)
+	for _i in range(24):
+		player.global_position = pin
+		player.velocity = Vector2.ZERO
+		await physics_frame
+	var accepted := [false]
+	var on_reset := func(_n: int) -> void: accepted[0] = true
+	c6.reset_chime_triggered.connect(on_reset)
+	_check(not player.is_on_floor() and player.is_wedged(), "INV-4: Lily held motionless in mid-air must count as wedged")
+	c6._unhandled_input(_action_event("reset_chime"))
+	c6.reset_chime_triggered.disconnect(on_reset)
+	_check(accepted[0] and block.global_position.distance_to(P1) < 0.5, "INV-4: ר must work while Lily is wedged in the air")
+	await _step_physics(30)
+	_check(not player.is_wedged(), "INV-4: Lily must stop counting as wedged once she moves or lands")
+	player.place_at(TUNNEL_WEST)
+	player.facing = 1
+	await _step_physics(3)
+	Input.action_press("interact")
+	Input.action_press("move_left")
+	await _step_physics(45)
 	_release_all()
 	await _step_physics(4)
 	# Pulled back, the block still bars the way: flight from the hole never reaches the pit or the door.

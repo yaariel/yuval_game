@@ -261,6 +261,7 @@ func _find_adjacent_star_block() -> Array:
 
 
 func _physics_process(delta: float) -> void:
+	_track_wedged(delta)
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
 
@@ -419,7 +420,9 @@ func _process_push_pull(delta: float) -> void:
 			var before_x := global_position.x
 			move_and_collide(Vector2(desired_dx, 0.0))
 			var player_dx := global_position.x - before_x
-			if not is_zero_approx(player_dx):
+			# Pressed against a wall, Lily only shuffles by her collision margin each frame. That shuffle
+			# must not drag the block: it would creep into her, leave a gap exactly her width, and wedge her.
+			if absf(player_dx) >= StarBlock.BLOCKED_SLIDE_EPSILON:
 				var block_dx := _grabbed_block.slide_by(player_dx, delta)
 				var excess_dx := player_dx - block_dx
 				if absf(excess_dx) > 0.01:
@@ -500,6 +503,27 @@ func _process_dash(delta: float) -> void:
 	elif _dash_timer <= 0.0:
 		_finish_dash(Vector2(_dash_dir * walk_speed * 0.6, velocity.y))
 	_update_animation(delta)
+
+
+## Seconds Lily may hang airborne without moving before she counts as wedged.
+const WEDGED_AFTER := 0.25
+var _wedged_time: float = 0.0
+var _wedged_last_pos: Vector2 = Vector2.INF
+
+
+## True when Lily is stuck off the floor (for example jammed between a block and a wall): airborne but
+## motionless for WEDGED_AFTER seconds. Grounded-only actions such as ר treat her as grounded then.
+func is_wedged() -> bool:
+	return _wedged_time >= WEDGED_AFTER
+
+
+func _track_wedged(delta: float) -> void:
+	if is_on_floor() or state == State.DASH or state == State.DIZZY_POOF or not input_enabled \
+			or global_position.distance_squared_to(_wedged_last_pos) > 0.0025:
+		_wedged_time = 0.0
+	else:
+		_wedged_time += delta
+	_wedged_last_pos = global_position
 
 
 ## The CrystalMirror within 1px ahead of Lily in the dash direction, or null.
