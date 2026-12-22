@@ -220,13 +220,6 @@ func has_valid_save(slot_name: String) -> bool:
 	return bool(read_slot_data(slot_name).get("ok", false))
 
 
-func has_any_valid_save() -> bool:
-	for slot in VALID_SLOTS:
-		if has_valid_save(slot):
-			return true
-	return false
-
-
 func get_slot_metadata(slot_name: String) -> Dictionary:
 	var result := read_slot_data(slot_name)
 	var exists := bool(result.get("exists", false))

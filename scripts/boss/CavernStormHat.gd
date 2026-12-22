@@ -58,10 +58,6 @@ func _sync_bolt_geometry() -> void:
 		bolt_glow.points = pts
 
 
-func is_bolt_active() -> bool:
-	return phase == Phase.STRIKE
-
-
 func get_bolt_rect() -> Rect2:
 	var top := global_position.y + 6.0
 	return Rect2(Vector2(global_position.x - bolt_half_width, top), Vector2(bolt_half_width * 2.0, maxf(bolt_end_y - top, 1.0)))

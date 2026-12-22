@@ -12,7 +12,6 @@ extends RoomBase
 signal sign_read
 signal return_arch_entered
 
-const BUTTON_1_KEY := "room_6:moon_1"
 const BUTTON_2_KEY := "room_6:moon_2"
 const RETURN_ROOM_ID := "room_3"
 const RETURN_SPAWN_NAME := "from_room_6"

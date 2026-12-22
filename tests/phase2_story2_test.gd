@@ -68,7 +68,6 @@ func _run() -> void:
 
 	# 2. Verify all new vocalized Hebrew localization keys resolve cleanly (INV-3) and are spoiler-free.
 	var new_keys := [
-		"CAVERN4_PREVIEW_PROMPT", "CAVERN4_PREVIEW_SIGN",
 		"MAP_BIOME_CAVERNS", "MAP_ROOM_CAVERN_1", "MAP_ROOM_CAVERN_2", "MAP_ROOM_CAVERN_3",
 		"OUTFIT_PALETTE_CRYSTAL", "OUTFIT_PALETTE_AURORA",
 		"CHEST_CRYSTAL_FOUND", "CHEST_AURORA_FOUND",
@@ -710,25 +709,9 @@ func _run() -> void:
 	_check(c3_block.is_locked_on_button and c3_door.is_open,
 		"REQ-10-F1: Grounded R behind Cavern3 SunDoorC3 must keep StarBlock1 pinned and SunDoorC3 open")
 
-	# REQ-10: Walk Lily to Cavern4PreviewSign -> PromptRoot becomes visible inside camera_bounds,
-	# and pressing interact opens spoiler-free Hebrew preview dialogue.
-	var c3_prompt = c3.get_node("Cavern4PreviewSign/PromptRoot")
-	var c3_bounds: Rect2 = Rect2(c3.camera_bounds)
-	var c3_prompt_rect := Rect2(c3_prompt.global_position, c3_prompt.size)
-	_check(c3_bounds.encloses(c3_prompt_rect),
-		"Cavern4PreviewSign/PromptRoot %s must stay inside Cavern3 camera_bounds %s" % [str(c3_prompt_rect), str(c3_bounds)])
-	player.place_at(Vector2(604.0, 224.0))
-	await physics_frame
-	await physics_frame
-	await process_frame
-	await process_frame
-	_check(c3_prompt.visible, "REQ-10: Cavern4PreviewSign prompt must appear when Lily stands at sign")
-	c3.get_node("Cavern4PreviewSign")._unhandled_input(_action_event("interact", true))
-	await process_frame
-	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CAVERN4_PREVIEW_SIGN"),
-		"REQ-10: Pressing interact at Cavern4PreviewSign must display spoiler-free CAVERN4_PREVIEW_SIGN")
-	world.dialogue_box.close()
-	await process_frame
+	# The old Cavern 4 preview arch and sign are gone: the open ExitToCavern4 leads straight on.
+	_check(c3.get_node_or_null("Cavern4PreviewSign") == null and c3.get_node_or_null("Cavern4PreviewArch") == null,
+		"Cavern3 must no longer have the Cavern 4 preview arch or sign")
 
 	# REQ-10: PauseMenu World Map registers cavern_1, cavern_2, cavern_3 with 0 chest icons and displays MAP_BIOME_CAVERNS.
 	world.open_pause_menu()
@@ -1286,12 +1269,6 @@ func _test_story6_tutorial_signs(world, player) -> void:
 		await process_frame
 		_check(not world.dialogue_box.is_open() and player.input_enabled, "REQ-27: %s sign dialogue must close and return input" % room.room_id)
 
-	var c3 = await _story6_load(world, "res://scenes/world/Cavern3.tscn", "from_cavern_2")
-	c3.read_preview_sign()
-	await process_frame
-	var preview_pages = await _story6_read_pages(world)
-	_check(preview_pages == _story6_texts(["CAVERN4_PREVIEW_SIGN"]),
-		"REQ-27: Cavern3 preview sign must still play one page, got %s" % str(preview_pages))
 
 
 ## REQ-23-F1: the flag survives a save round-trip; old saves fall back to "has visited Cavern 1".
@@ -1327,7 +1304,8 @@ func _test_story6_save_flag(gs) -> void:
 func _test_story6_sign_prompts() -> void:
 	var shared := Loc.tr_safe("SIGN_PROMPT")
 	_check(shared == "שֶׁלֶט (ק)", "INV-3: SIGN_PROMPT must read 'שֶׁלֶט (ק)', got '%s'" % shared)
-	for gone in ["CAVERN5_HINT_PROMPT", "CLOUDY_PEAKS_PROMPT"]:
+	for gone in ["CAVERN5_HINT_PROMPT", "CLOUDY_PEAKS_PROMPT", "CAVERN4_PREVIEW_PROMPT", "CAVERN4_PREVIEW_SIGN",
+			"SAVE_LOADED_NOTICE", "RESET_CHIME_HINT"]:
 		_check(Loc.tr_safe(gone) == gone or Loc.tr_safe(gone).is_empty(), "INV-3: old prompt key %s must be deleted" % gone)
 	var cases := [
 		["res://scenes/world/Room2.tscn", "TutorialSign", "SIGN_PROMPT"],
@@ -1335,7 +1313,6 @@ func _test_story6_sign_prompts() -> void:
 		["res://scenes/world/Cavern5.tscn", "FlightHintSign", "SIGN_PROMPT"],
 		["res://scenes/world/Room1.tscn", "CloudyPeaksSign", "SIGN_PROMPT"],
 		["res://scenes/world/Room1.tscn", "FlowerPier", "FLOWER_PIER_PROMPT"],
-		["res://scenes/world/Cavern3.tscn", "Cavern4PreviewSign", "CAVERN4_PREVIEW_PROMPT"],
 	]
 	for c in cases:
 		var room: Node = (load(c[0]) as PackedScene).instantiate()

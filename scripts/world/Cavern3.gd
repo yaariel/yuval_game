@@ -2,12 +2,10 @@ class_name Cavern3
 extends RoomBase
 ## Crystal Caverns 3: Star & Sun Crossing (REQ-07, REQ-09, REQ-10, REQ-10-F1, INV-4).
 ## Combines a StarBlock -> MoonButton light-clearing circuit (passing through a one-way ledge),
-## a MoonWall + CrystalMirror -> SunCrystal -> SunDoor gate that is R-proof by construction,
-## and a spoiler-free Cavern 4 preview arch at the right boundary.
+## and a MoonWall + CrystalMirror -> SunCrystal -> SunDoor gate that is R-proof by construction.
 ## East of the solved SunDoorC3, the optional VaultArch leads to Cavern 6, the Star-Ride Prism
 ## Vault (REQ-16-F3); it is only usable once Cavern 3's beam-clearing MoonButton is locked.
 
-signal preview_sign_read
 signal vault_arch_entered
 
 const SOLVED_BUTTON_KEY := "cavern_3:beam_clear_moon"
@@ -18,7 +16,6 @@ var _player_at_vault: Player = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
-@onready var preview_sign: Signpost = $Cavern4PreviewSign
 @onready var vault_arch: Area2D = $VaultArch
 @onready var vault_badge_root: Control = $VaultArch/OptionalBadgeRoot
 @onready var vault_prompt_root: Control = $VaultArch/PromptRoot
@@ -26,29 +23,12 @@ var _player_at_vault: Player = null
 
 func _ready() -> void:
 	_build_tile_layers()
-	if preview_sign != null:
-		preview_sign.interacted.connect(_on_preview_sign_interacted)
 	Loc.configure_world_prompt(vault_badge_root, $VaultArch/OptionalBadgeRoot/OptionalBadgePanel,
 		$VaultArch/OptionalBadgeRoot/OptionalBadgePanel/OptionalBadgeLabel, "SHRINE_OPTIONAL_BADGE", true)
 	Loc.configure_world_prompt(vault_prompt_root, $VaultArch/PromptRoot/PromptPanel,
 		$VaultArch/PromptRoot/PromptPanel/PromptLabel, "VAULT_ENTER_PROMPT", false)
 	vault_arch.body_entered.connect(_on_vault_body_entered)
 	vault_arch.body_exited.connect(_on_vault_body_exited)
-
-
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-	if preview_sign != null:
-		preview_sign.bind_world(world)
-
-
-func read_preview_sign() -> void:
-	if preview_sign != null:
-		preview_sign.trigger_read()
-
-
-func _on_preview_sign_interacted() -> void:
-	preview_sign_read.emit()
 
 
 func is_vault_open() -> bool:

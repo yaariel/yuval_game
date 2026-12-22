@@ -134,10 +134,8 @@ func _run() -> void:
 	_check(player.collision_layer == 2 and player.collision_mask == 101,
 		"Player collision_layer (2) and collision_mask (101) must remain unchanged")
 
-	# Verify Cavern 3 preserves Cavern4PreviewSign and opens right exit into Cavern 4.
+	# Verify Cavern 3 opens its right exit into Cavern 4.
 	_check(world.current_room.room_id == "cavern_3", "Expected initial cavern_3")
-	_check(world.current_room.get_node_or_null("Cavern4PreviewSign") != null,
-		"REQ-11: Cavern3 must keep Cavern4PreviewSign intact")
 	var c3_exit = world.current_room.get_node_or_null("ExitToCavern4")
 	_check(c3_exit != null and c3_exit.target_room_path == "res://scenes/world/Cavern4.tscn",
 		"Cavern3 must have ExitToCavern4 targeting Cavern4.tscn")

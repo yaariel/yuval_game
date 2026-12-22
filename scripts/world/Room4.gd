@@ -25,7 +25,6 @@ const INTRO_HOLD := 1.2
 @onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var wizard_hat: WizardHat = $WizardHat
 @onready var unicorn_cage: UnicornCage = $UnicornCage
-@onready var rear_cracked_wall: CrackedWall = get_node_or_null("RearCrackedWall") as CrackedWall
 @onready var dash_prompt_root: Control = get_node_or_null("DashPromptRoot") as Control
 @onready var dash_prompt_panel: PanelContainer = get_node_or_null("DashPromptRoot/PromptPanel") as PanelContainer
 @onready var dash_prompt_label: Label = get_node_or_null("DashPromptRoot/PromptPanel/PromptLabel") as Label

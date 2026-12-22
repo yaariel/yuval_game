@@ -58,7 +58,7 @@ func _run_checks() -> void:
 	# 1. INV-3: All new Story 2 Hebrew Nikud keys resolve to non-empty Hebrew strings.
 	var s2_keys := [
 		"ROOM2_HINT", "ROOM2_TUTORIAL_1", "ROOM2_TUTORIAL_2", "BLOCK_PROMPT",
-		"RESET_CHIME_HINT", "CRACKED_WALL_HINT",
+		"CRACKED_WALL_HINT",
 		"ROOM3_HINT", "OUTFIT_WINGS_FAIRY", "CHEST_WINGS_FOUND", "UNICORN_PLEA",
 		"UNICORN_RESCUE_1", "UNICORN_RESCUE_2", "UNICORN_RESCUE_3",
 	]

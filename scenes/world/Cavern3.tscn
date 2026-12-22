@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern3.gd" id="1_cavern3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonButton.tscn" id="8_button"]
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="9_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="10_exit"]
-[ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="11_signpost"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vault_arch"]
 size = Vector2(28, 40)
@@ -181,26 +180,6 @@ theme_override_font_sizes/font_size = 9
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Cavern4PreviewArch" type="Node2D" parent="."]
-position = Vector2(636, 224)
-z_index = -2
-
-[node name="ArchFrame" type="Polygon2D" parent="Cavern4PreviewArch"]
-color = Color(0.42, 0.56, 0.88, 1)
-polygon = PackedVector2Array(-24, 0, -24, -40, -14, -54, 0, -58, 14, -54, 24, -40, 24, 0, 15, 0, 15, -36, 9, -46, 0, -49, -9, -46, -15, -36, -15, 0)
-
-[node name="ArchMist" type="Polygon2D" parent="Cavern4PreviewArch"]
-color = Color(0.68, 0.84, 1, 0.42)
-polygon = PackedVector2Array(-15, 0, -15, -36, -9, -46, 0, -49, 9, -46, 15, -36, 15, 0)
-
-[node name="Cavern4PreviewSign" parent="." instance=ExtResource("11_signpost")]
-position = Vector2(604, 224)
-prompt_key = "CAVERN4_PREVIEW_PROMPT"
-dialogue_key = "CAVERN4_PREVIEW_SIGN"
-post_color = Color(0.46, 0.36, 0.58, 1)
-board_color = Color(0.66, 0.74, 0.94, 1)
-emblem_color = Color(0.96, 0.88, 0.54, 1)
 
 [node name="ExitToCavern2" parent="." instance=ExtResource("10_exit")]
 position = Vector2(8, 200)

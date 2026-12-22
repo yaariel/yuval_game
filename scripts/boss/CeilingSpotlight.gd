@@ -125,10 +125,6 @@ func roll_in_cloud(duration: float) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-func is_strike_active() -> bool:
-	return phase == Phase.STRIKE
-
-
 func activate() -> void:
 	if active:
 		return
