@@ -355,6 +355,7 @@ func _run_checks() -> void:
 	_check(pw2.position.x < farch.position.x,
 		"Room5 layout must place PracticeWall2 left of FairyArchVisual (pw2=%.1f, arch=%.1f)" % [pw2.position.x, farch.position.x])
 
+	_check(not gs.fairy_arch_unlocked, "Room 5 FairyArch must start locked")
 	# Interact at FairyArchVisual -> sets fairy_arch_unlocked, plays teleport SFX, returns to Room 1 lit arch!
 	world._transition_cooldown = 0.0
 	room5._on_arch_body_entered(player)
@@ -367,8 +368,8 @@ func _run_checks() -> void:
 	var lit_r1 = world.current_room
 	var lit_glow = lit_r1.get_node("FairyArchLandmark/ArchPortalGlow")
 	var lit_sparkles = lit_r1.get_node("FairyArchLandmark/ArchSparkles")
-	_check(lit_glow.visible and lit_sparkles.emitting,
-		"Room 1 FairyArchLandmark must illuminate once fairy_arch_unlocked is true")
+	_check(lit_r1.get_node("FairyArchLandmark").visible and lit_glow.visible and lit_sparkles.emitting,
+		"Room 1 FairyArchLandmark must appear and illuminate once fairy_arch_unlocked is true")
 	var r1_arch_spawn: Vector2 = lit_r1.get_spawn_position("from_fairy_arch")
 	_check(player.global_position.distance_to(r1_arch_spawn) < 2.0,
 		"Player must spawn at Room 1 Spawns/from_fairy_arch")

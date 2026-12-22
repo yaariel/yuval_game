@@ -28,13 +28,16 @@ var _spotlights_active: bool = false
 var _rescue_steps_built: bool = false
 var _exit_target_path: String = ""
 
+## Seconds the rescue rainbow beam takes to shoot from the altar up to the Hat.
+const BEAM_SHOOT_TIME := 0.35
+
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var altar: PegasusAltar = $PegasusAltar
 @onready var storm_hat: CavernStormHat = $CavernStormHat
 @onready var spotlights_root: Node2D = $Spotlights
 @onready var exit_to_cavern5: RoomExit = $ExitToCavern5
-@onready var skylight_glow: Node2D = get_node_or_null("SkylightGlow") as Node2D
+@onready var skylight_glow: RainbowBeam = get_node_or_null("SkylightGlow") as RainbowBeam
 
 
 func _ready() -> void:
@@ -174,20 +177,26 @@ func _start_victory() -> void:
 	var hat_pos := storm_hat.global_position if storm_hat != null else Vector2(400.0, -84.0)
 	var started := play_camera_pan([
 		{"target": altar_pos, "duration": 0.5, "hold": 0.4},
-		{"target": hat_pos, "duration": 0.8, "hold": 1.0, "callback": _blast_hat},
+		{"target": hat_pos, "duration": 0.8, "hold": 1.5, "callback": _blast_hat},
 	], _finish_victory, 0.6)
 	if not started:
 		_blast_hat()
 
 
+## The freed Pegasus's rainbow beam shoots up from the altar and zaps the Hat out of the skylight.
 func _blast_hat() -> void:
-	if storm_hat != null:
-		storm_hat.dismiss(false)
 	if altar != null:
 		altar.set_rescued(true)
-	if skylight_glow != null:
-		skylight_glow.visible = true
 	SfxPlayer.play("chime")
+	if skylight_glow == null:
+		_zap_hat()
+		return
+	skylight_glow.shoot(BEAM_SHOOT_TIME).finished.connect(_zap_hat, CONNECT_ONE_SHOT)
+
+
+func _zap_hat() -> void:
+	if storm_hat != null:
+		storm_hat.dismiss(false)
 
 
 func _finish_victory() -> void:
@@ -208,7 +217,7 @@ func _apply_rescued_state() -> void:
 	if altar != null:
 		altar.set_rescued(true)
 	if skylight_glow != null:
-		skylight_glow.visible = true
+		skylight_glow.show_full()
 	_deactivate_spotlights()
 	_open_skylight_exit()
 

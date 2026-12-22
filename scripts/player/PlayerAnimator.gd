@@ -88,6 +88,17 @@ func update(delta: float, state: Player.State, velocity: Vector2, facing: int, g
 	if gliding:
 		# Subtle Pegasus glide wing-bob on the back socket (REQ-14).
 		_back_socket.position.y += sin(_anim_time * 12.0) * 1.0
+	_follow_sprite_rotation()
+
+
+## Accessories pivot with the body sprite (rotated about Lily's feet, e.g. the dizzy wobble).
+func _follow_sprite_rotation() -> void:
+	var r := _sprite.rotation
+	_head_socket.rotation = r
+	_back_socket.rotation = r
+	if not is_zero_approx(r):
+		_head_socket.position = _head_socket.position.rotated(r)
+		_back_socket.position = _back_socket.position.rotated(r)
 
 
 func play(anim_name: String) -> void:

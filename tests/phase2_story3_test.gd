@@ -388,11 +388,9 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	_check(c4.storm_hat.is_dismissed, "REQ-13: CavernStormHat must be blasted out skylight and dismissed")
 	_check(not c4.are_spotlights_active(), "REQ-13: Spotlights must deactivate on victory")
 	_check(c4.is_skylight_exit_open(), "REQ-13: ExitToCavern5 must open after rescue")
-	var bands := 0
-	for child in c4.skylight_glow.get_children():
-		if child is Polygon2D and String(child.name).begins_with("Band"):
-			bands += 1
-	_check(c4.skylight_glow.visible and bands >= 6, "Visual: The rescue skylight beam must show as rainbow bands (bands=%d)" % bands)
+	_check(c4.skylight_glow is RainbowBeam and c4.skylight_glow.visible and is_equal_approx(c4.skylight_glow.extent, 1.0)
+		and c4.skylight_glow.get_band_count() >= 6,
+		"Visual: The rescue rainbow beam must have shot up to full height")
 	_check(gs.has_pegasus_flight, "REQ-13: Victory must unlock pegasus_flight ability")
 
 	await process_frame

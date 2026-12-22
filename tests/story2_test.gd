@@ -245,6 +245,13 @@ func _run_checks() -> void:
 		"Reset Chime must be ignored while UI overlay / input_enabled == false")
 	player.set_input_enabled(true)
 	player.trigger_dizzy_poof(Vector2(60.0, 224.0))
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	var wobble: float = player.sprite.rotation
+	_check(not is_zero_approx(wobble) and is_equal_approx(player.head_socket.rotation, wobble)
+		and is_equal_approx(player.back_socket.rotation, wobble),
+		"Dizzy wobble: head and back accessories must rotate with the body sprite (sprite=%.3f head=%.3f)" % [wobble, player.head_socket.rotation])
 	room2._unhandled_input(_action_event("reset_chime", true))
 	_check(block1.global_position.distance_to(block1_home) > 10.0,
 		"Reset Chime must be ignored while Player is in DIZZY_POOF")

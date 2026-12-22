@@ -1,6 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern4.gd" id="1_cavern4"]
+[ext_resource type="Script" path="res://scripts/objects/RainbowBeam.gd" id="20_rainbowbeam"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrystalMirror.tscn" id="3_mirror"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrackedWall.tscn" id="4_cracked"]
@@ -46,34 +47,8 @@ polygon = PackedVector2Array(620, 224, 700, 40, 780, 224)
 [node name="SkylightGlow" type="Node2D" parent="."]
 visible = false
 z_index = -4
-
-[node name="Band1" type="Polygon2D" parent="SkylightGlow"]
-color = Color(1, 0.45, 0.72, 0.55)
-polygon = PackedVector2Array(384, -112, 389.33, -112, 386.67, 124, 380, 124)
-
-[node name="Band2" type="Polygon2D" parent="SkylightGlow"]
-color = Color(1, 0.72, 0.32, 0.55)
-polygon = PackedVector2Array(389.33, -112, 394.67, -112, 393.33, 124, 386.67, 124)
-
-[node name="Band3" type="Polygon2D" parent="SkylightGlow"]
-color = Color(1, 0.95, 0.4, 0.55)
-polygon = PackedVector2Array(394.67, -112, 400, -112, 400, 124, 393.33, 124)
-
-[node name="Band4" type="Polygon2D" parent="SkylightGlow"]
-color = Color(0.48, 0.96, 0.62, 0.55)
-polygon = PackedVector2Array(400, -112, 405.33, -112, 406.67, 124, 400, 124)
-
-[node name="Band5" type="Polygon2D" parent="SkylightGlow"]
-color = Color(0.5, 0.78, 1, 0.55)
-polygon = PackedVector2Array(405.33, -112, 410.67, -112, 413.33, 124, 406.67, 124)
-
-[node name="Band6" type="Polygon2D" parent="SkylightGlow"]
-color = Color(0.82, 0.56, 1, 0.55)
-polygon = PackedVector2Array(410.67, -112, 416, -112, 420, 124, 413.33, 124)
-
-[node name="Core" type="Polygon2D" parent="SkylightGlow"]
-color = Color(1, 0.98, 0.94, 0.22)
-polygon = PackedVector2Array(396, -112, 404, -112, 406, 124, 394, 124)
+position = Vector2(400, 0)
+script = ExtResource("20_rainbowbeam")
 
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
