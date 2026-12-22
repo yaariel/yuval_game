@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern5.gd" id="1_cavern5"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="2_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/Signpost.tscn" id="3_signpost"]
+[ext_resource type="Script" path="res://scripts/objects/RainbowBeam.gd" id="4_rainbowbeam"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_skygap"]
 size = Vector2(112, 24)
@@ -26,6 +27,18 @@ polygon = PackedVector2Array(0, -240, 480, -240, 480, 270, 0, 270)
 [node name="SkyShaft" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.55, 0.7, 1, 0.22)
 polygon = PackedVector2Array(192, -240, 304, -240, 360, 224, 136, 224)
+
+[node name="PegasusBeam" type="Node2D" parent="CavernBackdrop"]
+position = Vector2(248, 0)
+script = ExtResource("4_rainbowbeam")
+top_y = -240.0
+base_y = 270.0
+top_half_width = 11.0
+base_half_width = 16.0
+fade_length = 0.0
+top_fade_length = 120.0
+band_alpha = 0.4
+core_alpha = 0.22
 
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 

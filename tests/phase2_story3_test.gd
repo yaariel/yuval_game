@@ -580,6 +580,10 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 	var c5 = world.current_room
 	_check(c5.room_id == "cavern_5", "Expected Cavern5 room")
 	_check(not _has_rigid_body(c5), "INV-4: Cavern5 must contain zero RigidBody2D")
+	var c5_beam = c5.get_node_or_null("CavernBackdrop/PegasusBeam")
+	_check(c5_beam is RainbowBeam and c5_beam.visible and is_equal_approx(c5_beam.global_position.x, 248.0)
+		and c5_beam.base_y >= float(c5.camera_bounds.end.y),
+		"Visual: Cavern5 must continue the Pegasus rainbow beam up from the floor hole (x=248) in its backdrop")
 	var sky_exit = c5.get_node_or_null("ExitToRoom5Sky")
 	_check(sky_exit != null and sky_exit.target_room_path == "res://scenes/world/Room5.tscn" and sky_exit.target_spawn_name == "from_cavern_5",
 		"REQ-15: Cavern5 ExitToRoom5Sky must target Room5.tscn spawn from_cavern_5")

@@ -20,8 +20,10 @@ const CORE_COLOR := Color(1.0, 0.98, 0.94)
 @export var base_y: float = 140.0
 @export var top_half_width: float = 16.0
 @export var base_half_width: float = 20.0
-## Height over which the base fades from transparent to full band opacity.
+## Height over which the base fades from transparent to full band opacity (0 = no fade).
 @export var fade_length: float = 40.0
+## Height over which the top end fades out (0 = hard top, e.g. cut off by a ceiling or screen edge).
+@export var top_fade_length: float = 0.0
 @export var band_alpha: float = 0.55
 @export var core_alpha: float = 0.3
 
@@ -66,12 +68,11 @@ func _draw() -> void:
 	if extent <= 0.0:
 		return
 	var tip_y := lerpf(base_y, top_y, extent)
-	var fade_top := maxf(base_y - fade_length, tip_y)
+	var stops := _alpha_stops(tip_y)
 	var n := BAND_COLORS.size()
 	for i in n:
-		var c: Color = BAND_COLORS[i]
-		_draw_strip(float(i) / n, float(i + 1) / n, tip_y, fade_top, c, band_alpha)
-	_draw_strip(0.38, 0.62, tip_y, fade_top, CORE_COLOR, core_alpha)
+		_draw_strip(float(i) / n, float(i + 1) / n, stops, BAND_COLORS[i], band_alpha)
+	_draw_strip(0.38, 0.62, stops, CORE_COLOR, core_alpha)
 	if extent < 1.0:
 		# Bright head on the rising zap.
 		var w := _half_width_at(tip_y)
@@ -79,16 +80,34 @@ func _draw() -> void:
 		draw_circle(Vector2(0.0, tip_y), w * 0.4, Color(1.0, 1.0, 1.0, 0.45))
 
 
-## Draws one vertical strip between fractions u0..u1 of the beam's width: a faded section at the
-## base (alpha 0 -> a) and a solid section from there up to the tip.
-func _draw_strip(u0: float, u1: float, tip_y: float, fade_top: float, c: Color, a: float) -> void:
-	var solid := Color(c, a)
-	var clear := Color(c, 0.0)
-	var fade_a := a * clampf((base_y - fade_top) / fade_length, 0.0, 1.0)
-	var faded_top := Color(c, fade_a)
-	_quad(u0, u1, base_y, fade_top, clear, faded_top)
-	if fade_top > tip_y:
-		_quad(u0, u1, fade_top, tip_y, solid, solid)
+## Opacity factor along the beam, from the base up: [y, factor] pairs, clipped at the rising tip.
+func _alpha_stops(tip_y: float) -> Array:
+	var raw: Array = [[base_y, 0.0 if fade_length > 0.0 else 1.0]]
+	if fade_length > 0.0:
+		raw.append([base_y - fade_length, 1.0])
+	if top_fade_length > 0.0:
+		raw.append([top_y + top_fade_length, 1.0])
+	raw.append([top_y, 0.0 if top_fade_length > 0.0 else 1.0])
+	var out: Array = [raw[0]]
+	for k in range(1, raw.size()):
+		var prev: Array = raw[k - 1]
+		var cur: Array = raw[k]
+		if cur[0] >= prev[0]:
+			continue
+		if cur[0] <= tip_y:
+			var t := inverse_lerp(prev[0], cur[0], tip_y)
+			out.append([tip_y, lerpf(prev[1], cur[1], t)])
+			break
+		out.append(cur)
+	return out
+
+
+## Draws one vertical strip between fractions u0..u1 of the beam's width, its opacity following `stops`.
+func _draw_strip(u0: float, u1: float, stops: Array, c: Color, a: float) -> void:
+	for k in range(1, stops.size()):
+		var lo: Array = stops[k - 1]
+		var hi: Array = stops[k]
+		_quad(u0, u1, lo[0], hi[0], Color(c, a * lo[1]), Color(c, a * hi[1]))
 
 
 func _quad(u0: float, u1: float, y_low: float, y_high: float, c_low: Color, c_high: Color) -> void:
