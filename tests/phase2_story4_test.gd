@@ -9,9 +9,10 @@ extends SceneTree
 const C3_PATH := "res://scenes/world/Cavern3.tscn"
 const C6_PATH := "res://scenes/world/Cavern6.tscn"
 const P1 := Vector2(168, 128)
-const P2 := Vector2(440, 128)
 const PIT_FOOT := Vector2(184, 384)
-const LOWER_FLOOR_Y := 384.0
+const PIT_FLOOR_Y := 384.0
+const DOOR_POS := Vector2(200, 96)
+const TREASURE_FLOOR_Y := 96.0
 const NIKUD_MIN := 0x0591
 const NIKUD_MAX := 0x05C7
 
@@ -112,9 +113,9 @@ func _run() -> void:
 	await _test_vault_layout(world, player)
 	await _test_plugged_lip(world, player)
 	await _test_pit_tutorial(world, player)
-	await _test_stranded_low(world, player, gs)
-	await _test_beam_gate_and_airlock(world, player, gs)
-	await _test_relock_visit(world, player, gs)
+	await _test_pit_dead_end(world, player)
+	await _test_mirror_opens_door(world, player, gs)
+	await _test_revisit(world, player, gs)
 	await _test_reward_equips(world, player, gs)
 
 	_release_all()
@@ -164,9 +165,6 @@ func _test_static_contracts() -> void:
 	_check(block.collision_layer == 4 and block.collision_mask == 357,
 		"StarBlock collision layer/mask must be 4/357 (got %d/%d)" % [block.collision_layer, block.collision_mask])
 	block.free()
-	var button = (load("res://scenes/objects/MoonButton.tscn") as PackedScene).instantiate()
-	_check(is_equal_approx(float(button.max_home_offset_y), 24.0), "MoonButton.max_home_offset_y must default to 24")
-	button.free()
 
 	# Reward catalog entry.
 	var catalog = load("res://scripts/player/OutfitCatalog.gd")
@@ -287,53 +285,39 @@ func _test_vault_layout(world, player) -> void:
 	_check(not _has_rigid_body(c6), "INV-4: Cavern6 must contain zero RigidBody2D")
 	_check(not _has_hazard(c6), "INV-1: Cavern6 must contain no hazards")
 	var tiles: TileMapLayer = c6.solid_tiles
-	# Pit shaft (col 11) and chute 2 (col 27) are 1 tile wide and >= 160px tall.
+	# Pit shaft (col 11) is 1 tile wide between solid walls.
 	var shaft_ok := true
 	for row in range(8, 18):
 		if tiles.get_cell_source_id(Vector2i(11, row)) != -1 or tiles.get_cell_source_id(Vector2i(10, row)) == -1 \
 				or tiles.get_cell_source_id(Vector2i(12, row)) == -1:
 			shaft_ok = false
 	_check(shaft_ok, "REQ-16-F1: The pit shaft must be a 1-tile column (col 11, rows 8-17) between solid walls")
-	var chute_ok := true
-	for row in range(8, 18):
-		if tiles.get_cell_source_id(Vector2i(27, row)) != -1 or tiles.get_cell_source_id(Vector2i(26, row)) == -1 and row > 8 \
-				or tiles.get_cell_source_id(Vector2i(28, row)) == -1 and row > 8:
-			chute_ok = false
-	_check(chute_ok, "INV-6: Chute 2 must be a 1-tile column (col 27, rows 8-17)")
 	var pit_floor_row := 8
 	while pit_floor_row < 27 and tiles.get_cell_source_id(Vector2i(11, pit_floor_row)) == -1:
 		pit_floor_row += 1
-	var chute_floor_row := 11
-	while chute_floor_row < 27 and tiles.get_cell_source_id(Vector2i(27, chute_floor_row)) == -1:
-		chute_floor_row += 1
 	_check(pit_floor_row * 16 - 128 >= 160, "AD-11: The pit must be >= 160px deep (first solid row %d)" % pit_floor_row)
-	_check(chute_floor_row * 16 - 176 >= 160, "AD-11: Chute 2 below door A must be >= 160px deep (first solid row %d)" % chute_floor_row)
-	# Sealed chamber and treasure room: solid floor row 8 (except door A at col 27), ceiling row 2.
+	# The pit is sealed: walls on both sides and a solid ceiling except the shaft.
 	var sealed_ok := true
-	for col in range(17, 29):
-		if col != 27 and tiles.get_cell_source_id(Vector2i(col, 8)) == -1:
+	for row in range(18, 24):
+		if tiles.get_cell_source_id(Vector2i(7, row)) == -1 or tiles.get_cell_source_id(Vector2i(17, row)) == -1:
 			sealed_ok = false
-		if tiles.get_cell_source_id(Vector2i(col, 2)) == -1:
+	for col in range(7, 18):
+		if col != 11 and tiles.get_cell_source_id(Vector2i(col, 17)) == -1:
 			sealed_ok = false
-	for row in [3, 4]:
-		if tiles.get_cell_source_id(Vector2i(23, row)) == -1:
-			sealed_ok = false
-	_check(sealed_ok, "INV-6: Sealed chamber + treasure room must have solid floor row 8, ceiling row 2 and col 23 rows 3-4")
-	var door_a = c6.get_node("SunDoorA")
-	var door_b = c6.get_node("SunDoorB")
-	_check(door_a.position == Vector2(440, 176) and door_b.position == Vector2(376, 128),
-		"Cavern6 doors must sit at A (440,176) and B (376,128)")
-	_check(door_a.is_solid_blocking() and door_b.is_solid_blocking(), "Both SunDoors must start closed")
-	_check(c6.get_node("MoonButton").max_home_offset_y == 400.0 and c6.get_node("MoonButton").button_key == c6.BUTTON_KEY,
-		"Cavern6 MoonButton must use key cavern_6:prism_moon and max_home_offset_y 400")
-	_check(c6.get_node("MirrorM").angle_state == 1, "Mirror M must start at `\\`")
-	# Both Star-Ride pedestals have >= 48px headroom above the block's top.
-	for p in [P1, P2]:
-		var ceiling := _ceiling_above(c6, p + Vector2(0, -17))
-		_check((p.y - 16.0) - ceiling >= 48.0, "Pedestal at %s must have >= 48px headroom (ceiling y=%.1f)" % [str(p), ceiling])
-	# Three return arches whose prompts stay on screen.
+	_check(sealed_ok, "Design: The pit must be sealed (walls cols 7/17, ceiling row 17 except the shaft)")
+	# Gates: the door up past the lip starts closed; Mirror M starts at `/` (beam into the floor).
+	var door = c6.get_node("SunDoor")
+	_check(door.position == DOOR_POS and door.is_solid_blocking(), "Cavern6 SunDoor must start closed at %s" % str(DOOR_POS))
+	_check(c6.get_node("MirrorM").angle_state == 0 and not c6.get_node("PrismCrystal").is_lit,
+		"Mirror M must start at `/` with the pit crystal dark")
+	_check(c6.get_node_or_null("StarBlock2") == null and c6.get_node_or_null("MoonButton") == null
+		and c6.get_node_or_null("LowerArch") == null, "Design: The vault has one block, no Moon Button and no pit arch")
+	# P1 has >= 48px headroom above the block's top.
+	var ceiling := _ceiling_above(c6, P1 + Vector2(0, -17))
+	_check((P1.y - 16.0) - ceiling >= 48.0, "P1 must have >= 48px headroom (ceiling y=%.1f)" % ceiling)
+	# Two return arches whose prompts stay on screen, both above the pit.
 	var bounds := Rect2(c6.camera_bounds)
-	for arch_name in ["EntryArch", "LowerArch", "TreasureArch"]:
+	for arch_name in ["EntryArch", "TreasureArch"]:
 		var arch = c6.get_node_or_null(arch_name)
 		_check(arch != null, "Cavern6 must have %s" % arch_name)
 		if arch != null:
@@ -341,8 +325,8 @@ func _test_vault_layout(world, player) -> void:
 			_check(bounds.encloses(Rect2(ctl.global_position, ctl.size)), "Cavern6 %s prompt must stay inside camera_bounds" % arch_name)
 			_check((arch.get_node("PromptRoot/PromptPanel/PromptLabel") as Label).text == Loc.tr_safe("VAULT_RETURN_PROMPT"),
 				"Cavern6 %s must use VAULT_RETURN_PROMPT" % arch_name)
-	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("LowerArch").position == Vector2(40, 384)
-		and c6.get_node("TreasureArch").position == Vector2(296, 128), "Cavern6 return arches must sit at (40,128), (40,384), (296,128)")
+	_check(c6.get_node("EntryArch").position == Vector2(40, 128) and c6.get_node("TreasureArch").position == Vector2(312, 96),
+		"Cavern6 return arches must sit at (40,128) and (312,96)")
 
 
 # --- Movement helpers ---------------------------------------------------------------------------
@@ -430,7 +414,7 @@ func _grounded_reset(room) -> void:
 ## Unicorn-Dashes into Mirror M from the given side (-1: from the west, moving right; 1: from the east).
 func _dash_mirror(c6, player, from_side: int) -> void:
 	var mirror = c6.get_node("MirrorM")
-	player.place_at(Vector2(mirror.global_position.x + 32.0 * from_side, LOWER_FLOOR_Y))
+	player.place_at(Vector2(mirror.global_position.x + 32.0 * from_side, PIT_FLOOR_Y))
 	player.facing = -from_side
 	await _step_physics(4)
 	Input.action_press("dash")
@@ -451,6 +435,7 @@ func _test_plugged_lip(world, player) -> void:
 	_check(lip.collision_layer == 1 and stop.collision_layer == 256 and (player.collision_mask & 256) == 0,
 		"PitLip must be world (1); BlockStop1 must be block_stop (256) and ignored by Lily")
 	var limit := 176.0 - 5.0 + 0.2 # Lily's right edge never passes Block 1's east face / the mouth.
+	var door_limit := DOOR_POS.x - 8.0 - 5.0 + 0.2 # ...or the closed SunDoor's west face above the lip.
 
 	# Walk east from the spawn into Block 1.
 	player.place_at(Vector2(56, 128))
@@ -462,8 +447,8 @@ func _test_plugged_lip(world, player) -> void:
 	for stand in [Vector2(140, 128), Vector2(168, 112)]:
 		var res := await _flight_attempt(world, player, stand, 1)
 		_check(res["on_start"], "REQ-16-F1: Lily must start grounded at %s" % str(stand))
-		_check(float(res["max_x"]) <= limit and float(res["max_y"]) <= 128.5,
-			"REQ-16-F1: Flight east from %s must never get past Block 1 into the pit (max_x=%.1f, max_y=%.1f)" % [str(stand), res["max_x"], res["max_y"]])
+		_check(float(res["max_x"]) <= door_limit and float(res["max_y"]) <= 128.5,
+			"REQ-16-F1: Flight east from %s must never drop into the pit or pass the closed door (max_x=%.1f, max_y=%.1f)" % [str(stand), res["max_x"], res["max_y"]])
 		_check(block.global_position.distance_to(P1) < 0.5, "REQ-16-F1: Block 1 must stay on P1 after flight from %s" % str(stand))
 	# Grounded Unicorn Dash east into Block 1.
 	player.place_at(Vector2(120, 128))
@@ -547,148 +532,76 @@ func _test_pit_tutorial(world, player) -> void:
 		"REQ-16-F1: After the Star-Ride the mouth must be plugged again (x=%.1f)" % player.global_position.x)
 
 
-# --- INV-4: stranded low, then the lower return arch -------------------------------------------
+# --- Design: the pit is a dead end; ר works there only as a Star-Ride ----------------------------
 
-func _test_stranded_low(world, player, gs) -> void:
+func _test_pit_dead_end(world, player) -> void:
 	var c6 = world.current_room
 	var block = c6.get_node("StarBlock1")
 	var dropped := await _push_block1_into_pit(c6, player)
-	_check(dropped, "INV-4 setup: Block 1 must drop to the pit foot again")
+	_check(dropped, "Dead-end setup: Block 1 must drop to the pit foot again")
+	_check(c6.get_usable_arch() == null, "Design: The pit has no usable arch")
+	# Step off the block: ר is refused, the block stays, Lily stays low.
 	await _walk(player, "move_left", 30)
-	_check(player.is_on_floor() and absf(player.global_position.y - LOWER_FLOOR_Y) < 1.0 and player.get_standing_star_block() == null,
-		"INV-4 setup: Lily must stand on the lower floor off the block (pos=%s)" % str(player.global_position))
+	_check(player.is_on_floor() and absf(player.global_position.y - PIT_FLOOR_Y) < 1.0 and player.get_standing_star_block() == null,
+		"Dead-end setup: Lily must stand on the pit floor off the block (pos=%s)" % str(player.global_position))
+	var refused := [false]
+	var on_refused := func() -> void: refused[0] = true
+	c6.pit_reset_refused.connect(on_refused)
 	await _grounded_reset(c6)
-	_check(block.global_position.distance_to(P1) < 0.5 and absf(player.global_position.y - LOWER_FLOOR_Y) < 1.0,
-		"INV-4: ר off the block must send Block 1 to P1 and leave Lily low")
-	# Walk to the lower-floor return arch and press ק.
-	await _walk(player, "move_left", 120, func() -> bool: return c6.get_usable_arch() == c6.get_node("LowerArch"))
-	await process_frame
-	_check(c6.get_node("LowerArch/PromptRoot").visible, "INV-4: LowerArch prompt must show when Lily stands in it")
-	await _press_room_interact(world, c6)
-	_check(world.current_room.room_id == "cavern_3" and gs.current_spawn_name == "from_cavern_6"
-		and player.global_position.distance_to(Vector2(568, 224)) < 2.0,
-		"INV-4 / REQ-16-F3: LowerArch must load Cavern 3 at from_cavern_6 (room=%s, pos=%s)" % [world.current_room.room_id, str(player.global_position)])
-	# Back into the vault for the airlock.
-	await _press_room_interact(world, world.current_room)
-	_check(world.current_room.room_id == "cavern_6", "Re-entering the vault from Cavern 3 must load cavern_6")
+	c6.pit_reset_refused.disconnect(on_refused)
+	_check(refused[0] and block.global_position.distance_to(PIT_FOOT) < 1.5 and absf(player.global_position.y - PIT_FLOOR_Y) < 1.0,
+		"Design: ר off the block in the pit must be refused (block=%s, lily=%s)" % [str(block.global_position), str(player.global_position)])
+	# Flight from the pit floor beside the shaft and at the far wall never leaves the pit.
+	for stand in [Vector2(168, PIT_FLOOR_Y), Vector2(136, PIT_FLOOR_Y)]:
+		var res := await _flight_attempt(world, player, stand, 0)
+		_check(float(res["min_y"]) > 228.0, "Design: Flight from %s must stay in the pit (min_y=%.1f)" % [str(stand), res["min_y"]])
+	# Back on the block, ר rides her out.
+	player.place_at(PIT_FOOT + Vector2(0, -16))
+	await _step_physics(4)
+	await _grounded_reset(c6)
+	await _step_physics(6)
+	_check(block.global_position.distance_to(P1) < 0.5 and player.global_position.distance_to(P1 + Vector2(0, -16)) < 1.0,
+		"Design: ר on the block must Star-Ride Lily out of the pit (lily=%s)" % str(player.global_position))
 
 
-# --- REQ-16 / REQ-16-F2 / INV-6: beam gate, drop the twin, wrong order, sealed airlock -----------
+# --- REQ-16 / REQ-16-F2: the mirror in the pit opens the door by the entrance ---------------------
 
-func _test_beam_gate_and_airlock(world, player, gs) -> void:
+func _test_mirror_opens_door(world, player, gs) -> void:
 	var c6 = world.current_room
-	var block1 = c6.get_node("StarBlock1")
-	var block2 = c6.get_node("StarBlock2")
-	var button = c6.get_node("MoonButton")
+	var block = c6.get_node("StarBlock1")
 	var mirror = c6.get_node("MirrorM")
-	var crystal_a = c6.get_node("CrystalA")
-	var crystal_b = c6.get_node("CrystalB")
-	var door_a = c6.get_node("SunDoorA")
-	var door_b = c6.get_node("SunDoorB")
-	_check(not crystal_a.is_lit and not crystal_b.is_lit, "REQ-16: Before the lock the MoonWall must keep both crystals dark")
-
-	# INV-6 before anything opens: flight from the lower floor under chute 2 cannot reach the chamber.
-	var res := await _flight_attempt(world, player, Vector2(440, LOWER_FLOOR_Y), 0)
-	_check(res["on_start"] and float(res["min_y"]) > 176.0, "INV-6: Flight under closed door A must not enter chute 2 (min_y=%.1f)" % res["min_y"])
-
-	# Push Block 1 into the pit, step off east, push it west onto the lower Moon Button.
+	var crystal = c6.get_node("PrismCrystal")
+	var door = c6.get_node("SunDoor")
 	var dropped := await _push_block1_into_pit(c6, player)
 	_check(dropped, "REQ-16 setup: Block 1 must reach the pit foot")
-	await _walk(player, "move_right", 25)
-	await _walk(player, "move_left", 40, func() -> bool: return player.has_adjacent_star_block())
-	Input.action_press("move_left")
-	Input.action_press("interact")
-	for _i in range(220):
-		await physics_frame
-		if button.is_locked:
-			break
-	_release_all()
-	await _step_physics(10)
-	_check(button.is_locked and block1.is_locked_on_button and gs.is_moon_button_locked(c6.BUTTON_KEY)
-		and block1.global_position.distance_to(Vector2(104, 384)) < 0.5,
-		"REQ-16: Pushing Block 1 onto the lower Moon Button must lock it (block=%s)" % str(block1.global_position))
-	await _step_physics(40)
-	_check(crystal_b.is_lit and not crystal_a.is_lit and door_b.is_open and door_a.is_solid_blocking(),
-		"REQ-16: The lock must open the MoonWall; `\\` lights B (door B open), door A stays closed (A=%s B=%s)" % [crystal_a.is_lit, crystal_b.is_lit])
-	_check(block2.global_position.distance_to(P2) < 0.5, "REQ-16: Block 2 must still rest on P2 over closed door A")
-
-	# INV-6: flight from under the open pit cannot climb back; flight under chute 2 still blocked.
-	res = await _flight_attempt(world, player, Vector2(184, LOWER_FLOOR_Y), 0)
-	_check(float(res["min_y"]) > 200.0, "INV-6: Flight up the empty pit must not reach the mouth (min_y=%.1f)" % res["min_y"])
-
-	# Drop the twin: dash-flip M to `/`.
+	_check(not crystal.is_lit and door.is_solid_blocking(), "REQ-16: Before the dash the crystal is dark and the door closed")
 	await _dash_mirror(c6, player, -1)
-	_check(mirror.angle_state == 0, "REQ-16-F2: Dashing Mirror M must flip it to `/`")
-	_check(crystal_a.is_lit and not crystal_b.is_lit and door_a.is_open and not door_b.is_open,
-		"REQ-16-F2: `/` must light A (door A open) and close door B")
-	for _i in range(120):
-		await physics_frame
-		if block2.is_on_floor() and block2.global_position.y > 380.0:
-			break
-	_check(block2.global_position.distance_to(Vector2(440, LOWER_FLOOR_Y)) < 1.0,
-		"REQ-16-F2: Block 2 must fall down chute 2 to the lower floor (got %s)" % str(block2.global_position))
-
-	# INV-6 with door A open: Double Jump + Glide + Air-Dash from Block 2 cannot reach the chamber.
-	res = await _flight_attempt(world, player, Vector2(440, 368), 0)
-	_check(res["on_start"] and float(res["min_y"]) > 176.0,
-		"INV-6: Flight from Block 2 under open door A must not reach the chamber (min_y=%.1f)" % res["min_y"])
-	res = await _flight_attempt(world, player, Vector2(424, LOWER_FLOOR_Y), 1)
-	_check(float(res["min_y"]) > 176.0, "INV-6: Flight from the lower floor toward chute 2 must not reach the chamber (min_y=%.1f)" % res["min_y"])
-
-	# Wrong order (a): Block 2 cannot be pushed onto the used button: Mirror M stops it, and the used
-	# button refuses it even when it touches the button.
-	player.place_at(Vector2(456, LOWER_FLOOR_Y))
+	await _step_physics(30)
+	_check(mirror.angle_state == 1 and crystal.is_lit and door.is_open,
+		"REQ-16-F2: Dashing Mirror M to `\\` must light the pit crystal and open the door (angle=%d lit=%s)" % [mirror.angle_state, crystal.is_lit])
+	# Ride the block back up; the door stays open.
+	await _walk(player, "move_left", 40, func() -> bool: return player.global_position.x < PIT_FOOT.x + 2.0)
+	player.place_at(PIT_FOOT + Vector2(0, -16))
 	await _step_physics(4)
-	await _walk(player, "move_left", 20, func() -> bool: return player.has_adjacent_star_block())
-	Input.action_press("move_left")
-	Input.action_press("interact")
-	await _step_physics(200)
-	_release_all()
-	await _step_physics(4)
-	_check(block2.global_position.x >= 343.5 and block2.global_position.x <= 346.0 and not block2.is_locked_on_button,
-		"REQ-16-F2: Mirror M must stop Block 2 from being pushed west to the button (x=%.1f)" % block2.global_position.x)
-	block2.global_position = Vector2(124, LOWER_FLOOR_Y)
-	await _step_physics(4)
-	button._on_body_entered(block2)
-	button._physics_process(1.0 / 60.0)
-	_check(not block2.is_locked_on_button and block1.is_locked_on_button, "REQ-16-F2: The used button must not lock Block 2")
-
-	# Wrong order (b): back at `\`, ר off the block sends Block 2 to P2; `/` drops it again.
-	await _dash_mirror(c6, player, 1)
-	_check(mirror.angle_state == 1 and door_a.is_solid_blocking() and door_b.is_open, "REQ-16-F2: Flipping back to `\\` must close A and open B")
-	player.place_at(Vector2(300, LOWER_FLOOR_Y))
-	await _step_physics(4)
-	await _grounded_reset(c6)
-	await _step_physics(20)
-	_check(block2.global_position.distance_to(P2) < 0.5 and block1.is_locked_on_button
-		and absf(player.global_position.y - LOWER_FLOOR_Y) < 1.0,
-		"REQ-16-F2: ר off the block must send Block 2 back onto P2 and keep Block 1 locked (block2=%s)" % str(block2.global_position))
-	await _dash_mirror(c6, player, -1)
-	for _i in range(120):
-		await physics_frame
-		if block2.is_on_floor() and block2.global_position.y > 380.0:
-			break
-	_check(mirror.angle_state == 0 and block2.global_position.distance_to(Vector2(440, LOWER_FLOOR_Y)) < 1.0,
-		"REQ-16-F2: Flipping to `/` must drop Block 2 again (got %s)" % str(block2.global_position))
-	await _dash_mirror(c6, player, 1)
-	_check(mirror.angle_state == 1 and door_a.is_solid_blocking() and door_b.is_open, "REQ-16: `\\` seals door A and opens door B")
-
-	# Sealed airlock: stand on Block 2, grounded ר Star-Rides Lily onto P2 inside the sealed chamber.
-	player.place_at(Vector2(440, 368))
-	await _step_physics(4)
-	_check(player.get_standing_star_block() == block2, "Lily must stand on Block 2 before the airlock ר")
+	_check(player.get_standing_star_block() == block, "Lily must stand on Block 1 before the ride out")
 	await _grounded_reset(c6)
 	await _step_physics(10)
-	_check(block2.global_position.distance_to(P2) < 0.5 and player.global_position.distance_to(P2 + Vector2(0, -16)) < 1.0
-		and player.is_on_floor() and door_a.is_solid_blocking(),
-		"REQ-16: Grounded ר on Block 2 must Star-Ride Lily onto P2 in the sealed chamber (lily=%s, block2=%s)" % [str(player.global_position), str(block2.global_position)])
-	var headroom: float = (P2.y - 16.0) - _ceiling_above(c6, P2 + Vector2(0, -17))
-	_check(headroom >= 48.0, "REQ-16: P2 must have >= 48px headroom (got %.1f)" % headroom)
-	# Walk west through door B to the chest and open it.
+	_check(player.global_position.distance_to(P1 + Vector2(0, -16)) < 1.0 and player.is_on_floor() and door.is_open,
+		"REQ-16: Grounded ר must ride Lily onto P1 with the door still open (lily=%s)" % str(player.global_position))
+	# Hop from Block 1 onto the lip and walk east through the open door into the treasure room.
 	var chest = c6.get_node("PrismChest")
-	await _walk(player, "move_left", 160, func() -> bool: return player.global_position.x < 350.0)
-	_check(absf(player.global_position.y - 128.0) < 1.0 and player.global_position.x < 368.0,
-		"REQ-16: Lily must walk through open door B into the treasure room (pos=%s)" % str(player.global_position))
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	for i in range(240):
+		await physics_frame
+		if i == 12:
+			Input.action_release("jump")
+		if player.is_on_floor() and player.global_position.x > chest.global_position.x - 12.0:
+			break
+	_release_all()
+	await _step_physics(6)
+	_check(absf(player.global_position.y - TREASURE_FLOOR_Y) < 1.0 and player.global_position.x > DOOR_POS.x + 8.0,
+		"REQ-16: Lily must climb onto the lip and walk through the open door (pos=%s)" % str(player.global_position))
 	await process_frame
 	chest._unhandled_input(_action_event("interact"))
 	await process_frame
@@ -699,31 +612,22 @@ func _test_beam_gate_and_airlock(world, player, gs) -> void:
 	await _close_modals(world)
 
 	# Leave through the treasure-room return arch.
-	await _walk(player, "move_left", 120, func() -> bool: return c6.get_usable_arch() == c6.get_node("TreasureArch"))
+	await _walk(player, "move_right", 120, func() -> bool: return c6.get_usable_arch() == c6.get_node("TreasureArch"))
 	await _press_room_interact(world, c6)
 	_check(world.current_room.room_id == "cavern_3" and gs.current_spawn_name == "from_cavern_6",
 		"REQ-16-F3: TreasureArch must load Cavern 3 at from_cavern_6")
 
 
-# --- Later visit with the lock saved: empty pit is safe, entry arch works --------------------------
+# --- Later visit: the puzzle resets, the entry arch works -----------------------------------------
 
-func _test_relock_visit(world, player, gs) -> void:
+func _test_revisit(world, player, gs) -> void:
 	await _press_room_interact(world, world.current_room)
 	var c6 = world.current_room
-	_check(c6.room_id == "cavern_6", "Re-entering the solved vault must load cavern_6")
+	_check(c6.room_id == "cavern_6", "Re-entering the vault must load cavern_6")
 	await _step_physics(4)
-	var block1 = c6.get_node("StarBlock1")
-	_check(block1.is_locked_on_button and block1.global_position.distance_to(Vector2(104, 384)) < 0.5,
-		"Design: with the lock saved, Block 1 must stay pinned on the lower Moon Button")
-	var wall = c6.get_node_or_null("MoonWall")
-	_check(wall == null or wall.is_open or wall.is_queued_for_deletion(), "Design: with the lock saved, the MoonWall must stay open")
-	# The empty pit drops Lily safely to the lower floor.
-	await _walk(player, "move_right", 220, func() -> bool: return player.is_on_floor() and player.global_position.y > 380.0)
-	_check(player.is_on_floor() and absf(player.global_position.y - LOWER_FLOOR_Y) < 1.0,
-		"INV-4: With the pit empty, walking east must drop Lily to the lower floor (pos=%s)" % str(player.global_position))
-	# Entry arch from the upper corridor.
-	await _enter_room(world, C6_PATH, "from_cavern_3")
-	c6 = world.current_room
+	_check(c6.get_node("StarBlock1").global_position.distance_to(P1) < 0.5 and c6.get_node("SunDoor").is_solid_blocking()
+		and c6.get_node("MirrorM").angle_state == 0 and c6.get_node("PrismChest").is_opened(),
+		"Design: A later visit starts with Block 1 on P1, the door closed, M at `/` and the chest opened")
 	await _walk(player, "move_left", 60, func() -> bool: return c6.get_usable_arch() == c6.get_node("EntryArch"))
 	await process_frame
 	_check(c6.get_node("EntryArch/PromptRoot").visible, "REQ-16-F3: EntryArch prompt must show when Lily stands in it")

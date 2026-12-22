@@ -8,9 +8,6 @@ signal button_locked(button_key: String)
 
 @export var button_key: String = ""
 @export var linked_block_path: NodePath = NodePath("")
-## Largest allowed vertical gap between a block's pedestal and this button. Rooms keep 24 so a
-## block dropped to a lower floor never locks; Cavern 6's lower-floor button raises it.
-@export var max_home_offset_y: float = 24.0
 
 var is_locked: bool = false
 
@@ -52,7 +49,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _try_lock_with_block(block: StarBlock) -> void:
 	if is_locked or block == null or block.is_locked_on_button:
 		return
-	if absf(block.home_position.y - global_position.y) > max_home_offset_y:
+	if absf(block.home_position.y - global_position.y) > 24.0:
 		return
 	if button_key.is_empty() or GameState.is_moon_button_locked(button_key):
 		return

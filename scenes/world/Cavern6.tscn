@@ -1,11 +1,9 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern6.gd" id="1_cavern6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
 [ext_resource type="PackedScene" path="res://scenes/objects/ResetPedestal.tscn" id="3_pedestal"]
 [ext_resource type="PackedScene" path="res://scenes/objects/StarBlock.tscn" id="4_block"]
-[ext_resource type="PackedScene" path="res://scenes/objects/MoonButton.tscn" id="5_button"]
-[ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="6_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="7_emitter"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CrystalMirror.tscn" id="8_mirror"]
 [ext_resource type="PackedScene" path="res://scenes/objects/SunCrystal.tscn" id="9_crystal"]
@@ -60,11 +58,11 @@ polygon = PackedVector2Array(0, 0, 480, 0, 480, 432, 0, 432)
 
 [node name="PrismGlowUpper" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.44, 0.3, 0.68, 0.3)
-polygon = PackedVector2Array(272, 128, 320, 56, 368, 128)
+polygon = PackedVector2Array(240, 96, 280, 28, 320, 96)
 
 [node name="PrismGlowLower" type="Polygon2D" parent="CavernBackdrop"]
 color = Color(0.26, 0.38, 0.7, 0.32)
-polygon = PackedVector2Array(200, 384, 280, 300, 360, 384)
+polygon = PackedVector2Array(176, 384, 216, 300, 256, 384)
 
 [node name="SolidTiles" type="TileMapLayer" parent="."]
 
@@ -92,14 +90,6 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PitFloor"]
 shape = SubResource("RectangleShape2D_shaft_floor")
 
-[node name="ChuteFloor" type="StaticBody2D" parent="."]
-position = Vector2(440, 392)
-collision_layer = 256
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ChuteFloor"]
-shape = SubResource("RectangleShape2D_shaft_floor")
-
 [node name="BlockStop1" type="StaticBody2D" parent="."]
 position = Vector2(158, 120)
 collision_layer = 256
@@ -115,47 +105,22 @@ position = Vector2(168, 128)
 position = Vector2(168, 128)
 pedestal_path = NodePath("../ResetPedestal1")
 
-[node name="ResetPedestal2" parent="." instance=ExtResource("3_pedestal")]
-position = Vector2(440, 128)
-
-[node name="StarBlock2" parent="." instance=ExtResource("4_block")]
-position = Vector2(440, 128)
-pedestal_path = NodePath("../ResetPedestal2")
-
-[node name="MoonButton" parent="." instance=ExtResource("5_button")]
-position = Vector2(104, 384)
-button_key = "cavern_6:prism_moon"
-linked_block_path = NodePath("../StarBlock1")
-max_home_offset_y = 400.0
-
 [node name="PrismEmitter" parent="." instance=ExtResource("7_emitter")]
-position = Vector2(328, 216)
-direction = Vector2i(0, 1)
-
-[node name="MoonWall" parent="." instance=ExtResource("6_moonwall")]
-position = Vector2(328, 288)
-button_key = "cavern_6:prism_moon"
+position = Vector2(264, 376)
+direction = Vector2i(-1, 0)
 
 [node name="MirrorM" parent="." instance=ExtResource("8_mirror")]
-position = Vector2(328, 376)
-angle_state = 1
-
-[node name="CrystalA" parent="." instance=ExtResource("9_crystal")]
 position = Vector2(248, 376)
 
-[node name="CrystalB" parent="." instance=ExtResource("9_crystal")]
-position = Vector2(408, 376)
+[node name="PrismCrystal" parent="." instance=ExtResource("9_crystal")]
+position = Vector2(248, 296)
 
-[node name="SunDoorA" parent="." instance=ExtResource("10_door")]
-position = Vector2(440, 176)
-crystal_path = NodePath("../CrystalA")
-
-[node name="SunDoorB" parent="." instance=ExtResource("10_door")]
-position = Vector2(376, 128)
-crystal_path = NodePath("../CrystalB")
+[node name="SunDoor" parent="." instance=ExtResource("10_door")]
+position = Vector2(200, 96)
+crystal_path = NodePath("../PrismCrystal")
 
 [node name="PrismChest" parent="." instance=ExtResource("11_chest")]
-position = Vector2(344, 128)
+position = Vector2(280, 96)
 chest_id = "cavern_6:prism_chest"
 reward_outfit_id = "trail_prism"
 reward_texture = SubResource("AtlasTexture_prism_reward")
@@ -215,55 +180,8 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LowerArch" type="Area2D" parent="."]
-position = Vector2(40, 384)
-z_index = -2
-collision_layer = 8
-collision_mask = 2
-
-[node name="ArchOuter" type="Polygon2D" parent="LowerArch"]
-color = Color(0.36, 0.42, 0.72, 1)
-polygon = PackedVector2Array(-18, 0, -18, -32, -11, -44, 0, -48, 11, -44, 18, -32, 18, 0, 12, 0, 12, -29, 7, -38, 0, -41, -7, -38, -12, -29, -12, 0)
-
-[node name="ArchGlow" type="Polygon2D" parent="LowerArch"]
-color = Color(0.62, 0.86, 1, 0.55)
-polygon = PackedVector2Array(-12, 0, -12, -29, -7, -38, 0, -41, 7, -38, 12, -29, 12, 0)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="LowerArch"]
-position = Vector2(0, -20)
-shape = SubResource("RectangleShape2D_arch")
-
-[node name="PromptRoot" type="Control" parent="LowerArch"]
-visible = false
-z_index = 10
-layout_direction = 2
-layout_mode = 3
-anchors_preset = 0
-offset_left = -20.0
-offset_top = -72.0
-offset_right = 116.0
-offset_bottom = -52.0
-mouse_filter = 2
-
-[node name="PromptPanel" type="PanelContainer" parent="LowerArch/PromptRoot"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_vault_ui")
-
-[node name="PromptLabel" type="Label" parent="LowerArch/PromptRoot/PromptPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
-theme_override_font_sizes/font_size = 9
-text = ""
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="TreasureArch" type="Area2D" parent="."]
-position = Vector2(296, 128)
+position = Vector2(312, 96)
 z_index = -2
 collision_layer = 8
 collision_mask = 2

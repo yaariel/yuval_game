@@ -1,24 +1,24 @@
 class_name Cavern6
 extends RoomBase
 ## Crystal Caverns 6: Star-Ride Prism Vault, the optional mastery room off Cavern 3
-## (REQ-16, REQ-16-F1..F3, INV-1, INV-3, INV-4, INV-6).
-##
-## 1) Pit tutorial: StarBlock1 sits on P1 and plugs the 24px-tall tunnel into a 1-tile pit. Lily
-##    cannot squeeze past it (PitLip) or pull it west (BlockStop1, block-only layer 9), so she pushes
-##    it in, drops 256px after it, and learns that only a grounded ר Star-Rides her back up to P1.
-## 2) Beam gate: StarBlock1 locked on the lower MoonButton opens the MoonWall over the ceiling
-##    emitter. Mirror M `\` lights crystal B (door B, into the treasure room); `/` lights crystal A
-##    (door A, the sealed chamber's floor hatch), which drops StarBlock2 down chute 2.
-## 3) Airlock: with M back at `\`, door A is a solid floor again. Standing on StarBlock2 and pressing
-##    grounded ר Star-Rides Lily onto P2 inside the sealed chamber; she walks through door B to the
-##    Rainbow Prism Trail chest. Every floor has a return arch (or a Star-Ride) back to Cavern 3.
+## (REQ-16, REQ-16-F1..F3, INV-1, INV-3, INV-4, INV-6). It teaches Star-Ride by force:
+## 1) The way in: StarBlock1 sits on P1 and plugs the 24px-tall tunnel into a 1-tile shaft. Lily
+##    cannot squeeze past it (PitLip) or pull it west (BlockStop1, block-only layer 9), so the only
+##    way into the pit is to push the block in and drop 256px after it, landing on top of it.
+## 2) The pit is a sealed dead end: no arch, no way to climb back up, only the emitter and Mirror M.
+##    The beam starts going into the floor; a Unicorn Dash flips M to `\`, the beam lights the
+##    ceiling crystal, and the crystal opens the SunDoor up by the entrance, past the lip.
+## 3) The way out: standing on the block and pressing grounded ר Star-Rides Lily back onto P1. A ר
+##    pressed in the pit off the block is refused, so the block never leaves her stranded below.
+##    She climbs onto the lip and walks through the open door to the Rainbow Prism Trail chest.
 
 signal return_arch_entered(arch_name: String)
+## A ר pressed in the pit while Lily is off the block: refused so she is never stranded below.
+signal pit_reset_refused
 
-const BUTTON_KEY := "cavern_6:prism_moon"
 const RETURN_ROOM_ID := "cavern_3"
 const RETURN_SPAWN_NAME := "from_cavern_6"
-const ARCH_NAMES: Array[String] = ["EntryArch", "LowerArch", "TreasureArch"]
+const ARCH_NAMES: Array[String] = ["EntryArch", "TreasureArch"]
 const RETURN_PROMPT_KEY := "VAULT_RETURN_PROMPT"
 
 ## Room grid: 30 x 27 tiles (480 x 432 px). Every cell starts solid; these rects are carved open
@@ -26,26 +26,24 @@ const RETURN_PROMPT_KEY := "VAULT_RETURN_PROMPT"
 const GRID_SIZE := Vector2i(30, 27)
 const OPEN_RECTS: Array[Rect2i] = [
 	Rect2i(1, 1, 10, 7), # Upper corridor (cols 1-10, rows 1-7), floor row 8 (y=128).
-	Rect2i(11, 6, 1, 12), # Pit mouth (rows 6-7, under PitLip) + 1-tile shaft (rows 8-17).
-	Rect2i(1, 18, 28, 6), # Lower chamber (cols 1-28, rows 18-23), floor row 24 (y=384).
-	Rect2i(20, 13, 1, 5), # Ceiling niche over mirror M: emitter + MoonWall (col 20, rows 13-17).
-	Rect2i(27, 8, 1, 10), # Chute 2: door A cells (rows 8-10) + open chute (rows 11-17).
-	Rect2i(24, 3, 5, 5), # Sealed chamber (cols 24-28, rows 3-7), ceiling row 2.
-	Rect2i(23, 5, 1, 3), # Door B cell (col 23, rows 5-7); rows 3-4 stay solid.
-	Rect2i(17, 3, 6, 5), # Treasure room (cols 17-22, rows 3-7), floor row 8.
+	Rect2i(11, 3, 1, 15), # Over the lip (rows 3-5), pit mouth (rows 6-7, under PitLip), shaft (rows 8-17).
+	Rect2i(12, 3, 1, 3), # SunDoor cell (col 12, rows 3-5), floor row 6 (y=96).
+	Rect2i(13, 1, 8, 5), # Treasure room (cols 13-20, rows 1-5), floor row 6 (y=96).
+	Rect2i(8, 18, 9, 6), # Sealed pit (cols 8-16, rows 18-23), floor row 24 (y=384).
 ]
 
-## The pit shaft and chute 2 are exactly as wide as a StarBlock. A CharacterBody2D pushed flat
+## The pit shaft is exactly as wide as a StarBlock. A CharacterBody2D pushed flat
 ## against the far wall stops one safe_margin short of it and would rest on a 0.08px sliver of the
 ## near floor (or snag on a wall-tile corner while falling). So a block that enters a shaft column is
-## centred on it and drops on the block_stop layer only, onto the shaft's foot body (PitFloor /
-## ChuteFloor, layer 9, flush with the lower floor), then gets its normal mask back.
+## centred on it and drops on the block_stop layer only, onto the shaft's foot body (PitFloor,
+## layer 9, flush with the pit floor), then gets its normal mask back.
 const SHAFT_FALL_MASK := 256
 const SHAFT_CAPTURE_TOLERANCE := 0.6
 const SHAFT_TOP_Y := 128.0
 const SHAFT_FOOT_Y := 384.0
 const PIT_X := 184.0
-const CHUTE_X := 440.0
+## Lily is "in the pit" once she is below the upper corridor floor.
+const PIT_TOP_Y := 136.0
 
 var _arches: Array[Area2D] = []
 var _arch_occupant: Dictionary = {}
@@ -55,11 +53,9 @@ var _shaft_falls: Dictionary = {}
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var vault_sign: Signpost = $VaultSign
 @onready var star_block_1: StarBlock = $StarBlock1
-@onready var star_block_2: StarBlock = $StarBlock2
-@onready var moon_button: MoonButton = $MoonButton
 @onready var mirror_m: CrystalMirror = $MirrorM
-@onready var sun_door_a: SunDoor = $SunDoorA
-@onready var sun_door_b: SunDoor = $SunDoorB
+@onready var prism_crystal: SunCrystal = $PrismCrystal
+@onready var sun_door: SunDoor = $SunDoor
 @onready var prism_chest: TreasureChest = $PrismChest
 
 
@@ -136,9 +132,6 @@ func _shaft_under(block: StarBlock) -> float:
 		return NAN
 	if absf(pos.x - PIT_X) <= SHAFT_CAPTURE_TOLERANCE:
 		return PIT_X
-	# Chute 2 only opens while door A (the sealed chamber's floor hatch) is open.
-	if absf(pos.x - CHUTE_X) <= SHAFT_CAPTURE_TOLERANCE and not sun_door_a.is_solid_blocking():
-		return CHUTE_X
 	return NAN
 
 
@@ -153,6 +146,20 @@ func _end_shaft_fall(block: StarBlock) -> void:
 	if _shaft_falls.has(block):
 		block.collision_mask = int(_shaft_falls[block][0])
 		_shaft_falls.erase(block)
+
+
+func is_player_in_pit(p: Player) -> bool:
+	return p != null and is_instance_valid(p) and p.global_position.y > PIT_TOP_Y
+
+
+## In the pit, ר works only as a Star-Ride from on top of the block: the only way out is to ride it.
+func reset_unpinned_blocks() -> int:
+	var p := _get_active_player()
+	if is_player_in_pit(p) and p.get_standing_star_block() != star_block_1:
+		SfxPlayer.play("wall_shimmer", -6.0)
+		pit_reset_refused.emit()
+		return 0
+	return super.reset_unpinned_blocks()
 
 
 func _release_grab_on(block: StarBlock) -> void:

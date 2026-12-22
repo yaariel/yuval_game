@@ -122,6 +122,12 @@ context:
   - `StarBlock.slide_by` now undoes a blocked slide under 0.1px. The frozen matrix row "Lily keeps her grip without drifting" required it, and re-deriving would produce the same code.
   - Cavern 6 drops blocks down the 1-tile shafts on block-only mask 256, onto `PitFloor` and `ChuteFloor`. A flush push otherwise left the block resting on a 0.08px sliver.
   - KEEP: both mechanisms, the Moon Button lock gate on Cavern 3's `VaultArch`, and the 20px arch areas.
+- User redesign after build (2026-12-22): the pit must force the Star-Ride lesson. This supersedes the Cavern 6 grid, the Moon Button, the MoonWall, Block 2, chute 2, doors A and B, the sealed chamber and `LowerArch` described above.
+  - The pit is a sealed dead end (cols 8-16, rows 18-23). It holds only the emitter (264,376) shooting west into Mirror M (248,376), which starts at `/` and sends the beam into the floor.
+  - A Unicorn Dash flips M to `\`, so the beam lights `PrismCrystal` (248,296) in the pit ceiling. The crystal opens `SunDoor` (200,96), up by the entrance past the lip.
+  - The only way in is still to push Block 1 down the shaft and drop onto it. The only way out is a grounded ר while standing on it. In the pit, `Cavern6.reset_unpinned_blocks` refuses a ר pressed off the block and emits `pit_reset_refused`, so Lily is never stranded below.
+  - Col 11 is now open above the lip (rows 3-5). Lily hops from Block 1 onto the lip and walks through the door into the treasure room (cols 13-20, rows 1-5, floor y=96). The chest is at (280,96) and `TreasureArch` at (312,96).
+  - `MoonButton.max_home_offset_y` was removed: nothing uses it now. `ChuteFloor` was removed. The shaft-fall mechanism now serves only the pit.
 
 ## Review Triage Log
 
