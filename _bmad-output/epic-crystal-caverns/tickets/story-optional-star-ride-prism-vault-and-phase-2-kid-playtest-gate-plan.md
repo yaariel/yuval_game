@@ -128,6 +128,11 @@ context:
   - The only way in is still to push Block 1 down the shaft and drop onto it. The only way out is a grounded ר while standing on it. In the pit, `Cavern6.reset_unpinned_blocks` refuses a ר pressed off the block and emits `pit_reset_refused`, so Lily is never stranded below.
   - Col 11 is now open above the lip (rows 3-5). Lily hops from Block 1 onto the lip and walks through the door into the treasure room (cols 13-20, rows 1-5, floor y=96). The chest is at (280,96) and `TreasureArch` at (312,96).
   - `MoonButton.max_home_offset_y` was removed: nothing uses it now. `ChuteFloor` was removed. The shaft-fall mechanism now serves only the pit.
+- User redesign, second pass (2026-12-22). This supersedes the pit chamber and the ר refusal from the entry above.
+  - The pit is a 1-tile shaft (col 11, rows 8-23) all the way down to the floor at y=384.
+  - Mirror M sits in an east-wall niche at (200,360), two tiles above the floor: Lily's height while she stands on the block. The emitter is behind it at (216,360) and shines west. M starts at `\`, which sends the light up into the wall.
+  - The sensor `PrismCrystal` is under M at (200,376). A dash from on top of the block flips M to `/`, so the light goes down, lights the sensor and opens `SunDoor`.
+  - Lily can never step off the block in the shaft, so the ר refusal (`pit_reset_refused`) was removed as unneeded.
 
 ## Review Triage Log
 

@@ -2,19 +2,17 @@ class_name Cavern6
 extends RoomBase
 ## Crystal Caverns 6: Star-Ride Prism Vault, the optional mastery room off Cavern 3
 ## (REQ-16, REQ-16-F1..F3, INV-1, INV-3, INV-4, INV-6). It teaches Star-Ride by force:
-## 1) The way in: StarBlock1 sits on P1 and plugs the 24px-tall tunnel into a 1-tile shaft. Lily
-##    cannot squeeze past it (PitLip) or pull it west (BlockStop1, block-only layer 9), so the only
-##    way into the pit is to push the block in and drop 256px after it, landing on top of it.
-## 2) The pit is a sealed dead end: no arch, no way to climb back up, only the emitter and Mirror M.
-##    The beam starts going into the floor; a Unicorn Dash flips M to `\`, the beam lights the
-##    ceiling crystal, and the crystal opens the SunDoor up by the entrance, past the lip.
-## 3) The way out: standing on the block and pressing grounded ר Star-Rides Lily back onto P1. A ר
-##    pressed in the pit off the block is refused, so the block never leaves her stranded below.
-##    She climbs onto the lip and walks through the open door to the Rainbow Prism Trail chest.
+## 1) The way in: StarBlock1 sits on P1 and plugs the 24px-tall tunnel into the pit. Lily cannot
+##    squeeze past it (PitLip) or pull it west (BlockStop1, block-only layer 9), so the only way into
+##    the pit is to push the block in and drop 256px after it, landing on top of it.
+## 2) The pit is a 1-tile shaft all the way down, a dead end. Standing on the block at its foot, Lily
+##    faces Mirror M set into the east wall. The emitter behind M shines west; M starts at `\` and
+##    sends the light up into the wall. A Unicorn Dash flips M to `/`, the light goes down into the
+##    sensor crystal under M, and the crystal opens the SunDoor up by the entrance, past the lip.
+## 3) The way out: Lily can never leave the block in the shaft, so a grounded ר Star-Rides her back
+##    onto P1. She hops onto the lip and walks through the open door to the Rainbow Prism Trail chest.
 
 signal return_arch_entered(arch_name: String)
-## A ר pressed in the pit while Lily is off the block: refused so she is never stranded below.
-signal pit_reset_refused
 
 const RETURN_ROOM_ID := "cavern_3"
 const RETURN_SPAWN_NAME := "from_cavern_6"
@@ -26,10 +24,11 @@ const RETURN_PROMPT_KEY := "VAULT_RETURN_PROMPT"
 const GRID_SIZE := Vector2i(30, 27)
 const OPEN_RECTS: Array[Rect2i] = [
 	Rect2i(1, 1, 10, 7), # Upper corridor (cols 1-10, rows 1-7), floor row 8 (y=128).
-	Rect2i(11, 3, 1, 15), # Over the lip (rows 3-5), pit mouth (rows 6-7, under PitLip), shaft (rows 8-17).
+	Rect2i(11, 3, 1, 21), # Over the lip (rows 3-5), pit mouth (rows 6-7, under PitLip), shaft (rows 8-23).
 	Rect2i(12, 3, 1, 3), # SunDoor cell (col 12, rows 3-5), floor row 6 (y=96).
 	Rect2i(13, 1, 8, 5), # Treasure room (cols 13-20, rows 1-5), floor row 6 (y=96).
-	Rect2i(8, 18, 9, 6), # Sealed pit (cols 8-16, rows 18-23), floor row 24 (y=384).
+	Rect2i(12, 22, 2, 1), # Mirror M's wall niche (col 12) and the emitter behind it (col 13), row 22.
+	Rect2i(12, 23, 1, 1), # Sensor crystal cell under Mirror M (col 12, row 23).
 ]
 
 ## The pit shaft is exactly as wide as a StarBlock. A CharacterBody2D pushed flat
@@ -42,8 +41,6 @@ const SHAFT_CAPTURE_TOLERANCE := 0.6
 const SHAFT_TOP_Y := 128.0
 const SHAFT_FOOT_Y := 384.0
 const PIT_X := 184.0
-## Lily is "in the pit" once she is below the upper corridor floor.
-const PIT_TOP_Y := 136.0
 
 var _arches: Array[Area2D] = []
 var _arch_occupant: Dictionary = {}
@@ -146,20 +143,6 @@ func _end_shaft_fall(block: StarBlock) -> void:
 	if _shaft_falls.has(block):
 		block.collision_mask = int(_shaft_falls[block][0])
 		_shaft_falls.erase(block)
-
-
-func is_player_in_pit(p: Player) -> bool:
-	return p != null and is_instance_valid(p) and p.global_position.y > PIT_TOP_Y
-
-
-## In the pit, ר works only as a Star-Ride from on top of the block: the only way out is to ride it.
-func reset_unpinned_blocks() -> int:
-	var p := _get_active_player()
-	if is_player_in_pit(p) and p.get_standing_star_block() != star_block_1:
-		SfxPlayer.play("wall_shimmer", -6.0)
-		pit_reset_refused.emit()
-		return 0
-	return super.reset_unpinned_blocks()
 
 
 func _release_grab_on(block: StarBlock) -> void:
