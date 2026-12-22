@@ -59,7 +59,10 @@ const EXIT_LEDGE_CELL := Vector2i(10, 18)
 ## near floor (or snag on a wall-tile corner while falling). So a block that enters a shaft column is
 ## centred on it and drops on the block_stop layer only, onto the shaft's foot body (PitFloor /
 ## ChuteFloor, layer 9, flush with the floor below), then gets its normal mask back.
-const SHAFT_FALL_MASK := 256
+## Layer 9 (block_stop: the shaft foot bodies) plus layer 2 (Lily): a block dropping down chute 3
+## onto Lily standing below comes to rest on her head instead of pushing her into the floor, and
+## finishes its fall once she steps aside.
+const SHAFT_FALL_MASK := 256 | 2
 const SHAFT_CAPTURE_TOLERANCE := 0.6
 const PIT_X := 200.0
 const PIT_TOP_Y := 336.0

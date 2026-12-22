@@ -813,10 +813,20 @@ func _test_airlock(world, player, gs) -> void:
 	await _step_physics(20)
 	_check(block3.global_position.distance_to(P3) < 0.5 and block2.is_locked_on_button,
 		"REQ-16-F2: ר off the block must send Block 3 back onto P3 and keep Block 2 locked (block3=%s)" % str(block3.global_position))
-	await _dash_mirror2(c6, player, -1)
+	# Standing under chute 3 when it opens: Block 3 rests on Lily's head instead of crushing her,
+	# then finishes its fall once she steps aside.
+	player.place_at(Vector2(440, HALL_FLOOR_Y))
+	await _step_physics(4)
+	mirror.try_flip_from_dash(9001)
+	await _step_physics(90)
+	_check(mirror.angle_state == 0 and door_a.is_open, "REQ-16-F2: Flipping to `/` must open door A again")
+	_check(player.is_on_floor() and absf(player.global_position.y - HALL_FLOOR_Y) < 1.0
+		and absf(block3.global_position.y - (HALL_FLOOR_Y - 16.0)) < 1.5,
+		"INV-4: Block 3 must rest on Lily's head under the chute, not push her into the floor (lily=%s, block=%s)" % [str(player.global_position), str(block3.global_position)])
+	await _walk(player, "move_left", 30)
 	await _wait_block3_landed(block3)
-	_check(mirror.angle_state == 0 and block3.global_position.distance_to(Vector2(440, HALL_FLOOR_Y)) < 1.0,
-		"REQ-16-F2: Flipping to `/` must drop Block 3 again (got %s)" % str(block3.global_position))
+	_check(block3.global_position.distance_to(Vector2(440, HALL_FLOOR_Y)) < 1.0 and absf(player.global_position.y - HALL_FLOOR_Y) < 1.0,
+		"REQ-16-F2: Once Lily steps aside, Block 3 must finish falling to the hall floor (got %s)" % str(block3.global_position))
 	await _dash_mirror2(c6, player, 1)
 	_check(mirror.angle_state == 1 and door_a.is_solid_blocking() and door_b.is_open, "REQ-16: `\\` seals door A and opens door B")
 
