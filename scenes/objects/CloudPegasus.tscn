@@ -28,7 +28,7 @@ script = ExtResource("1_cloud_pegasus")
 [node name="PegasusSprite" type="Sprite2D" parent="."]
 modulate = Color(1, 0.96, 1, 1)
 texture_filter = 1
-position = Vector2(0, -12)
+position = Vector2(0, -11)
 texture = ExtResource("2_pegasus")
 
 [node name="FreeSparkles" type="CPUParticles2D" parent="."]

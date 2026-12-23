@@ -33,8 +33,10 @@ const RAGE_CLOUD_ROLL_IN := 0.8
 const DOORWAY_PAN_TIME := 1.0
 const DOORWAY_HOLD := 1.6
 const ROCKS_FALL_TIME := 0.5
-const ROCKS_SHAKE_STRENGTH := 3.0
-const ROCKS_SHAKE_TIME := 0.35
+const ROCKS_SHAKE_STRENGTH := 7.0
+const ROCKS_SHAKE_TIME := 0.6
+## Top-row ceiling tiles opened for the three ceiling emitters (Wing 1 x=88, Crown x=296, Wing 2 x=712).
+const CEILING_EMITTER_COLS: Array[int] = [5, 18, 44]
 
 var _escalated: bool = false
 var _victory_started: bool = false
@@ -98,13 +100,6 @@ func get_spotlights() -> Array[CeilingSpotlight]:
 			if child is CeilingSpotlight:
 				result.append(child)
 	return result
-
-
-func on_room_entered(world: World, player: Player) -> void:
-	var safe_pos := get_spawn_position("safe_ledge")
-	if safe_pos != Vector2.ZERO:
-		last_safe_position = safe_pos
-	super.on_room_entered(world, player)
 
 
 func _play_intro() -> void:
@@ -303,8 +298,12 @@ func _apply_rescued_state() -> void:
 	MagicZap.dissipate_all(get_tree(), "rescued")
 	if altar != null:
 		altar.set_rescued(true)
+	# The rescue rainbow stays in the skylight until Pegasus has gone outside to Room 5's clouds.
 	if skylight_glow != null:
-		skylight_glow.show_full()
+		if GameState.glade_hat_flight_played:
+			skylight_glow.visible = false
+		else:
+			skylight_glow.show_full()
 	_deactivate_spotlights()
 	_open_skylight_exit()
 	# One flag (REQ-29-F2..F4, REQ-31-F3): until Lily first lands above Room 5 the rocks block the doorway;
@@ -340,8 +339,12 @@ func _build_tile_layers() -> void:
 		TileKit.place_floor_span(solid_tiles, 0, 49, 14)
 		# Tall ceiling at row -7 (y=-112) with a 4-tile skylight over the altar (cols 23..26).
 		for x in range(0, 50):
-			if x < 23 or x > 26:
+			if (x < 23 or x > 26) and not CEILING_EMITTER_COLS.has(x):
 				solid_tiles.set_cell(Vector2i(x, -7), 0, TileKit.DIRT_MID)
+		# Each ceiling emitter sits in its own opened top-row tile; an off-screen tile above (row -8)
+		# keeps the opening sealed so Lily cannot fly out through it.
+		for x in CEILING_EMITTER_COLS:
+			solid_tiles.set_cell(Vector2i(x, -8), 0, TileKit.DIRT_MID)
 		# Left wall (rows 11..13 stay open as the doorway from Cavern 3), sealed right wall.
 		TileKit.fill_column(solid_tiles, 0, -6, 11, TileKit.DIRT_LEFT)
 		TileKit.fill_column(solid_tiles, 49, -6, 14, TileKit.DIRT_RIGHT)
@@ -350,8 +353,8 @@ func _build_tile_layers() -> void:
 		TileKit.fill_column(solid_tiles, 39, -6, 11)
 
 	if one_way_was_empty:
-		# Safe ledge for non-punishing dizzy-poof recovery (cols 2..4, row 8 => y=128).
-		TileKit.place_one_way_ledge(one_way_ledges, 2, 4, 8)
+		# No raised safe ledge: a dizzy-poof returns Lily to her entry spawn (the entrance floor, since the
+		# Cavern 5 skylight only opens after the fight); Wing 1's mirrors block the ground-level blasts first.
 		# Crown Terrace stairs: row 11 (y=176) -> row 8 (y=128) -> row 5 (y=80) -> Crown Terrace row 2 (y=32).
 		TileKit.place_one_way_ledge(one_way_ledges, 27, 29, 11)
 		TileKit.place_one_way_ledge(one_way_ledges, 31, 34, 8)

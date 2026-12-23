@@ -10,8 +10,8 @@ signal pegasus_fed
 ## Rainbow bands, outermost first (the light-beam palette from RainbowBeam).
 const RAINBOW_OUTER_RADIUS := 31.0
 const RAINBOW_ALPHA := 0.85
-## Sprite centre so his 24px-tall sprite stands on the cloud top (node origin).
-const SPRITE_REST_Y := -12.0
+## Sprite centre so his hooves (bottom opaque row 22 of the 24px sprite) touch the cloud top (node origin).
+const SPRITE_REST_Y := -11.0
 
 @export var feed_prompt_key: String = "PEGASUS_FEED_PROMPT"
 

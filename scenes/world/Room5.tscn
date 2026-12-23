@@ -38,7 +38,6 @@ script = ExtResource("1_room5")
 room_id = "room_5"
 camera_bounds = Rect2i(0, -192, 800, 462)
 default_spawn_name = "from_room_4"
-banner_key = "ROOM5_BANNER"
 fleeing_hat_scene = ExtResource("5_fleeing_hat")
 
 [node name="SkyParallax" type="Parallax2D" parent="."]
@@ -217,7 +216,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CloudPegasus" parent="." instance=ExtResource("6_cloud_pegasus")]
-position = Vector2(616, -80)
+position = Vector2(632, -112)
 
 [node name="ExitToCavern5" parent="." instance=ExtResource("4_exit")]
 position = Vector2(728, -56)

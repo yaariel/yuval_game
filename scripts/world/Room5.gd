@@ -198,10 +198,10 @@ func _build_tile_layers() -> void:
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 42, 47, 4)
 		# Skylight landing (y=-32): from_cavern_5 spawn, SkyReturnArch + ExitToCavern5.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 38, 46, -2)
-		# Pegasus's cloud (cols 36..40, y=-80, REQ-31-F0): 48px above the landing, within a single jump (~57px).
-		# His feed area (y -120..-80) stays clear of Lily on the landing cloud, his prompt stays above the arch's,
-		# and he sits left of the arch prompt (x 664..792) so it never covers his sprite or rainbow.
-		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 36, 40, -5)
+		# Pegasus's cloud (cols 37..41, y=-112, REQ-31-F0): 80px above the landing, within Double Jump reach
+		# (~110px), and high enough that the hat-flight cutscene doesn't crowd him. His feed area stays clear of
+		# Lily on the landing cloud, and his prompt stays above the arch's.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 37, 41, -7)
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 26, 33, -3)
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 14, 21, -2)
 		# Exit cloud (y=-48) at the left edge: sky_from_room_4 spawn, leads into Room 4's sky.

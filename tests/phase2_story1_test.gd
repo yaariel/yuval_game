@@ -279,8 +279,8 @@ func _run_checks() -> void:
 	world.load_room("res://scenes/world/Room5.tscn", "from_room_4")
 	await process_frame
 	await process_frame
-	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == Loc.tr_safe("ROOM5_BANNER"),
-		"REQ-05: Room5 should display ROOM5_BANNER in RoomHud")
+	_check(not world.room_hud.is_banner_visible(),
+		"REQ-05: Room5 shows no RoomHud banner (it covered the sky lane)")
 
 	world.load_room("res://scenes/world/Room6.tscn", "from_room_3")
 	await process_frame

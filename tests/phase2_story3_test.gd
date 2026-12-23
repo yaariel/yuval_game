@@ -169,6 +169,9 @@ func _run() -> void:
 	# 14. Story 9 (REQ-28..REQ-31): victory talk order, fallen rocks, button sky arch, Pegasus on the clouds.
 	await _test_story9_after_pegasus(world, player, gs)
 
+	# 15. Cavern 4 ceiling emitters: each beam drops from the ceiling onto a turn mirror below it.
+	await _test_cavern4_ceiling_emitters(world, gs)
+
 	world.queue_free()
 	await process_frame
 	_finish()
@@ -326,12 +329,12 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	player.on_hit_by_zap()
 	_check(not poof_events.is_empty() and player.state == player.State.DIZZY_POOF,
 		"REQ-11-F1: Boss hazard hit must enter non-punishing DIZZY_POOF")
-	_check(not player.trigger_dizzy_poof(Vector2(56.0, 128.0)),
+	_check(not player.trigger_dizzy_poof(Vector2(36.0, 224.0)),
 		"REQ-11-F1: Duplicate hits while already in DIZZY_POOF must be ignored")
 	await _step_physics(44)
-	_check(player.state != player.State.DIZZY_POOF, "REQ-11-F1: DIZZY_POOF must finish and return Lily to safe ledge")
-	_check(player.global_position.distance_to(Vector2(56.0, 128.0)) < 12.0,
-		"REQ-11-F1: Dizzy-poof must teleport Lily to Cavern4 safe_ledge (got %s)" % str(player.global_position))
+	_check(player.state != player.State.DIZZY_POOF, "REQ-11-F1: DIZZY_POOF must finish and return Lily to the entrance")
+	_check(player.global_position.distance_to(Vector2(36.0, 224.0)) < 12.0,
+		"REQ-11-F1: Dizzy-poof must return Lily to Cavern4's entrance spawn (got %s)" % str(player.global_position))
 	_check(gs.is_wall_shattered("cavern_4:wing1_wall") and c4.altar.left_facet.is_lit,
 		"REQ-11-F1: Shattered walls and lit beams must remain intact after dizzy-poof")
 
@@ -394,9 +397,12 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	var max_shake := 0.0
 	var landed_count := [0]
 	var shake_after_land := [false]
+	# What the screen shows: the viewport's canvas origin when the rocks land, compared while shaking.
+	var view_at_land := [Vector2.ZERO]
 	rocks.landed.connect(func() -> void:
 		landed_count[0] += 1
 		shake_after_land[0] = c4.is_camera_shaking()
+		view_at_land[0] = player.get_viewport().get_canvas_transform().origin - c4.get_camera_shake_jolt()
 	)
 	_check(not rocks.is_blocking() and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn",
 		"REQ-29-F1: Before the rescue the Cavern 3 doorway must be open (no rocks, ExitToCavern3 live)")
@@ -407,15 +413,15 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 			var view := _camera_view_rect(player)
 			if not view.has_point(rocks.global_position):
 				rocks_fall_framed = false
-		if c4.is_camera_shaking():
+		if c4.is_camera_shaking() and landed_count[0] > 0:
 			saw_shake = true
-			max_shake = maxf(max_shake, (player.camera.position - cam_rest).length())
+			max_shake = maxf(max_shake, (player.get_viewport().get_canvas_transform().origin - view_at_land[0]).length())
 		await process_frame
 	_check(c4.is_rescued(), "REQ-13: Pegasus must be marked rescued after victory pan")
 	_check(saw_rocks_falling and rocks_fall_framed,
 		"REQ-29-F0: The victory pan must frame the Cavern 3 doorway while the rocks fall (seen=%s, framed=%s)" % [str(saw_rocks_falling), str(rocks_fall_framed)])
-	_check(landed_count[0] == 1 and shake_after_land[0] and saw_shake and max_shake >= 1.0 and max_shake <= 3.0 * 1.5 + 0.01,
-		"REQ-29-F0: The rocks landing must shake the camera briefly by about 3px (landed=%d, shake=%s, max=%.2f)" % [landed_count[0], str(saw_shake), max_shake])
+	_check(landed_count[0] == 1 and shake_after_land[0] and saw_shake and max_shake >= 4.0 and max_shake <= 7.0 * 1.5 + 0.01,
+		"REQ-29-F0: The rocks landing must visibly shake the screen, by up to about 7px, even against the room's left edge (landed=%d, shake=%s, max=%.2f)" % [landed_count[0], str(saw_shake), max_shake])
 	_check(player.camera.position == cam_rest and not c4.is_camera_shaking() and player.camera.offset == Vector2.ZERO,
 		"REQ-29-F0: After the pan the camera must be back at rest (position=%s, rest=%s)" % [str(player.camera.position), str(cam_rest)])
 	_check(rocks.is_blocking() and c4.is_doorway_blocked() and c4.exit_to_cavern3.target_room_path.is_empty(),
@@ -635,6 +641,8 @@ func _test_cavern1_high_chest(world, player) -> void:
 
 func _test_cavern5_and_room5_landing(world, player) -> void:
 	var gs = root.get_node("GameState")
+	# Pegasus hasn't gone outside yet, so his rainbow still runs up the shaft.
+	gs.glade_hat_flight_played = false
 	world.load_room("res://scenes/world/Cavern5.tscn", "from_cavern_4")
 	await process_frame
 	await process_frame
@@ -893,7 +901,7 @@ func _test_story7_storm_clouds_and_pans(world, player, gs) -> void:
 	await physics_frame
 
 	# Solve Wing 1 and Wing 2 to reach the Beam-2 rage pan.
-	player.place_at(Vector2(56.0, 128.0))
+	player.place_at(Vector2(36.0, 224.0))
 	c4.get_node("Wing1CrackedWall").shatter()
 	c4.get_node("Wing1Mirror").try_flip_from_dash(201)
 	await _step_physics(4)
@@ -1007,7 +1015,7 @@ func _test_story7_storm_clouds_and_pans(world, player, gs) -> void:
 	_check(is_equal_approx(cloud0.darkness, cloud0.IDLE_DARKNESS), "REQ-24-F2: Cooldown must return the cloud to idle darkness")
 
 	# REQ-24-F3: normal strike that misses still shows the bolt.
-	player.place_at(Vector2(56.0, 128.0))
+	player.place_at(Vector2(36.0, 224.0))
 	await _step_physics(2)
 	light0.phase = light0.Phase.STRIKE
 	light0._timer = 0.3
@@ -1493,6 +1501,52 @@ func _story9_walk_left(world, player, frames: int) -> bool:
 	return reached
 
 
+## Cavern 4's three emitters each sit in one opened tile of the top ceiling row (row -7, y=-104) pointing down; each beam's first
+## bounce is the turn mirror straight below it, which sends it on the old horizontal run.
+func _test_cavern4_ceiling_emitters(world, gs) -> void:
+	var c4 = await _story9_load_cavern4(world, gs)
+	var cases := [
+		["Wing1Emitter", "Wing1TurnMirror", Vector2(1, 0)],
+		["Wing2Emitter", "Wing2TurnMirror", Vector2(-1, 0)],
+		["CrownEmitter", "CrownTurnMirror", Vector2(1, 0)],
+	]
+	for c in cases:
+		var e = c4.get_node(c[0])
+		var m = c4.get_node(c[1])
+		var col := int(floor(e.global_position.x / 16.0))
+		var gap_open: bool = (is_equal_approx(fmod(e.global_position.x, 16.0), 8.0)
+			and c4.solid_tiles.get_cell_source_id(Vector2i(col, -7)) == -1
+			and c4.solid_tiles.get_cell_source_id(Vector2i(col - 1, -7)) != -1
+			and c4.solid_tiles.get_cell_source_id(Vector2i(col + 1, -7)) != -1
+			and c4.solid_tiles.get_cell_source_id(Vector2i(col, -8)) != -1)
+		_check(is_equal_approx(e.global_position.y, -104.0) and e.direction == Vector2i(0, 1) and gap_open,
+			"Cavern4 %s must sit in its own opened top-row ceiling tile, sealed above, pointing down (pos=%s, dir=%s, gap=%s)" % [c[0], str(e.global_position), str(e.direction), str(gap_open)])
+		_check(is_equal_approx(e.global_position.x, m.global_position.x),
+			"Cavern4 %s must sit directly above %s" % [c[0], c[1]])
+		var was_active: bool = e.active
+		e.active = true
+		e.trace_beam()
+		var pts: PackedVector2Array = e.beam_points
+		var ok: bool = pts.size() >= 3 and pts[1].distance_to(m.global_position) < 1.0
+		if ok:
+			ok = (pts[2] - pts[1]).normalized().distance_to(c[2]) < 0.01
+		_check(ok, "Cavern4 %s beam must drop onto %s and turn %s (points=%s)" % [c[0], c[1], str(c[2]), str(pts)])
+		e.active = was_active
+		e.trace_beam()
+
+
+	# The crown beam starts left of the skylight shaft, crosses the lightning column (x=400) and still
+	# reaches CrownMirror on Crown Terrace; Crown Terrace's stair landing stays clear of mirrors.
+	var crown = c4.get_node("CrownEmitter")
+	var crown_turn = c4.get_node("CrownTurnMirror")
+	var crown_mirror = c4.get_node("CrownMirror")
+	crown.trace_beam()
+	var cp: PackedVector2Array = crown.beam_points
+	_check(crown_turn.global_position.x < 368.0 and cp.size() >= 3 and cp[1].x < 400.0
+		and cp[2].distance_to(crown_mirror.global_position) < 1.0,
+		"Cavern4: the crown beam must cross the shaft at x=400 into CrownMirror (points=%s)" % str(cp))
+
+
 func _rainbow_step_cells_present(c4) -> bool:
 	for x in range(28, 33):
 		if c4.one_way_ledges.get_cell_source_id(Vector2i(x, -1)) == -1:
@@ -1588,20 +1642,29 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 
 	# --- REQ-29-F0: the shake helper settles back to rest, also when the pan is cancelled --------------
 	var cam_rest: Vector2 = player.camera.position
+	var offset_rest: Vector2 = player.camera.offset
 	_check(c4.shake_camera(3.0, 0.35), "REQ-29-F0: shake_camera must start with a camera")
 	var shake_max := 0.0
 	var t_end := Time.get_ticks_msec() + 900
 	while Time.get_ticks_msec() < t_end:
-		shake_max = maxf(shake_max, (player.camera.position - cam_rest).length())
+		shake_max = maxf(shake_max, (player.camera.offset - offset_rest).length())
 		await process_frame
-	_check(shake_max >= 1.0 and not c4.is_camera_shaking() and player.camera.position == cam_rest,
-		"REQ-29-F0: shake_camera must jolt the camera and settle at rest (max=%.2f, pos=%s)" % [shake_max, str(player.camera.position)])
+	_check(shake_max >= 1.0 and not c4.is_camera_shaking() and player.camera.offset == offset_rest and player.camera.position == cam_rest,
+		"REQ-29-F0: shake_camera must jolt the camera offset and settle back (max=%.2f, offset=%s)" % [shake_max, str(player.camera.offset)])
+	# A shake on top of a held pan offset keeps the pan's framing when it ends.
+	player.camera.offset = Vector2(-40.0, 8.0)
+	c4.shake_camera(5.0, 0.2)
+	await create_timer(0.5).timeout
+	_check(player.camera.offset == Vector2(-40.0, 8.0) and c4.get_camera_shake_jolt() == Vector2.ZERO,
+		"REQ-29-F0: a shake over a pan offset must hand the same offset back (offset=%s)" % str(player.camera.offset))
+	player.camera.offset = offset_rest
 	c4.shake_camera(3.0, 0.35)
 	await process_frame
 	await process_frame
 	c4.cancel_camera_pan(false)
-	_check(not c4.is_camera_shaking() and player.camera.position == cam_rest and player.camera.position_smoothing_enabled,
-		"REQ-29-F0: Cancelling the pan must end the shake at the rest position")
+	_check(not c4.is_camera_shaking() and player.camera.offset == Vector2.ZERO and c4.get_camera_shake_jolt() == Vector2.ZERO
+		and player.camera.position == cam_rest and player.camera.position_smoothing_enabled,
+		"REQ-29-F0: Cancelling the pan must end the shake with the camera back at rest")
 
 	# --- REQ-28-F5a: the onward line follows the popup, unless the room was unloaded meanwhile ---------
 	player.set_input_enabled(false)
@@ -1638,8 +1701,8 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 	_check(gs.glade_hat_flight_played and cp.is_present() and cp.visible,
 		"REQ-31: After the first landing above Room 5 Pegasus must stand on the clouds")
 	var landing_y: float = r5.get_spawn_position("from_cavern_5").y
-	_check(_on_pink_cloud(r5, cp.global_position) and is_equal_approx(cp.global_position.y, landing_y - 48.0),
-		"REQ-31-F0: Pegasus must stand on a PinkCloudTiles cell 48px above the landing cloud (pos=%s)" % str(cp.global_position))
+	_check(_on_pink_cloud(r5, cp.global_position) and is_equal_approx(cp.global_position.y, landing_y - 80.0),
+		"REQ-31-F0: Pegasus must stand on a PinkCloudTiles cell 80px above the landing cloud (pos=%s)" % str(cp.global_position))
 	_check(cp.get_rainbow_band_count() == 6 and cp.pegasus_sprite.visible, "REQ-31-F1: A six-band rainbow must arch around Pegasus")
 	# The arch and feed prompts never overlap.
 	var arch_rect: Rect2 = r5.sky_arch_prompt_root.get_global_rect()
@@ -1658,9 +1721,9 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 	await process_frame
 	_check(not cp.interact_area.overlaps_body(player) and not cp.feed_prompt_root.visible,
 		"REQ-31-F0: Standing on the landing cloud must not show the feed prompt")
-	# A plain jump up from the landing cloud reaches his cloud (within Double Jump reach).
+	# A jump + Double Jump up from the landing cloud reaches his cloud.
 	var hop: Dictionary = await _physics_jump(world, player, Vector2(648.0, landing_y), 0, false, true)
-	_check(absf(float(hop["landed_y"]) - (landing_y - 48.0)) < 2.0 and _on_pink_cloud(r5, player.global_position),
+	_check(absf(float(hop["landed_y"]) - (landing_y - 80.0)) < 2.0 and _on_pink_cloud(r5, player.global_position),
 		"REQ-31-F0: Lily must reach Pegasus's cloud from the landing cloud (landed_y=%s)" % str(hop["landed_y"]))
 
 	# --- REQ-31-F5: feeding him on the cloud ----------------------------------------------------------
@@ -1716,6 +1779,8 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 		"REQ-29-F2: After the first landing above Room 5, Cavern4's doorway must be open")
 	_check(c4.altar.is_away() and not c4.altar.pegasus_sprite.visible and not c4.altar.rescued_aura.visible,
 		"REQ-31-F3: After the landing, Cavern 4's dais must be empty")
+	_check(c4.skylight_glow != null and not c4.skylight_glow.visible,
+		"Visual: once Pegasus is outside, Cavern 4's skylight rainbow must be gone")
 	c4.altar._on_interact_body_entered(player)
 	await process_frame
 	_check(not c4.altar.feed_prompt_root.visible, "REQ-31-F3: The empty dais must not offer feeding")
@@ -1737,6 +1802,14 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 	c4 = await _story9_load_cavern4(world, gs)
 	_check(not c4.is_doorway_blocked() and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn" and c4.altar.is_away(),
 		"REQ-29-F4: An older save with the landing done must show the doorway open and the dais empty")
+	world.load_room("res://scenes/world/Cavern5.tscn", "from_cavern_4", false)
+	await process_frame
+	await process_frame
+	var c5_after = world.current_room
+	var c5_after_beam = c5_after.get_node_or_null("CavernBackdrop/PegasusBeam")
+	_check(c5_after.room_id == "cavern_5" and c5_after_beam != null and not c5_after_beam.visible,
+		"Visual: once Pegasus is outside, Cavern 5's rainbow up the shaft must be gone")
+	await _close_open_modals(world)
 	await _close_open_modals(world)
 
 

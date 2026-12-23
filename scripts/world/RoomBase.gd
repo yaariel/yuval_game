@@ -22,9 +22,8 @@ var _camera_pan_tween: Tween = null
 var _camera_pan_active: bool = false
 var _camera_pan_on_complete: Callable = Callable()
 var _camera_shake_tween: Tween = null
-## The camera's local rest position under Lily, captured when a shake starts (Player.tscn sits it at (0, -12)).
-var _camera_rest_position: Vector2 = Vector2.ZERO
-var _camera_shake_smoothing: bool = false
+## The jolt the shake has currently added on top of `camera.offset` (removed again when the shake ends).
+var _camera_shake_jolt: Vector2 = Vector2.ZERO
 
 
 func get_spawn_position(spawn_name: String) -> Vector2:
@@ -135,63 +134,66 @@ func play_camera_pan(waypoints: Array, on_complete: Callable = Callable(), retur
 	return true
 
 
-## Short screen shake (REQ-29-F0): jolts `camera.position` (not `offset`, which play_camera_pan drives)
-## through random offsets of +-strength px, then settles back to the camera's rest position. Position
-## smoothing is paused meanwhile so the jolts aren't smoothed away. At a camera limit only the unclamped
-## side shows.
+## Short screen shake (REQ-29-F0): snaps random jolts of `strength` px (fading out) onto `camera.offset`,
+## then takes them off again. The offset is used because, unlike `position`, it is not clamped by the
+## camera limits: the rocks land with the view pressed against the room's left edge, where a position
+## shake would barely show. Each jolt is added on top of whatever offset play_camera_pan holds, and only
+## the jolt is removed, so a running pan keeps its framing.
 func shake_camera(strength: float = 3.0, duration: float = 0.35) -> bool:
 	var p := _get_active_player()
 	if p == null or p.camera == null:
 		return false
-	var cam := p.camera
-	if not is_camera_shaking():
-		_camera_rest_position = cam.position
-		_camera_shake_smoothing = cam.position_smoothing_enabled
-	_stop_camera_shake(false)
-	cam.position_smoothing_enabled = false
+	_stop_camera_shake()
 	var tween := create_tween()
 	_camera_shake_tween = tween
 	var steps := maxi(int(round(duration / 0.05)), 2)
 	var step_time := duration / float(steps + 1)
 	for i in range(steps):
 		var fade := 1.0 - float(i) / float(steps)
-		var jolt := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * strength * fade
-		# Keep every jolt visible: at least 1px on the dominant axis.
-		if absf(jolt.x) < 1.0 and absf(jolt.y) < 1.0:
-			jolt.x = signf(jolt.x if jolt.x != 0.0 else 1.0)
-		tween.tween_property(cam, "position", _camera_rest_position + jolt.round(), step_time)
-	tween.tween_property(cam, "position", _camera_rest_position, step_time)
+		# Full-size jolt in a random direction, fading out, so every shake reads as a real impact.
+		var jolt := (Vector2.from_angle(randf() * TAU) * strength * fade).round()
+		# Keep every jolt visible: at least 1px.
+		if jolt == Vector2.ZERO:
+			jolt = Vector2(1.0, 0.0)
+		tween.tween_callback(_set_camera_shake_jolt.bind(jolt))
+		tween.tween_interval(step_time)
 	tween.tween_callback(_on_camera_shake_finished)
 	return true
 
 
+func _set_camera_shake_jolt(jolt: Vector2) -> void:
+	var p := _get_active_player()
+	if p == null or p.camera == null:
+		_camera_shake_jolt = Vector2.ZERO
+		return
+	p.camera.offset += jolt - _camera_shake_jolt
+	_camera_shake_jolt = jolt
+
+
 func _on_camera_shake_finished() -> void:
 	_camera_shake_tween = null
-	var p := _get_active_player()
-	if p != null and p.camera != null:
-		p.camera.position = _camera_rest_position
-		p.camera.position_smoothing_enabled = _camera_shake_smoothing
+	_set_camera_shake_jolt(Vector2.ZERO)
 
 
 func is_camera_shaking() -> bool:
 	return _camera_shake_tween != null and _camera_shake_tween.is_valid()
 
 
-func _stop_camera_shake(restore_rest: bool) -> void:
+## The jolt the shake is adding to the camera offset right now (zero when not shaking).
+func get_camera_shake_jolt() -> Vector2:
+	return _camera_shake_jolt
+
+
+func _stop_camera_shake() -> void:
 	if _camera_shake_tween != null and _camera_shake_tween.is_valid():
 		_camera_shake_tween.kill()
 	_camera_shake_tween = null
-	if not restore_rest:
-		return
-	var p := _get_active_player()
-	if p != null and p.camera != null:
-		p.camera.position = _camera_rest_position
-		p.camera.position_smoothing_enabled = _camera_shake_smoothing
+	_set_camera_shake_jolt(Vector2.ZERO)
 
 
 func cancel_camera_pan(restore_input: bool = true) -> void:
 	if is_camera_shaking():
-		_stop_camera_shake(true)
+		_stop_camera_shake()
 	if _camera_pan_tween != null and _camera_pan_tween.is_valid():
 		_camera_pan_tween.kill()
 	_camera_pan_tween = null
