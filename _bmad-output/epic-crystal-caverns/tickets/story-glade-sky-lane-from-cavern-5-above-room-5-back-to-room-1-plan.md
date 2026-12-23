@@ -3,7 +3,7 @@ title: 'Glade sky lane from Cavern 5 above Room 5 back to Room 1'
 type: feature
 ticket: '8'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: 'c7b2aaac8d148bd3154b899ae6339314da8f8a6c'
 route: full
 route_source: auto

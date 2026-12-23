@@ -3,7 +3,7 @@ title: 'Readable light objects: silver mirrors with a dash prompt, beam directio
 type: feature
 ticket: '5'
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'c9f2a783a3763ef44182f96a15bd4590d1f73c8b'
 route: full
 route_source: auto

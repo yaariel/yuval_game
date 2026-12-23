@@ -3,7 +3,7 @@ title: 'Cavern 4 storm clouds, lightning bolts, and longer boss pans'
 type: feature
 ticket: '7'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '022d922e7773e937bbfd5241c577efb6450e1b28'
 route: full
 route_source: auto

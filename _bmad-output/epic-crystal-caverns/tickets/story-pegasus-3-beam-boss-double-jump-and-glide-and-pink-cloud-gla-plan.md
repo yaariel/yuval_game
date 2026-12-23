@@ -3,7 +3,7 @@ title: 'Pegasus 3-beam boss, Double Jump and Glide, and Pink-Cloud Glade canopy'
 type: feature
 ticket: '3'
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: 'aa0dce96281cd5ca2a2e747d72ab97836aa35809'
 route: full
 route_source: auto

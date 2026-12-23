@@ -3,7 +3,7 @@ title: 'Ceiling sunbeams in Caverns 1-3, the Cavern 1 mirror tutorial, and re-re
 type: feature
 ticket: '6'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: 'cc5c6b1538724078c7c2ffdfe8918aa1ccd992cb'
 route: full
 route_source: auto
