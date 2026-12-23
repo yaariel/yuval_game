@@ -21,6 +21,10 @@ var _active_player: Player = null
 var _camera_pan_tween: Tween = null
 var _camera_pan_active: bool = false
 var _camera_pan_on_complete: Callable = Callable()
+var _camera_shake_tween: Tween = null
+## The camera's local rest position under Lily, captured when a shake starts (Player.tscn sits it at (0, -12)).
+var _camera_rest_position: Vector2 = Vector2.ZERO
+var _camera_shake_smoothing: bool = false
 
 
 func get_spawn_position(spawn_name: String) -> Vector2:
@@ -131,7 +135,63 @@ func play_camera_pan(waypoints: Array, on_complete: Callable = Callable(), retur
 	return true
 
 
+## Short screen shake (REQ-29-F0): jolts `camera.position` (not `offset`, which play_camera_pan drives)
+## through random offsets of +-strength px, then settles back to the camera's rest position. Position
+## smoothing is paused meanwhile so the jolts aren't smoothed away. At a camera limit only the unclamped
+## side shows.
+func shake_camera(strength: float = 3.0, duration: float = 0.35) -> bool:
+	var p := _get_active_player()
+	if p == null or p.camera == null:
+		return false
+	var cam := p.camera
+	if not is_camera_shaking():
+		_camera_rest_position = cam.position
+		_camera_shake_smoothing = cam.position_smoothing_enabled
+	_stop_camera_shake(false)
+	cam.position_smoothing_enabled = false
+	var tween := create_tween()
+	_camera_shake_tween = tween
+	var steps := maxi(int(round(duration / 0.05)), 2)
+	var step_time := duration / float(steps + 1)
+	for i in range(steps):
+		var fade := 1.0 - float(i) / float(steps)
+		var jolt := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * strength * fade
+		# Keep every jolt visible: at least 1px on the dominant axis.
+		if absf(jolt.x) < 1.0 and absf(jolt.y) < 1.0:
+			jolt.x = signf(jolt.x if jolt.x != 0.0 else 1.0)
+		tween.tween_property(cam, "position", _camera_rest_position + jolt.round(), step_time)
+	tween.tween_property(cam, "position", _camera_rest_position, step_time)
+	tween.tween_callback(_on_camera_shake_finished)
+	return true
+
+
+func _on_camera_shake_finished() -> void:
+	_camera_shake_tween = null
+	var p := _get_active_player()
+	if p != null and p.camera != null:
+		p.camera.position = _camera_rest_position
+		p.camera.position_smoothing_enabled = _camera_shake_smoothing
+
+
+func is_camera_shaking() -> bool:
+	return _camera_shake_tween != null and _camera_shake_tween.is_valid()
+
+
+func _stop_camera_shake(restore_rest: bool) -> void:
+	if _camera_shake_tween != null and _camera_shake_tween.is_valid():
+		_camera_shake_tween.kill()
+	_camera_shake_tween = null
+	if not restore_rest:
+		return
+	var p := _get_active_player()
+	if p != null and p.camera != null:
+		p.camera.position = _camera_rest_position
+		p.camera.position_smoothing_enabled = _camera_shake_smoothing
+
+
 func cancel_camera_pan(restore_input: bool = true) -> void:
+	if is_camera_shaking():
+		_stop_camera_shake(true)
 	if _camera_pan_tween != null and _camera_pan_tween.is_valid():
 		_camera_pan_tween.kill()
 	_camera_pan_tween = null

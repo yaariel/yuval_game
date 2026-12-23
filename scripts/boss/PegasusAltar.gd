@@ -19,6 +19,8 @@ var _lit_count: int = 0
 var _escalation_emitted: bool = false
 var _converged_emitted: bool = false
 var _rescued: bool = false
+## True once Pegasus has "caught up" with Lily on Room 5's clouds: the dais stays empty (REQ-31-F3).
+var _away: bool = false
 var _player_near: Player = null
 
 @onready var left_facet: SunCrystal = $LeftFacet
@@ -48,11 +50,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if feed_prompt_root != null:
-		feed_prompt_root.visible = _rescued and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
+		feed_prompt_root.visible = _can_feed() and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _rescued or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
+	if not _can_feed() or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
 		return
 	if event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
@@ -71,7 +73,7 @@ func _on_interact_body_exited(body: Node2D) -> void:
 
 ## Feeds the rescued Pegasus: plays a crunchy bite SFX, happy hop + sparkles, and emits pegasus_fed.
 func feed_pegasus() -> void:
-	if not _rescued:
+	if not _can_feed():
 		return
 	SfxPlayer.play("crunch_bite")
 	if free_sparkles != null:
@@ -101,10 +103,33 @@ func is_rescued() -> bool:
 	return _rescued
 
 
+func _can_feed() -> bool:
+	return _rescued and not _away
+
+
+func is_away() -> bool:
+	return _away
+
+
+## Hides Pegasus, his aura and sparkles once he has moved to Room 5's clouds; feeding is blocked meanwhile.
+func set_away(away: bool) -> void:
+	_away = away
+	if pegasus_sprite != null:
+		pegasus_sprite.visible = not away
+	if rescued_aura != null:
+		rescued_aura.visible = _rescued and not away
+	if free_sparkles != null:
+		free_sparkles.visible = not away
+		if away:
+			free_sparkles.emitting = false
+	if away and feed_prompt_root != null:
+		feed_prompt_root.visible = false
+
+
 func set_rescued(rescued: bool) -> void:
 	_rescued = rescued
 	if rescued_aura != null:
-		rescued_aura.visible = rescued
+		rescued_aura.visible = rescued and not _away
 	if pegasus_sprite != null:
 		pegasus_sprite.modulate = Color(1.0, 0.96, 1.0, 1.0) if rescued else Color(0.78, 0.78, 0.86, 1.0)
 

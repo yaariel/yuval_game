@@ -5,6 +5,9 @@ extends RoomBase
 ## practice CrackedWalls, an elevated interactive Fairy Arch portal to Room 1,
 ## and the right doorway into Crystal Caverns 1. Above it, the Cavern 5 skylight lands Lily on a pink sky
 ## cloud (with the arch back to Cavern 5) at the start of the glade sky lane to Room 1 (REQ-15, REQ-26).
+## The sky arch only goes back to Cavern 5 on `interact` (REQ-30). Once Lily has first landed up here
+## (`GameState.glade_hat_flight_played`), Pegasus stands in a small rainbow on his own cloud just above the
+## landing cloud and can be fed there (REQ-31).
 
 signal puff_cloud_caught
 signal fairy_arch_entered
@@ -32,11 +35,20 @@ var _fleeing_hat: Node2D = null
 @onready var arch_prompt_root: Control = $FairyArchVisual/PromptRoot
 @onready var arch_prompt_panel: PanelContainer = $FairyArchVisual/PromptRoot/PromptPanel
 @onready var arch_prompt_label: Label = $FairyArchVisual/PromptRoot/PromptPanel/PromptLabel
+@onready var exit_to_cavern5: RoomExit = get_node_or_null("ExitToCavern5") as RoomExit
+@onready var sky_arch_prompt_root: Control = get_node_or_null("SkyReturnArch/PromptRoot") as Control
+@onready var sky_arch_prompt_panel: PanelContainer = get_node_or_null("SkyReturnArch/PromptRoot/PromptPanel") as PanelContainer
+@onready var sky_arch_prompt_label: Label = get_node_or_null("SkyReturnArch/PromptRoot/PromptPanel/PromptLabel") as Label
+@onready var cloud_pegasus: CloudPegasus = get_node_or_null("CloudPegasus") as CloudPegasus
 
 
 func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", false)
+	Loc.configure_world_prompt(sky_arch_prompt_root, sky_arch_prompt_panel, sky_arch_prompt_label, "SKY_ARCH_PROMPT", false)
+	if cloud_pegasus != null:
+		cloud_pegasus.pegasus_fed.connect(_on_pegasus_fed)
+	_sync_cloud_pegasus()
 	if puff_cloud_catch != null:
 		puff_cloud_catch.body_entered.connect(_on_puff_cloud_body_entered)
 	if fairy_arch_area != null:
@@ -48,6 +60,19 @@ func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
 	if GameState.current_spawn_name == SKY_LANDING_SPAWN and not GameState.glade_hat_flight_played:
 		_play_hat_flight(player)
+	_sync_cloud_pegasus()
+
+
+## REQ-31, REQ-31-F2, REQ-31-F4: Pegasus is on his cloud once Lily has first landed above Room 5.
+func _sync_cloud_pegasus() -> void:
+	if cloud_pegasus != null:
+		cloud_pegasus.set_present(GameState.glade_hat_flight_played)
+
+
+func _on_pegasus_fed() -> void:
+	if _world != null:
+		var lines: Array[String] = ["PEGASUS_FEED_THANKS"]
+		_world.show_dialogue(lines)
 
 
 ## REQ-26, REQ-26-F2, REQ-26-F3: the hat flies off left while a camera hold on Lily keeps input off.
@@ -88,6 +113,8 @@ func _process(_delta: float) -> void:
 		_player_at_arch = null
 	if arch_prompt_root != null:
 		arch_prompt_root.visible = _can_use_fairy_arch()
+	if sky_arch_prompt_root != null:
+		sky_arch_prompt_root.visible = exit_to_cavern5 != null and exit_to_cavern5.can_interact()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -171,6 +198,10 @@ func _build_tile_layers() -> void:
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 42, 47, 4)
 		# Skylight landing (y=-32): from_cavern_5 spawn, SkyReturnArch + ExitToCavern5.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 38, 46, -2)
+		# Pegasus's cloud (cols 36..40, y=-80, REQ-31-F0): 48px above the landing, within a single jump (~57px).
+		# His feed area (y -120..-80) stays clear of Lily on the landing cloud, his prompt stays above the arch's,
+		# and he sits left of the arch prompt (x 664..792) so it never covers his sprite or rainbow.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 36, 40, -5)
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 26, 33, -3)
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 14, 21, -2)
 		# Exit cloud (y=-48) at the left edge: sky_from_room_4 spawn, leads into Room 4's sky.

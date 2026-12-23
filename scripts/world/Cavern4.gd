@@ -8,25 +8,41 @@ extends BossRoom
 ## Hazards (lightning, ripples, spotlights) only ever move while Lily is NOT frozen; dialogue only appears
 ## while they are frozen (entry pan / victory). Every hit is a non-punishing dizzy_poof.
 ## Rescue flow (intro gating, ability, victory dialogue, clue): BossRoom.
+## After the rescue (Story 9): the victory pan also frames the Cavern 3 doorway while FallenRocks drop into it
+## (with a short camera shake on impact), the talk runs narrator -> Pegasus clue line -> Clue #2 popup ->
+## Pegasus onward line, and the rocks block the doorway until Lily first lands above Room 5
+## (`GameState.glade_hat_flight_played`). From then on the doorway is open and Pegasus has left the dais for
+## Room 5's clouds (REQ-28, REQ-29, REQ-31-F3).
 
 signal beam_count_changed(count: int)
 signal escalation_started
 signal victory_started
 
 const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO"]
-const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY"]
+## Pages before the Clue #2 popup; the clue line renders yellow (DialogueBox colours `_CLUE_` keys).
+const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY", "PEGASUS_CLUE_1"]
+## Page after Lily closes the Clue #2 popup (REQ-28-F5a).
+const ONWARD_KEYS: Array[String] = ["PEGASUS_ONWARD"]
 ## Camera-pan holds sized for a young player to take in each shot (REQ-25, REQ-25-F1, REQ-25-F2).
 const ENTRY_ALTAR_HOLD := 1.0
 const ENTRY_HAT_HOLD := 1.5
 const RAGE_HOLD := 2.5
 ## How long the spotlight storm clouds take to roll in once the rage pan frames them (REQ-24-F4).
 const RAGE_CLOUD_ROLL_IN := 0.8
+## Victory pan: camera move to the Cavern 3 doorway, then the hold while the rocks fall, land and shake.
+const DOORWAY_PAN_TIME := 1.0
+const DOORWAY_HOLD := 1.6
+const ROCKS_FALL_TIME := 0.5
+const ROCKS_SHAKE_STRENGTH := 3.0
+const ROCKS_SHAKE_TIME := 0.35
 
 var _escalated: bool = false
 var _victory_started: bool = false
 var _spotlights_active: bool = false
 var _rescue_steps_built: bool = false
 var _exit_target_path: String = ""
+var _exit3_target_path: String = ""
+var _doorway_blocked: bool = false
 
 ## Seconds the rescue rainbow beam takes to shoot from the altar up to the Hat.
 const BEAM_SHOOT_TIME := 0.35
@@ -38,6 +54,8 @@ const BEAM_SHOOT_TIME := 0.35
 @onready var spotlights_root: Node2D = $Spotlights
 @onready var exit_to_cavern5: RoomExit = $ExitToCavern5
 @onready var skylight_glow: RainbowBeam = get_node_or_null("SkylightGlow") as RainbowBeam
+@onready var exit_to_cavern3: RoomExit = get_node_or_null("ExitToCavern3") as RoomExit
+@onready var fallen_rocks: FallenRocks = get_node_or_null("FallenRocks") as FallenRocks
 
 
 func _ready() -> void:
@@ -47,6 +65,12 @@ func _ready() -> void:
 		exit_to_cavern5.target_room_path = ""
 	if skylight_glow != null:
 		skylight_glow.visible = false
+	if exit_to_cavern3 != null:
+		_exit3_target_path = exit_to_cavern3.target_room_path
+	if fallen_rocks != null:
+		fallen_rocks.landed.connect(_on_rocks_landed)
+	# Before the rescue the Cavern 3 doorway is open both ways (REQ-29-F1).
+	_set_doorway_blocked(false)
 	if altar != null:
 		altar.lit_count_changed.connect(_on_lit_count_changed)
 		altar.escalation_reached.connect(_on_escalation_reached)
@@ -178,9 +202,11 @@ func _start_victory() -> void:
 	var started := play_camera_pan([
 		{"target": altar_pos, "duration": 0.5, "hold": 0.4},
 		{"target": hat_pos, "duration": 0.8, "hold": 1.5, "callback": _blast_hat},
+		{"target": get_doorway_position(), "duration": DOORWAY_PAN_TIME, "hold": DOORWAY_HOLD, "callback": _drop_rocks},
 	], _finish_victory, 0.6)
 	if not started:
 		_blast_hat()
+		_drop_rocks(0.0)
 
 
 ## The freed Pegasus's rainbow beam shoots up from the altar and zaps the Hat out of the skylight.
@@ -204,9 +230,70 @@ func _finish_victory() -> void:
 	_complete_rescue(VICTORY_KEYS)
 
 
+## Where the victory pan looks while the rocks fall: the Cavern 3 doorway (REQ-29-F0).
+func get_doorway_position() -> Vector2:
+	if fallen_rocks != null:
+		return fallen_rocks.global_position
+	return Vector2(14.0, 200.0)
+
+
+## Victory-pan step: the roof blast drops rocks into the Cavern 3 doorway (REQ-29). The camera shakes when
+## they land (_on_rocks_landed). Skipped if Lily has already landed above Room 5 (rocks cleared).
+func _drop_rocks(fall_time: float = ROCKS_FALL_TIME) -> void:
+	if GameState.glade_hat_flight_played:
+		return
+	_set_doorway_blocked(true)
+	_nudge_player_out_of_doorway()
+	if fallen_rocks != null:
+		fallen_rocks.fall(fall_time)
+
+
+func _on_rocks_landed() -> void:
+	shake_camera(ROCKS_SHAKE_STRENGTH, ROCKS_SHAKE_TIME)
+
+
+## INV-4: never entomb Lily inside the rock pile (she is normally on the Crown Terrace at this point).
+func _nudge_player_out_of_doorway() -> void:
+	var p := _get_active_player()
+	if p == null or fallen_rocks == null:
+		return
+	var pile := RoomBase.get_rect_shape_bounds(fallen_rocks.collision_shape, Rect2(0.0, 176.0, 28.0, 48.0))
+	if pile.grow(6.0).has_point(p.global_position + Vector2(0.0, -8.0)):
+		p.place_at(get_spawn_position("from_cavern_3"))
+
+
+func is_doorway_blocked() -> bool:
+	return _doorway_blocked
+
+
+## Rocks solid + ExitToCavern3 off while blocked; rocks gone + exit live otherwise (REQ-29-F2..F8).
+func _set_doorway_blocked(blocked: bool) -> void:
+	_doorway_blocked = blocked
+	if fallen_rocks != null:
+		fallen_rocks.set_blocking(blocked)
+	if exit_to_cavern3 != null:
+		exit_to_cavern3.target_room_path = "" if blocked else _exit3_target_path
+		if not blocked:
+			exit_to_cavern3.reset_trigger()
+
+
+## After the clue line closes: autosave, then the onward line once Lily closes the Clue #2 popup (REQ-28-F5a).
 func _on_rescue_finished() -> void:
 	if SaveManager.auto_save_enabled:
 		SaveManager.save_autosave()
+	if _world == null:
+		return
+	if _world.clue_popup.is_open():
+		_world.clue_popup.closed.connect(_show_onward, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	else:
+		_show_onward()
+
+
+func _show_onward() -> void:
+	# The room may have been unloaded (load, title screen) while the popup was open.
+	if not is_inside_tree() or _world == null:
+		return
+	_world.show_dialogue(ONWARD_KEYS)
 
 
 func _apply_rescued_state() -> void:
@@ -220,6 +307,12 @@ func _apply_rescued_state() -> void:
 		skylight_glow.show_full()
 	_deactivate_spotlights()
 	_open_skylight_exit()
+	# One flag (REQ-29-F2..F4, REQ-31-F3): until Lily first lands above Room 5 the rocks block the doorway;
+	# afterwards the doorway is open and Pegasus is on Room 5's clouds, so the dais is empty.
+	var landed_above_room5 := GameState.glade_hat_flight_played
+	_set_doorway_blocked(not landed_above_room5)
+	if altar != null:
+		altar.set_away(landed_above_room5)
 
 
 ## Builds the rainbow-step one-way ledges from Crown Terrace up to the skylight and arms ExitToCavern5.

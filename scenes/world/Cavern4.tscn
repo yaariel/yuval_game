@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern4.gd" id="1_cavern4"]
 [ext_resource type="Script" path="res://scripts/objects/RainbowBeam.gd" id="20_rainbowbeam"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/boss/PegasusAltar.tscn" id="10_altar"]
 [ext_resource type="PackedScene" path="res://scenes/boss/CavernStormHat.tscn" id="11_hat"]
 [ext_resource type="Script" path="res://scripts/boss/CeilingSpotlight.gd" id="12_spotlight"]
+[ext_resource type="PackedScene" path="res://scenes/objects/FallenRocks.tscn" id="13_rocks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_skygap"]
 size = Vector2(64, 24)
@@ -141,6 +142,9 @@ script = ExtResource("12_spotlight")
 position = Vector2(8, 200)
 target_room_path = "res://scenes/world/Cavern3.tscn"
 target_spawn_name = "from_cavern_4"
+
+[node name="FallenRocks" parent="." instance=ExtResource("13_rocks")]
+position = Vector2(14, 200)
 
 [node name="ExitToCavern5" parent="." instance=ExtResource("9_exit")]
 position = Vector2(400, -104)

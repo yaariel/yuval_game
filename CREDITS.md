@@ -35,6 +35,8 @@ Visual style rule: one `16x16` pixel-art grid, nearest-neighbour filtering, inte
 | `PitLip` | Half-tile icy crystal lips under Cavern 6's tunnel ceiling on both sides of the block (`PitLip` over the tunnel tile and pit mouth, `TunnelLip` over the tunnel tile west of the block), with a white glint (`scenes/world/Cavern6.tscn`) | Original, drawn with `Polygon2D` at the 16x16 grid scale | This project | CC0 1.0 |
 | `PrismChest` | Cavern 6's Rainbow Prism Trail chest: reuses `TreasureChest.tscn` and the `glade_tiles.png` sparkle-star region as its reward icon (no new file) | Reuse of `scenes/objects/TreasureChest.tscn` and `glade_tiles.png` (see Sprites) | GrafxKid; scene by this project | CC0 1.0 |
 | Rainbow Prism Trail | `trail_prism` sparkle trail: the `glade_tiles.png` star particle tinted by a red-to-violet rainbow colour ramp over its lifetime (`OutfitCatalog.make_rainbow_ramp`, `scripts/player/DressUpController.gd`) | Original colour ramp in code over the existing `glade_tiles.png` star | GrafxKid (star); ramp by this project | CC0 1.0 |
+| `FallenRocks` | Pile of stacked rounded grey-brown boulders with dark outlines and small highlights (no cracks or crystal tint) that falls into Cavern 4's doorway back to Cavern 3 after the Pegasus rescue (`scripts/objects/FallenRocks.gd`, `scenes/objects/FallenRocks.tscn`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
+| `CloudPegasus` rainbow | Small six-band 1px rainbow arch around Pegasus on Room 5's pink cloud, in the light-beam palette (`scripts/objects/CloudPegasus.gd`; Pegasus itself reuses `pegasus.png`) | Original, drawn in code at the 16x16 grid scale | This project | CC0 1.0 |
 
 ## Fonts (`assets/fonts/`)
 

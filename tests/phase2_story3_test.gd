@@ -78,6 +78,7 @@ func _run() -> void:
 		"FLOWER_PIER_PROMPT", "FLOWER_PIER_SIGN",
 		"OUTFIT_WINGS_PEGASUS", "OUTFIT_CLOUD_BOW",
 		"CHEST_WINGS_PEGASUS_FOUND", "CHEST_CLOUD_BOW_FOUND",
+		"PEGASUS_CLUE_1", "PEGASUS_ONWARD", "CAVERN4_ROCKS_HINT", "SKY_ARCH_PROMPT",
 	]
 	for k: String in new_keys:
 		var text: String = Loc.tr_safe(k)
@@ -164,6 +165,9 @@ func _run() -> void:
 
 	# 13. Story 8 (REQ-15, REQ-15-F2..F5, REQ-26, REQ-26-F1..F3): glade sky lane, sky doorways, hat flight.
 	await _test_story8_glade_sky_lane(world, player, gs, sm)
+
+	# 14. Story 9 (REQ-28..REQ-31): victory talk order, fallen rocks, button sky arch, Pegasus on the clouds.
+	await _test_story9_after_pegasus(world, player, gs)
 
 	world.queue_free()
 	await process_frame
@@ -380,11 +384,42 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	_check(c4.altar.bottom_facet.is_lit and c4.get_lit_beam_count() == 3,
 		"REQ-13: Beam 3 must light BottomFacet simultaneously with Left & Right (count=%d)" % c4.get_lit_beam_count())
 
-	# Wait for victory pan (~3.3s) to finish and open victory dialogue.
-	deadline = Time.get_ticks_msec() + 5500
+	# Wait for the victory pan (~6.4s: altar, Hat blast, Cavern 3 doorway + falling rocks) to open the talk.
+	# REQ-29, REQ-29-F0: sample that the doorway is framed while the rocks fall and that they shake the camera.
+	var cam_rest: Vector2 = player.camera.position
+	var rocks = c4.fallen_rocks
+	var saw_rocks_falling := false
+	var rocks_fall_framed := true
+	var saw_shake := false
+	var max_shake := 0.0
+	var landed_count := [0]
+	var shake_after_land := [false]
+	rocks.landed.connect(func() -> void:
+		landed_count[0] += 1
+		shake_after_land[0] = c4.is_camera_shaking()
+	)
+	_check(not rocks.is_blocking() and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn",
+		"REQ-29-F1: Before the rescue the Cavern 3 doorway must be open (no rocks, ExitToCavern3 live)")
+	deadline = Time.get_ticks_msec() + 9000
 	while not c4.is_rescued() and Time.get_ticks_msec() < deadline:
+		if rocks.is_falling():
+			saw_rocks_falling = true
+			var view := _camera_view_rect(player)
+			if not view.has_point(rocks.global_position):
+				rocks_fall_framed = false
+		if c4.is_camera_shaking():
+			saw_shake = true
+			max_shake = maxf(max_shake, (player.camera.position - cam_rest).length())
 		await process_frame
 	_check(c4.is_rescued(), "REQ-13: Pegasus must be marked rescued after victory pan")
+	_check(saw_rocks_falling and rocks_fall_framed,
+		"REQ-29-F0: The victory pan must frame the Cavern 3 doorway while the rocks fall (seen=%s, framed=%s)" % [str(saw_rocks_falling), str(rocks_fall_framed)])
+	_check(landed_count[0] == 1 and shake_after_land[0] and saw_shake and max_shake >= 1.0 and max_shake <= 3.0 * 1.5 + 0.01,
+		"REQ-29-F0: The rocks landing must shake the camera briefly by about 3px (landed=%d, shake=%s, max=%.2f)" % [landed_count[0], str(saw_shake), max_shake])
+	_check(player.camera.position == cam_rest and not c4.is_camera_shaking() and player.camera.offset == Vector2.ZERO,
+		"REQ-29-F0: After the pan the camera must be back at rest (position=%s, rest=%s)" % [str(player.camera.position), str(cam_rest)])
+	_check(rocks.is_blocking() and c4.is_doorway_blocked() and c4.exit_to_cavern3.target_room_path.is_empty(),
+		"REQ-29: After the victory pan the rocks must block the Cavern 3 doorway and ExitToCavern3 must be off")
 	_check(c4.storm_hat.is_dismissed, "REQ-13: CavernStormHat must be blasted out skylight and dismissed")
 	_check(not c4.are_spotlights_active(), "REQ-13: Spotlights must deactivate on victory")
 	_check(c4.is_skylight_exit_open(), "REQ-13: ExitToCavern5 must open after rescue")
@@ -395,15 +430,40 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 
 	await process_frame
 	await process_frame
-	_check(world.dialogue_box.is_open(), "REQ-13: Victory must display CAVERN4_VICTORY dialogue")
-	world.dialogue_box.close()
+	# REQ-28, REQ-28-F1: narrator page first, no clue yet.
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CAVERN4_VICTORY"),
+		"REQ-28-F1: Victory must open with the unchanged CAVERN4_VICTORY page")
+	_check(not gs.has_clue("clue_straw_hat") and not world.clue_popup.is_open(), "REQ-28-F5: No clue before the clue line closes")
+	world.dialogue_box.advance()
+	await process_frame
+	# REQ-28-F2, REQ-28-F2a: Pegasus's clue line, in the yellow clue colour.
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_CLUE_1"),
+		"REQ-28-F2: The second victory page must be PEGASUS_CLUE_1")
+	var clue_color: Color = world.dialogue_box.text_label.get_theme_color("font_color")
+	_check(clue_color == world.dialogue_box.CLUE_TEXT_COLOR,
+		"REQ-28-F2a: PEGASUS_CLUE_1 must render in DialogueBox.CLUE_TEXT_COLOR (got %s)" % str(clue_color))
+	_check(not gs.has_clue("clue_straw_hat") and not world.clue_popup.is_open(), "REQ-28-F5: Still no clue while the clue line is open")
+	# REQ-28-F7: arrows and jump do nothing while a page is open; no hazard fires.
+	await _check_frozen_while_reading(player, c4, "PEGASUS_CLUE_1 page")
+	world.dialogue_box.advance()
 	await process_frame
 	await process_frame
-	_check(gs.has_clue("clue_straw_hat"), "REQ-13: Victory must collect Clue #2 (clue_straw_hat)")
+	_check(gs.has_clue("clue_straw_hat"), "REQ-13, REQ-28-F5: Closing the clue line must collect Clue #2 (clue_straw_hat)")
 	_check(world.clue_popup.is_open() and world.clue_popup.current_clue_id == "clue_straw_hat",
 		"REQ-13: CluePopup must display clue_straw_hat")
+	_check(not world.dialogue_box.is_open(), "REQ-28-F5a: The onward line must wait for the popup")
+	await _check_frozen_while_reading(player, c4, "Clue #2 popup")
 	world.clue_popup.close()
 	await process_frame
+	await process_frame
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_ONWARD"),
+		"REQ-28-F5a: Closing the Clue #2 popup must show PEGASUS_ONWARD")
+	_check(not player.input_enabled, "REQ-28-F7: Lily must stay frozen from the popup into the onward line")
+	await _check_frozen_while_reading(player, c4, "PEGASUS_ONWARD page")
+	world.dialogue_box.advance()
+	await process_frame
+	await process_frame
+	_check(not world.dialogue_box.is_open() and player.input_enabled, "REQ-28: Closing the onward line must unfreeze Lily")
 
 	# REQ-13 reload check: reloading Cavern 4 skips boss hazards, keeps exit open, and backfills missing clue.
 	gs.collected_clues.erase("clue_straw_hat")
@@ -415,6 +475,8 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	_check(c4_reloaded.is_rescued() and c4_reloaded.storm_hat.is_dismissed and c4_reloaded.is_skylight_exit_open(),
 		"REQ-13: Reloading Cavern4 after rescue must skip boss hazards and keep Cavern5 exit open")
 	_check(not c4_reloaded.is_camera_pan_active(), "REQ-13: Reloading Cavern4 after rescue must skip intro pan")
+	_check(c4_reloaded.is_doorway_blocked() and c4_reloaded.fallen_rocks.is_blocking() and not c4_reloaded.altar.is_away(),
+		"REQ-29-F3: Reloading Cavern4 before the Room 5 landing must keep the rocks and Pegasus on the dais")
 	_check(gs.has_clue("clue_straw_hat"), "REQ-13: Reloading Cavern4 with pegasus_flight must backfill missing clue_straw_hat")
 	if world.clue_popup.is_open():
 		world.clue_popup.close()
@@ -609,8 +671,8 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 	var r5_arch_exit = r5.get_node_or_null("ExitToCavern5")
 	_check(r5.get_node_or_null("SkyReturnArch") != null and r5_arch_exit != null
 		and r5_arch_exit.target_room_path == "res://scenes/world/Cavern5.tscn" and r5_arch_exit.target_spawn_name == "from_room_5"
-		and not r5_arch_exit.ignore_height,
-		"REQ-15-F7: Room5 must hold SkyReturnArch + ExitToCavern5 (Cavern5.tscn / from_room_5, ignore_height = false)")
+		and not r5_arch_exit.ignore_height and r5_arch_exit.requires_interact,
+		"REQ-15-F7, REQ-30: Room5 must hold SkyReturnArch + ExitToCavern5 (Cavern5.tscn / from_room_5, ignore_height = false, requires_interact)")
 
 	# Room 1 keeps its canopy but no longer holds the return arch or the moved chests.
 	world.load_room("res://scenes/world/Room1.tscn", "start")
@@ -1196,19 +1258,37 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 	landed_on_cloud = player.is_on_floor() and _on_pink_cloud(r5, player.global_position)
 	_check(landed_on_cloud, "REQ-15: Lily must stand on Room5's landing cloud after the flight (pos=%s)" % str(player.global_position))
 
-	# REQ-15-F7: walking into the return arch on the landing cloud goes back to Cavern 5 at from_room_5.
+	# REQ-30-F1: walking into the return arch on the landing cloud keeps Lily in Room 5 ...
 	await _step_physics(16)
 	Input.action_press("move_right")
-	var back_in_c5 := false
+	var left_room5 := false
+	var r5_arch = r5.get_node("ExitToCavern5")
+	var reached_arch := false
 	for _f in range(90):
+		await physics_frame
+		await process_frame
+		if not is_instance_valid(world.current_room) or world.current_room.room_id != "room_5":
+			left_room5 = true
+			break
+		if r5_arch.overlaps_body(player):
+			reached_arch = true
+	Input.action_release("move_right")
+	_check(reached_arch and not left_room5, "REQ-30-F1: Walking through Room5's SkyReturnArch must keep Lily in Room 5")
+	# ... and pressing ק while standing in it goes back to Cavern 5 at from_room_5 (REQ-30).
+	player.place_at(Vector2(r5_arch.global_position.x, -32.0))
+	await _step_physics(4)
+	await process_frame
+	_check(r5_arch.can_interact() and r5.sky_arch_prompt_root.visible, "REQ-30-F2: Standing in the sky arch must show its prompt")
+	r5_arch._unhandled_input(_action_event("interact", true))
+	var back_in_c5 := false
+	for _f in range(10):
 		await physics_frame
 		await process_frame
 		if is_instance_valid(world.current_room) and world.current_room.room_id == "cavern_5":
 			back_in_c5 = true
 			break
-	Input.action_release("move_right")
 	_check(back_in_c5 and gs.current_spawn_name == "from_room_5",
-		"REQ-15-F7: Walking into Room5's SkyReturnArch must load Cavern5 at from_room_5 (spawn=%s)" % gs.current_spawn_name)
+		"REQ-30, REQ-15-F7: ק in Room5's SkyReturnArch must load Cavern5 at from_room_5 (spawn=%s)" % gs.current_spawn_name)
 	await _step_physics(4)
 	_check(player.is_on_floor() and absf(player.global_position.y - (-192.0)) < 2.0,
 		"REQ-15-F7: Cavern5 from_room_5 must stand Lily on the top ledge (pos=%s)" % str(player.global_position))
@@ -1365,6 +1445,298 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 	var sky_res: Dictionary = await _physics_jump(world, player, Vector2(744, -32), 1, false, true)
 	_check(sky_res["on_start"] and sky_res["room_id"] == "room_5" and float(sky_res["max_x"]) < 784.0,
 		"Story8: A flight jump right off Room5's landing cloud must stay in room_5 (max_x=%.1f, room=%s)" % [sky_res["max_x"], sky_res["room_id"]])
+	await _close_open_modals(world)
+
+
+# --- Story 9: after the Pegasus fight ------------------------------------------------------------
+
+## REQ-28-F7: while a victory page or the clue popup is open, arrows and jump leave Lily in place and no
+## zap, ripple or spotlight fires.
+func _check_frozen_while_reading(player, c4, label: String) -> void:
+	var pos: Vector2 = player.global_position
+	var strikes: int = c4.storm_hat.strike_count
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	await _step_physics(12)
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	await _step_physics(2)
+	var spot_striking := false
+	for light in c4.get_spotlights():
+		if light.phase == light.Phase.STRIKE or light.phase == light.Phase.TELEGRAPH:
+			spot_striking = true
+	_check(not player.input_enabled and player.global_position.distance_to(pos) < 0.5,
+		"REQ-28-F7: Lily must not move while the %s is open (moved %.2f)" % [label, player.global_position.distance_to(pos)])
+	_check(c4.storm_hat.strike_count == strikes and not spot_striking and not c4.are_spotlights_active(),
+		"REQ-28-F7: No zap, ripple or spotlight may fire while the %s is open" % label)
+
+
+func _story9_load_cavern4(world, gs) -> Node:
+	gs.mark_cutscene_seen("cavern_4", "intro")
+	await _load_and_settle(world, "res://scenes/world/Cavern4.tscn", "from_cavern_3")
+	await _close_open_modals(world)
+	return world.current_room
+
+
+## Walks Lily left from where she stands; returns true if she reached Cavern 3.
+func _story9_walk_left(world, player, frames: int) -> bool:
+	Input.action_press("move_left")
+	var reached := false
+	for _f in range(frames):
+		await physics_frame
+		await process_frame
+		if is_instance_valid(world.current_room) and world.current_room.room_id == "cavern_3":
+			reached = true
+			break
+	Input.action_release("move_left")
+	await _step_physics(2)
+	return reached
+
+
+func _rainbow_step_cells_present(c4) -> bool:
+	for x in range(28, 33):
+		if c4.one_way_ledges.get_cell_source_id(Vector2i(x, -1)) == -1:
+			return false
+	for x in range(23, 28):
+		if c4.one_way_ledges.get_cell_source_id(Vector2i(x, -4)) == -1:
+			return false
+	return true
+
+
+func _test_story9_after_pegasus(world, player, gs) -> void:
+	await _close_open_modals(world)
+
+	# --- REQ-29-F1: before the rescue the Cavern 3 doorway is open ------------------------------------
+	gs.reset_for_tests()
+	gs.intro_played = true
+	gs.room2_tutorial_played = true
+	gs.cavern1_tutorial_played = true
+	gs.unlock_ability("unicorn_dash")
+	gs.collect_clue("clue_sunflower_necklace")
+	var c4 = await _story9_load_cavern4(world, gs)
+	_check(not c4.is_rescued() and not c4.fallen_rocks.is_blocking() and not c4.fallen_rocks.visible
+		and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn",
+		"REQ-29-F1: Before the rescue Cavern4 must show no rocks and keep ExitToCavern3 live")
+	_check(await _story9_walk_left(world, player, 90), "REQ-29-F1: Before the rescue, walking left must reach Cavern 3")
+
+	# --- REQ-29-F5..F8, REQ-29-F3: rescued, not yet landed above Room 5 --------------------------------
+	gs.unlock_ability("pegasus_flight")
+	gs.collect_clue("clue_straw_hat")
+	gs.glade_hat_flight_played = false
+	c4 = await _story9_load_cavern4(world, gs)
+	_check(c4.is_rescued() and c4.is_doorway_blocked() and c4.fallen_rocks.is_blocking() and c4.fallen_rocks.visible
+		and c4.exit_to_cavern3.target_room_path.is_empty(),
+		"REQ-29-F3: Rescued but not landed above Room 5: rocks solid and ExitToCavern3 off")
+	_check(not world.dialogue_box.is_open(), "REQ-28-F6: Re-entering a rescued Cavern4 must skip the victory talk")
+	# REQ-28-F5a guard: if the room unloads while the Clue #2 popup is open, the onward line must not appear.
+	world.clue_popup.show_clue("clue_straw_hat")
+	c4._on_rescue_finished()
+	world.load_room("res://scenes/world/Cavern3.tscn", "from_cavern_4", false)
+	for _f in range(4):
+		await process_frame
+	_check(not world.clue_popup.is_open() and not (world.dialogue_box.is_open()
+		and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_ONWARD")),
+		"REQ-28-F5a: Unloading Cavern4 while the Clue #2 popup is open must not show PEGASUS_ONWARD")
+	await _close_open_modals(world)
+	c4 = await _story9_load_cavern4(world, gs)
+	var rocks = c4.fallen_rocks
+	var rock_bounds: Rect2 = c4.get_rect_shape_bounds(rocks.collision_shape, Rect2())
+	_check(rocks.collision_layer == 1 and rock_bounds.position.x <= 0.5 and is_equal_approx(rock_bounds.end.x, 28.0)
+		and is_equal_approx(rock_bounds.position.y, 176.0) and is_equal_approx(rock_bounds.end.y, 224.0),
+		"REQ-29: FallenRocks must be a layer-1 body filling the doorway x 0..28, y 176..224 (got %s)" % str(rock_bounds))
+	_check(not rocks.has_method("shatter") and rocks.get_node_or_null("CrackLine1") == null and rocks.get_node_or_null("CrystalBody") == null,
+		"REQ-29-F6: FallenRocks must not reuse CrackedWall or crystal-wall parts")
+	_check(player.global_position.x - 5.0 > rock_bounds.end.x,
+		"REQ-29-F5..F8: Lily arriving from Cavern 3 must spawn right of the rocks (x=%.1f)" % player.global_position.x)
+	# Hint next to the rocks (REQ-29-F7).
+	player.place_at(Vector2(40.0, 224.0))
+	await _step_physics(4)
+	await process_frame
+	_check(rocks.prompt_root.visible and rocks.prompt_label.text == Loc.tr_safe("CAVERN4_ROCKS_HINT"),
+		"REQ-29-F7: Standing next to the rocks must show the CAVERN4_ROCKS_HINT prompt")
+	var hint_rect: Rect2 = rocks.prompt_root.get_global_rect()
+	_check(hint_rect.position.x >= rock_bounds.end.x - 8.0, "REQ-29-F7: The rocks hint must float to the right of the pile")
+	# Walking left is blocked.
+	_check(not await _story9_walk_left(world, player, 40) and player.global_position.x - 5.0 >= rock_bounds.end.x - 1.0,
+		"REQ-29: Walking left into the rocks must stay in Cavern 4 (x=%.1f)" % player.global_position.x)
+	# Unicorn Dash just stops (REQ-29-F8).
+	player.place_at(Vector2(60.0, 224.0))
+	await _step_physics(4)
+	Input.action_press("move_left")
+	await _step_physics(2)
+	Input.action_press("dash")
+	var saw_dash := false
+	for _f in range(24):
+		await physics_frame
+		if player.state == player.State.DASH:
+			saw_dash = true
+	Input.action_release("dash")
+	Input.action_release("move_left")
+	await _step_physics(4)
+	_check(saw_dash and world.current_room == c4 and rocks.is_blocking() and is_instance_valid(rocks)
+		and player.global_position.x - 5.0 >= rock_bounds.end.x - 1.0,
+		"REQ-29-F8: Dashing into the rocks must stop Lily and leave the rocks in place (dash=%s, x=%.1f)" % [str(saw_dash), player.global_position.x])
+	# Grounded ר keeps the rainbow steps and the skylight exit (REQ-29-F5).
+	_check(_rainbow_step_cells_present(c4) and c4.is_skylight_exit_open(), "REQ-29-F5: Rainbow steps must be up before ר")
+	player.place_at(Vector2(60.0, 224.0))
+	await _step_physics(4)
+	c4._unhandled_input(_action_event("reset_chime", true))
+	await _step_physics(4)
+	_check(_rainbow_step_cells_present(c4) and c4.is_skylight_exit_open() and rocks.is_blocking(),
+		"REQ-29-F5: Grounded ר must leave the rainbow steps, the skylight exit and the rocks in place")
+	_check(not c4.altar.is_away() and c4.altar.pegasus_sprite.visible, "REQ-31-F3: Before the Room 5 landing Pegasus stays on the dais")
+
+	# --- REQ-29-F0: the shake helper settles back to rest, also when the pan is cancelled --------------
+	var cam_rest: Vector2 = player.camera.position
+	_check(c4.shake_camera(3.0, 0.35), "REQ-29-F0: shake_camera must start with a camera")
+	var shake_max := 0.0
+	var t_end := Time.get_ticks_msec() + 900
+	while Time.get_ticks_msec() < t_end:
+		shake_max = maxf(shake_max, (player.camera.position - cam_rest).length())
+		await process_frame
+	_check(shake_max >= 1.0 and not c4.is_camera_shaking() and player.camera.position == cam_rest,
+		"REQ-29-F0: shake_camera must jolt the camera and settle at rest (max=%.2f, pos=%s)" % [shake_max, str(player.camera.position)])
+	c4.shake_camera(3.0, 0.35)
+	await process_frame
+	await process_frame
+	c4.cancel_camera_pan(false)
+	_check(not c4.is_camera_shaking() and player.camera.position == cam_rest and player.camera.position_smoothing_enabled,
+		"REQ-29-F0: Cancelling the pan must end the shake at the rest position")
+
+	# --- REQ-28-F5a: the onward line follows the popup, unless the room was unloaded meanwhile ---------
+	player.set_input_enabled(false)
+	world.clue_popup.show_clue("clue_straw_hat")
+	c4._on_rescue_finished()
+	world.clue_popup.close()
+	await process_frame
+	await process_frame
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_ONWARD") and not player.input_enabled,
+		"REQ-28-F5a: Closing the Clue #2 popup must show PEGASUS_ONWARD with Lily frozen")
+	await _close_open_modals(world)
+	player.set_input_enabled(false)
+	world.clue_popup.show_clue("clue_straw_hat")
+	c4._on_rescue_finished()
+	await _load_and_settle(world, "res://scenes/world/Cavern3.tscn", "from_cavern_4")
+	await process_frame
+	_check(not world.dialogue_box.is_open(), "REQ-28-F5a: The onward line must not show if Cavern4 was unloaded while the popup was open")
+	await _close_open_modals(world)
+
+	# --- REQ-31-F4: Room 5 shows no Pegasus before the first landing -----------------------------------
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_room_4")
+	var r5 = world.current_room
+	_check(r5.cloud_pegasus != null and not r5.cloud_pegasus.is_present() and not r5.cloud_pegasus.visible,
+		"REQ-31-F4: Before the first landing above Room 5 there must be no Pegasus on the clouds")
+
+	# --- REQ-31, REQ-29-F2: first landing above Room 5 ------------------------------------------------
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_cavern_5")
+	r5 = world.current_room
+	var deadline := Time.get_ticks_msec() + 4000
+	while r5.is_camera_pan_active() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	await _step_physics(4)
+	var cp = r5.cloud_pegasus
+	_check(gs.glade_hat_flight_played and cp.is_present() and cp.visible,
+		"REQ-31: After the first landing above Room 5 Pegasus must stand on the clouds")
+	var landing_y: float = r5.get_spawn_position("from_cavern_5").y
+	_check(_on_pink_cloud(r5, cp.global_position) and is_equal_approx(cp.global_position.y, landing_y - 48.0),
+		"REQ-31-F0: Pegasus must stand on a PinkCloudTiles cell 48px above the landing cloud (pos=%s)" % str(cp.global_position))
+	_check(cp.get_rainbow_band_count() == 6 and cp.pegasus_sprite.visible, "REQ-31-F1: A six-band rainbow must arch around Pegasus")
+	# The arch and feed prompts never overlap.
+	var arch_rect: Rect2 = r5.sky_arch_prompt_root.get_global_rect()
+	var feed_rect: Rect2 = cp.feed_prompt_root.get_global_rect()
+	_check(not arch_rect.intersects(feed_rect), "REQ-31-F0: The sky-arch and feed prompts must not overlap (%s vs %s)" % [str(arch_rect), str(feed_rect)])
+	# The arch prompt must not cover Pegasus himself: his sprite and the rainbow arch around him.
+	var sprite_rect: Rect2 = cp.pegasus_sprite.get_rect()
+	sprite_rect.position += cp.pegasus_sprite.global_position
+	var rainbow_r: float = cp.RAINBOW_OUTER_RADIUS + 1.0
+	var rainbow_rect := Rect2(cp.global_position + Vector2(-rainbow_r, -rainbow_r), Vector2(rainbow_r * 2.0, rainbow_r))
+	_check(not arch_rect.intersects(sprite_rect.merge(rainbow_rect)),
+		"REQ-31-F0: The sky-arch prompt must not cover Pegasus's sprite or rainbow (%s vs %s)" % [str(arch_rect), str(sprite_rect.merge(rainbow_rect))])
+	# Lily on the landing cloud is clear of his feed area.
+	player.place_at(Vector2(640.0, landing_y))
+	await _step_physics(4)
+	await process_frame
+	_check(not cp.interact_area.overlaps_body(player) and not cp.feed_prompt_root.visible,
+		"REQ-31-F0: Standing on the landing cloud must not show the feed prompt")
+	# A plain jump up from the landing cloud reaches his cloud (within Double Jump reach).
+	var hop: Dictionary = await _physics_jump(world, player, Vector2(648.0, landing_y), 0, false, true)
+	_check(absf(float(hop["landed_y"]) - (landing_y - 48.0)) < 2.0 and _on_pink_cloud(r5, player.global_position),
+		"REQ-31-F0: Lily must reach Pegasus's cloud from the landing cloud (landed_y=%s)" % str(hop["landed_y"]))
+
+	# --- REQ-31-F5: feeding him on the cloud ----------------------------------------------------------
+	player.place_at(cp.global_position + Vector2(-10.0, 0.0))
+	await _step_physics(4)
+	await process_frame
+	_check(cp.feed_prompt_root.visible and cp.feed_prompt_label.text == Loc.tr_safe("PEGASUS_FEED_PROMPT"),
+		"REQ-31-F5: Standing by Pegasus on the cloud must show PEGASUS_FEED_PROMPT")
+	_check(not r5.sky_arch_prompt_root.visible, "REQ-31-F0: The arch prompt must stay hidden at Pegasus's cloud")
+	var sfx = root.get_node("SfxPlayer")
+	cp._unhandled_input(_action_event("interact", true))
+	await process_frame
+	_check(sfx.last_played == "crunch_bite" and world.dialogue_box.is_open()
+		and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_FEED_THANKS"),
+		"REQ-31-F5: Feeding Pegasus on the cloud must crunch and show PEGASUS_FEED_THANKS")
+	await _close_open_modals(world)
+
+	# --- REQ-30-F1: falling into the sky arch from above stays in Room 5 ------------------------------
+	var arch = r5.exit_to_cavern5
+	player.place_at(Vector2(arch.global_position.x, -90.0))
+	var fell_through := false
+	var left_room := false
+	for _f in range(40):
+		await physics_frame
+		await process_frame
+		if not is_instance_valid(world.current_room) or world.current_room != r5:
+			left_room = true
+			break
+		if arch.overlaps_body(player):
+			fell_through = true
+	_check(fell_through and not left_room, "REQ-30-F1: Falling into the sky arch must keep Lily in Room 5")
+	await _step_physics(4)
+	await process_frame
+	_check(arch.can_interact() and r5.sky_arch_prompt_root.visible
+		and r5.sky_arch_prompt_label.text == Loc.tr_safe("SKY_ARCH_PROMPT"),
+		"REQ-30-F2: Standing in the sky arch must show SKY_ARCH_PROMPT")
+	# Other keys do nothing; only ק goes.
+	arch._unhandled_input(_action_event("jump", true))
+	await process_frame
+	_check(world.current_room == r5, "REQ-30: Only ק may take the sky arch")
+
+	# --- REQ-31-F2: Pegasus stays on the clouds on return and reload ----------------------------------
+	await _load_and_settle(world, "res://scenes/world/Room5.tscn", "from_room_4")
+	_check(world.current_room.cloud_pegasus.is_present(), "REQ-31-F2: Returning to Room 5 must still show Pegasus on the clouds")
+	var saved: Dictionary = gs.to_save_dict()
+	gs.reset_for_tests()
+	_check(gs.from_save_dict(saved) and gs.glade_hat_flight_played, "REQ-31-F2: The landing flag must survive a save/load")
+
+	# --- REQ-29-F2, REQ-31-F3: Cavern 4 afterwards -----------------------------------------------------
+	c4 = await _story9_load_cavern4(world, gs)
+	_check(not c4.is_doorway_blocked() and not c4.fallen_rocks.is_blocking() and not c4.fallen_rocks.visible
+		and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn",
+		"REQ-29-F2: After the first landing above Room 5, Cavern4's doorway must be open")
+	_check(c4.altar.is_away() and not c4.altar.pegasus_sprite.visible and not c4.altar.rescued_aura.visible,
+		"REQ-31-F3: After the landing, Cavern 4's dais must be empty")
+	c4.altar._on_interact_body_entered(player)
+	await process_frame
+	_check(not c4.altar.feed_prompt_root.visible, "REQ-31-F3: The empty dais must not offer feeding")
+	c4.altar._unhandled_input(_action_event("interact", true))
+	await process_frame
+	_check(not world.dialogue_box.is_open(), "REQ-31-F3: Pressing ק at the empty dais must do nothing")
+	c4.altar._on_interact_body_exited(player)
+	player.place_at(c4.get_spawn_position("from_cavern_3"))
+	await _step_physics(4)
+	_check(await _story9_walk_left(world, player, 90), "REQ-29-F2: With the rocks cleared, walking left must reach Cavern 3")
+
+	# --- REQ-29-F4: an older save that already landed (made before this story) opens the doorway -------
+	var legacy := saved.duplicate()
+	legacy["current_room_path"] = "res://scenes/world/Cavern4.tscn"
+	legacy["current_spawn_name"] = "from_cavern_3"
+	gs.reset_for_tests()
+	_check(gs.from_save_dict(legacy) and gs.glade_hat_flight_played and gs.has_pegasus_flight,
+		"REQ-29-F4: The older landed save must load")
+	c4 = await _story9_load_cavern4(world, gs)
+	_check(not c4.is_doorway_blocked() and c4.exit_to_cavern3.target_room_path == "res://scenes/world/Cavern3.tscn" and c4.altar.is_away(),
+		"REQ-29-F4: An older save with the landing done must show the doorway open and the dais empty")
 	await _close_open_modals(world)
 
 

@@ -1,0 +1,91 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/FallenRocks.gd" id="1_rocks"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rocks"]
+size = Vector2(28, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hint"]
+size = Vector2(52, 48)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rocks_hint"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.12, 0.1, 0.09, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.82, 0.74, 0.62, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="FallenRocks" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_rocks")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_rocks")
+
+[node name="Dust" type="CPUParticles2D" parent="."]
+position = Vector2(4, 22)
+emitting = false
+amount = 18
+lifetime = 0.6
+one_shot = true
+explosiveness = 0.95
+emission_shape = 3
+emission_rect_extents = Vector2(16, 2)
+direction = Vector2(0, -1)
+spread = 80.0
+gravity = Vector2(0, 30)
+initial_velocity_min = 12.0
+initial_velocity_max = 36.0
+scale_amount_min = 2.0
+scale_amount_max = 3.0
+color = Color(0.7, 0.64, 0.56, 0.8)
+
+[node name="HintArea" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HintArea"]
+position = Vector2(40, 0)
+shape = SubResource("RectangleShape2D_hint")
+
+[node name="PromptRoot" type="Control" parent="."]
+visible = false
+z_index = 10
+layout_direction = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = 22.0
+offset_top = -50.0
+offset_right = 192.0
+offset_bottom = -12.0
+mouse_filter = 2
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_rocks_hint")
+
+[node name="PromptLabel" type="Label" parent="PromptRoot/PromptPanel"]
+custom_minimum_size = Vector2(158, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
