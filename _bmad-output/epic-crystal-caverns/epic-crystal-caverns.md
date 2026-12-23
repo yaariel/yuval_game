@@ -63,6 +63,10 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - **REQ-25 — Longer boss pans:** WHEN a boss camera pan plays in Cavern 4 or Room 4, `RoomBase` shall hold each framed target long enough for a young player.
 - **REQ-27 — Re-readable tutorial signs:** Room 2 and Cavern 1 shall each hold a `Signpost` that replays that room's tutorial pages.
 - **REQ-26 — Hat flees over the glade:** WHEN Lily first lands on the clouds above Room 5, the evil wizard's hat shall fly leftward ahead of her.
+- **REQ-28 — Fuller Pegasus victory dialogue:** WHEN Cavern 4's victory pan ends, Cavern 4 shall play a narrator line, Pegasus's Clue #2 line, the clue popup, then Pegasus's onward line.
+- **REQ-29 — Sealed way back after the rescue:** WHILE Pegasus is rescued and Lily has not yet landed above Room 5, fallen rocks shall block Cavern 4's Cavern 3 doorway.
+- **REQ-30 — Manual sky arch:** WHEN Lily presses the interact button at Room 5's sky arch, the arch shall take her to Cavern 5.
+- **REQ-31 — Pegasus moves to the clouds:** WHEN Lily first lands above Room 5 from Cavern 5, Pegasus shall move permanently onto Room 5's pink clouds, leaving Cavern 4's dais empty.
 
 ## Story Coverage Matrix
 
@@ -75,6 +79,7 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 | **S6** | Ceiling sunbeams in Caverns 1–3, the one-time Cavern 1 mirror tutorial, and re-readable tutorial signs in Room 2 and Cavern 1 | REQ-18, REQ-23, REQ-27 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S7** | Cavern 4 purple storm clouds, lightning bolt on every spotlight strike, and longer Cavern 4 and Room 4 boss pans | REQ-24, REQ-25 | INV-1, INV-2, INV-3, INV-5 | — |
 | **S8** | Glade sky lane: Cavern 5 skylight lands above Room 5, clouds cross Rooms 5 to 1 to the Cloudy Peaks terrace, hat flees ahead | REQ-15, REQ-26 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
+| **S9** | After the Pegasus fight: narrator line, then Pegasus's straw-hat memory and push after the hat; fallen rocks block the Cavern 3 doorway until Lily lands above Room 5; Room 5's sky arch entered by button; Pegasus then lives on Room 5's clouds | REQ-28, REQ-29, REQ-30, REQ-31 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S4** | Endgame-proof optional Star-Ride Prism Vault (1-tile pit tutorial + 2-block airlock puzzle), Rainbow Prism Trail reward, and Phase 2 kid-playtest gate | REQ-16, REQ-17 | INV-1, INV-2, INV-3, INV-4, INV-5, INV-6 | OKR-1 |
 
 ## Done when
@@ -84,6 +89,7 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - Lily traverses Caverns 1–5 from Room 5's right exit, flips fixed 45° `CrystalMirror`s with Unicorn Dash, solves `ר`-proof live `SunDoor` puzzles, converges Left, Right, and Bottom beams on Pegasus's raised dais under Beam-3 storm escalation to earn Double Jump & Glide plus Clue #2, and rides Cavern 5's skylight shaft onto one-way Pinkish Cloud Platforms above Room 5 that cross Rooms 5 to 1 to Room 1's Cloudy Peaks terrace (`REQ-07`–`REQ-15`, `INV-2`, `INV-4`, `INV-5`).
 - Caverns 1–3 beams fall from the ceiling, mirrors are silver with a dash prompt, beams pulse in their direction, crystals and doors share a sun, the Cavern 1 mirror tutorial plays once and signs in Room 2 and Cavern 1 replay both tutorials, Cavern 4's dangers carry purple storm clouds and bolts, and boss pans in Cavern 4 and Room 4 hold longer (`REQ-18`, `REQ-19`, `REQ-21`–`REQ-25`, `REQ-27`).
 - The hat flies ahead of Lily over the glade on her first landing above Room 5 (`REQ-26`).
+- After the Pegasus fight, a narrator line plays, then Pegasus tells Lily he saw her dad in a wide straw hat and sends her up after the hat (`REQ-28`); fallen rocks block Cavern 4's doorway to Cavern 3 until Lily lands above Room 5, Room 5's sky arch opens only on the interact button, and from that landing on Pegasus stands in a small rainbow on Room 5's clouds while Cavern 4's dais stays empty (`REQ-29`–`REQ-31`).
 - The optional Star-Ride Prism Vault off Cavern 3 teaches Star-Ride wordlessly via a `>= 160px` 1-tile pit, enforces its 2-block sealed `SunDoor` airlock puzzle even when Pegasus Flight is active, and unlocks the Rainbow Prism Trail (`REQ-16`, `INV-6`).
 - A 6–10-year-old playtest achieves at least the Passable band (`4/5`) on `OKR-1` recorded in `phase2-playtest-results.md` (`REQ-17`).
 
@@ -123,5 +129,9 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - Decision (2026-12-20): A one-time text tutorial built like Room 2's replaces the Cavern 1 hat cutscene (`REQ-23` rewritten), and both tutorials get re-readable signs (`REQ-27`). Supersedes the 2026-12-18 choice of the hat cutscene and the build-order note that Story 8 reuses Story 6's hat flight; Story 8 now builds the flight itself.
 - Decision (2026-12-21): Caverns 1–5 show no top banner; their `CAVERN1_BANNER`..`CAVERN5_BANNER` strings are removed. `REQ-05` still holds for rooms that define one (Rooms 2, 3, 5, 6). Supersedes Story 6's `REQ-23-F2` ("banner stays") and the cavern `banner_key`s Stories 2 and 3 built; built directly in `2fcd17f`.
 - Decision (2026-12-21): Cavern 4's storm clouds (`REQ-24`) are about twice their Story 7 size (about 56x24 pixels, still 1-pixel cells per `INV-5`). Once a spotlight's cloud shows, the cloud replaces its lamp, and the light column and bolt start at the cloud's base. Built directly in `2fcd17f`.
+- Decision (2026-12-22): The Pegasus victory text was too sparse (one narrator line; Clue #2 granted with no words). The narrator line stays, then Pegasus speaks two lines: the Dad's Straw Hat memory and a push to follow the hat upward. The user left out thanks, gift, and controls lines (Cavern 5's sign keeps the controls). Story 9 carries the drafted wording.
+- Decision (2026-12-22): After the rescue, Cavern 4's doorway to Cavern 3 closes until Lily first lands above Room 5, so an inattentive player cannot walk back through the caves expecting the story to go on (`REQ-29`). Room 5's sky arch back to Cavern 5 becomes button-activated like the other archways (`REQ-30`). Both join Story 9.
+- Decision (2026-12-22, later): The clue popup comes right after Pegasus's clue line, which uses the Unicorn clue line's yellow colour; Pegasus doesn't call Lily by name. The closed doorway must not look like a breakable crystal wall, so it gets its own look plus a floating hint prompt.
+- Decision (2026-12-23): The hat is beaten by then, so the doorway is blocked by rocks that fell when the rainbow broke the roof, not hat magic. Pegasus's onward line says he will clear the rocks and catch up. Once Lily lands above Room 5, Pegasus stays on Room 5's pink clouds inside a small rainbow, and Cavern 4's dais stays empty (`REQ-31`). In-game renames are out; the user edits `strings.csv` directly.
 - Parked: `REQ-20` walk-through mirrors (Lily and Star Blocks pass through; a dash through flips without stopping; rooms replace mirror railings and block stops with solid tiles). Revisit after Story 4's kid playtest, on checklist item 1: does a child who walks into a silver mirror and sees the prompt dash?
 - Parked: Mermaid boss on a clifftop lake, trapped by the same hat; after the hat is beaten she may carry Lily down a waterfall to Room 1's Flower Pier (Lily can decline) and waits there. Phase 3 owns it.

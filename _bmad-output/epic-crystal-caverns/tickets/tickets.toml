@@ -106,6 +106,21 @@ risk = "medium"
 refine = true
 
 [[entry]]
+id = 9
+type = "story"
+title = "After the Pegasus fight: victory talk, fallen rocks, sky arch, and Pegasus on the clouds"
+description = "The Pegasus win grows to a narrator line, Pegasus's straw-hat memory, the clue popup, and his promise to clear the rocks; roof-blast rocks block the way back to Cavern 3 until Lily lands above Room 5, where Pegasus then stays in a small rainbow; Room 5's sky arch opens only on the interact button."
+verify = "On a new save, beating Pegasus drops rocks into the Cavern 3 doorway and plays narrator, clue line, clue popup, and onward line; the rocks block the way with a hint until Lily lands above Room 5, where Pegasus stands in a rainbow and Cavern 4's dais is empty; the sky arch needs the interact button."
+covers = ["REQ-28", "REQ-29", "REQ-30", "REQ-31"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = ["_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
+references = ["parent — _bmad-output/epic-crystal-caverns/epic-crystal-caverns.md, section Requirements", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, section Pegasus 3-Direction Boss & Pink-Cloud Skylight Loop"]
+after = [3, 8]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
 id = 4
 type = "story"
 title = "Optional Star-Ride Prism Vault and Phase 2 kid-playtest gate"
@@ -116,7 +131,7 @@ okrs = ["OKR-1"]
 invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
 context = ["_bmad-output/project-roadmap.md", "_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md"]
 references = ["roadmap — _bmad-output/project-roadmap.md, sections 1-4", "architecture — _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md, sections Story seam contracts (3-5) and AD-8, AD-11"]
-after = [5, 6, 7, 8]
+after = [5, 6, 7, 8, 9]
 hitl = true
 risk = "low"
 refine = true
