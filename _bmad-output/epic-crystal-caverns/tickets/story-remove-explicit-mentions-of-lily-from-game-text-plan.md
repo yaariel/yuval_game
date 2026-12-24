@@ -3,7 +3,7 @@ title: 'Remove explicit mentions of Lily from game text'
 type: feature
 ticket: '11'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: 'cfaec47f1c7d78d717d99507ce42786a14aaac58'
 route: oneshot
 route_source: auto
