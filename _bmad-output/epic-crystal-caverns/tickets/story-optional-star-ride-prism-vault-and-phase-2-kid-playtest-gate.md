@@ -7,7 +7,7 @@ covers: [REQ-16, REQ-17]
 okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-5, INV-6]
 context: [_bmad-output/project-roadmap.md, _bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md]
-after: [5, 6, 7, 8, 9]
+after: [5, 6, 7, 8, 9, 10]
 refined: true
 hitl: true
 risk: low
