@@ -3,7 +3,7 @@ title: 'Pegasus speaks his own Cavern 4 intro and victory lines'
 type: feature
 ticket: '10'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '805d71fb2d734ebe6f03b24e9049b583fb7cce1d'
 route: oneshot
 route_source: auto
