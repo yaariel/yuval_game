@@ -10,6 +10,8 @@ const SLOT_AUTOSAVE := "autosave"
 const SLOT_MANUAL_1 := "slot_1"
 const SLOT_MANUAL_2 := "slot_2"
 const VALID_SLOTS: Array[String] = [SLOT_AUTOSAVE, SLOT_MANUAL_1, SLOT_MANUAL_2]
+## The user:// folder name before the game's rename (REQ-33-F3).
+const LEGACY_USER_DIR_NAME := "Lily's Magical Adventure"
 
 ## Directory where save JSON files are written. Configurable for isolated headless tests.
 var saves_dir: String = "user://saves/"
@@ -27,7 +29,38 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		saves_dir = "user://headless_saves/"
 		auto_save_enabled = false
+	else:
+		# Godot names user:// after config/name; saves from before the rename live in the sibling folder (REQ-33-F3).
+		var legacy_dir := OS.get_user_data_dir().get_base_dir().path_join(LEGACY_USER_DIR_NAME).path_join("saves")
+		migrate_legacy_saves(legacy_dir, ProjectSettings.globalize_path(saves_dir))
 	_connect_game_state_signals()
+
+
+## Copies slot files (and their `.bak`, which read_slot_data restores) from from_dir into to_dir
+## when to_dir holds none. Never deletes or overwrites. Returns the number of files copied.
+func migrate_legacy_saves(from_dir: String, to_dir: String) -> int:
+	if from_dir.simplify_path() == to_dir.simplify_path() or not DirAccess.dir_exists_absolute(from_dir):
+		return 0
+	var names: Array[String] = []
+	for slot in VALID_SLOTS:
+		names.append(slot + ".json")
+		names.append(slot + ".json.bak")
+	for file_name in names:
+		if FileAccess.file_exists(to_dir.path_join(file_name)):
+			return 0
+	var copied := 0
+	for file_name in names:
+		var src := from_dir.path_join(file_name)
+		if not FileAccess.file_exists(src):
+			continue
+		if copied == 0 and DirAccess.make_dir_recursive_absolute(to_dir) != OK:
+			push_warning("SaveManager: could not create '%s' for legacy saves" % to_dir)
+			return 0
+		if DirAccess.copy_absolute(src, to_dir.path_join(file_name)) == OK:
+			copied += 1
+		else:
+			push_warning("SaveManager: could not copy legacy save '%s'" % src)
+	return copied
 
 
 func _connect_game_state_signals() -> void:

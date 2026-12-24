@@ -61,8 +61,24 @@ func _run_checks() -> void:
 	_check(Loc.tr_safe("MISSING_KEY") == "MISSING_KEY",
 		"Loc.tr_safe('MISSING_KEY') returned '%s'" % Loc.tr_safe("MISSING_KEY"))
 	var intro1 := Loc.tr_safe("INTRO_1")
-	_check(intro1 != "INTRO_1" and intro1.contains("לִילִי"),
+	_check(intro1 != "INTRO_1" and intro1.contains("שָׁלוֹם"),
 		"Expected Hebrew Nikud for INTRO_1, got '%s'" % intro1)
+	# REQ-33, REQ-33-F2: no game text and no window title names Lily.
+	var csv := FileAccess.open("res://localization/strings.csv", FileAccess.READ)
+	_check(csv != null, "REQ-33: localization/strings.csv must be readable")
+	if csv != null:
+		var header := csv.get_csv_line()
+		var he_col := header.find("he")
+		var named: Array[String] = []
+		while not csv.eof_reached():
+			var row := csv.get_csv_line()
+			if he_col >= 0 and row.size() > he_col and (row[he_col].contains("לִילִי") or row[he_col].contains("לילי")):
+				named.append(row[0])
+		csv.close()
+		_check(he_col >= 0 and named.is_empty(), "REQ-33: No Hebrew string may name Lily, found in %s" % str(named))
+	var app_name := String(ProjectSettings.get_setting("application/config/name"))
+	_check(app_name == "Journey to the Land of Magic" and not app_name.to_lower().contains("lily"),
+		"REQ-33-F2: The window title must be 'Journey to the Land of Magic', got '%s'" % app_name)
 	var all_ui_keys := [
 		"INTRO_1", "INTRO_2", "INTRO_3", "INTRO_4", "INTRO_5", "INTRO_6",
 		"UI_CONTINUE", "UI_DONE", "MIRROR_PROMPT", "DRESSUP_TITLE",

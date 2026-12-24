@@ -63,6 +63,43 @@ func _run_checks() -> void:
 	sm.auto_save_enabled = true
 	gs.reset_for_tests()
 
+	# REQ-33-F3: saves from before the rename are copied, never moved or overwritten.
+	var mig_base := ProjectSettings.globalize_path(sm.saves_dir).path_join("legacy_test")
+	var mig_from := mig_base.path_join("old")
+	var mig_to := mig_base.path_join("new")
+	DirAccess.make_dir_recursive_absolute(mig_from)
+	var fixtures_ok := true
+	for slot_file: String in ["autosave.json", "slot_1.json", "slot_2.json.bak"]:
+		var f := FileAccess.open(mig_from.path_join(slot_file), FileAccess.WRITE)
+		if f == null:
+			fixtures_ok = false
+			continue
+		f.store_string("{\"legacy\": \"%s\"}" % slot_file)
+		f.close()
+	_check(fixtures_ok, "REQ-33-F3: The legacy save fixtures must be writable")
+	_check(sm.migrate_legacy_saves(mig_from, mig_to) == 3
+		and FileAccess.get_file_as_string(mig_to.path_join("slot_1.json")) == "{\"legacy\": \"slot_1.json\"}"
+		and FileAccess.file_exists(mig_to.path_join("slot_2.json.bak"))
+		and not FileAccess.file_exists(mig_to.path_join("slot_2.json")),
+		"REQ-33-F3: Legacy saves must be copied into an empty saves folder")
+	_check(FileAccess.file_exists(mig_from.path_join("autosave.json")) and FileAccess.file_exists(mig_from.path_join("slot_1.json")),
+		"REQ-33-F3: The legacy saves must stay in place")
+	var newer := FileAccess.open(mig_to.path_join("slot_1.json"), FileAccess.WRITE)
+	if newer != null:
+		newer.store_string("{\"newer\": true}")
+		newer.close()
+	_check(sm.migrate_legacy_saves(mig_from, mig_to) == 0
+		and FileAccess.get_file_as_string(mig_to.path_join("slot_1.json")) == "{\"newer\": true}",
+		"REQ-33-F3: The copy must do nothing once the saves folder holds a slot file")
+	_check(sm.migrate_legacy_saves(mig_base.path_join("missing"), mig_base.path_join("other")) == 0
+		and not DirAccess.dir_exists_absolute(mig_base.path_join("other")),
+		"REQ-33-F3: A missing legacy folder must change nothing")
+	for d: String in [mig_from, mig_to]:
+		for slot_file: String in ["autosave.json", "slot_1.json", "slot_2.json", "slot_2.json.bak"]:
+			DirAccess.remove_absolute(d.path_join(slot_file))
+		DirAccess.remove_absolute(d)
+	DirAccess.remove_absolute(mig_base)
+
 	# 1. INV-2: InputMap remains strictly the 9 custom actions.
 	var expected_actions := [
 		"move_left", "move_right", "move_up", "move_down",

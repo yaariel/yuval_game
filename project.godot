@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="Lily's Magical Adventure"
+config/name="Journey to the Land of Magic"
 config/description="Combat-free 2D fairy-tale Metroidvania (Hebrew with Nikud)."
 run/main_scene="res://scenes/world/World.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
