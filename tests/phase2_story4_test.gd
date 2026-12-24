@@ -137,7 +137,7 @@ func _run() -> void:
 func _test_static_contracts() -> void:
 	# INV-3: every new player-facing string is a vocalized-Hebrew CSV key.
 	for k: String in ["MAP_ROOM_CAVERN_6", "VAULT_ENTER_PROMPT", "VAULT_RETURN_PROMPT", "VAULT_SIGN_OPTIONAL",
-			"OUTFIT_TRAIL_PRISM", "CHEST_TRAIL_PRISM_FOUND"]:
+			"OUTFIT_TRAIL_PRISM", "CHEST_TRAIL_PRISM_FOUND", "CLUE_MENU_HINT", "CAVERN6_BANNER"]:
 		var text: String = Loc.tr_safe(k)
 		_check(not text.is_empty() and text != k, "INV-3: Missing Hebrew translation for key '%s'" % k)
 		_check(_has_nikud(text), "INV-3: '%s' must carry nikud (got '%s')" % [k, text])
@@ -146,6 +146,16 @@ func _test_static_contracts() -> void:
 	_check(not sign_text.contains("(ר)") and not sign_text.contains("רְכִיבַת"),
 		"REQ-16: VAULT_SIGN_OPTIONAL must not explain Star-Ride or the ר key")
 	_check(sign_text.contains("רְשׁוּת"), "REQ-16-F3: VAULT_SIGN_OPTIONAL must say the trial is optional (רְשׁוּת)")
+
+	# REQ-36, REQ-36-F1: the clue lines say the player reminds the speaker of a woman / a man once seen.
+	var unicorn_line: String = Loc.tr_safe("UNICORN_CLUE_1")
+	var pegasus_line: String = Loc.tr_safe("PEGASUS_CLUE_1")
+	_check(unicorn_line.begins_with("אַתְּ מַזְכִּירָה לִי אִשָּׁה שֶׁרָאִיתִי פַּעַם") and unicorn_line.contains("שַׁרְשֶׁרֶת חַמָּנִיָּה"),
+		"REQ-36: UNICORN_CLUE_1 must say you remind her of a woman in a sunflower necklace (got '%s')" % unicorn_line)
+	_check(pegasus_line.begins_with("אַתְּ מַזְכִּירָה לִי אִישׁ שֶׁרָאִיתִי פַּעַם") and pegasus_line.contains("כּוֹבַע קַשׁ"),
+		"REQ-36-F1: PEGASUS_CLUE_1 must say you remind him of a man in a straw hat (got '%s')" % pegasus_line)
+	# REQ-35 Never: Room 6's banner is unchanged.
+	_check(Loc.tr_safe("ROOM6_BANNER") == "הֵיכַל הַכּוֹכָבִים (ר מַחֲזִיר קֻבִּיּוֹת)", "Room 6's banner must stay unchanged")
 
 	# INV-5: new visuals are listed in CREDITS.md.
 	var credits := FileAccess.get_file_as_string("res://CREDITS.md")
@@ -292,6 +302,9 @@ func _test_vault_layout(world, player) -> void:
 		"Cavern6 must be room cavern_6 with camera_bounds Rect2i(0,0,480,528)")
 	_check(not _has_rigid_body(c6), "INV-4: Cavern6 must contain zero RigidBody2D")
 	_check(not _has_hazard(c6), "INV-1: Cavern6 must contain no hazards")
+	_check(world.room_hud.get_banner_key() == "CAVERN6_BANNER" and world.room_hud.is_banner_visible()
+		and world.room_hud.get_banner_text() == Loc.tr_safe("CAVERN6_BANNER") and _has_nikud(Loc.tr_safe("CAVERN6_BANNER")),
+		"REQ-35: Cavern6 must show CAVERN6_BANNER in RoomHud")
 	var tiles: TileMapLayer = c6.solid_tiles
 	# The pit is a 1-tile shaft (col 12, rows 19-30) all the way down, between solid walls except
 	# Mirror M's niche (col 13, row 29) and the cells under it down to the sensor (col 13, rows 30-31).

@@ -1,7 +1,7 @@
 class_name CluePopup
 extends CanvasLayer
 ## One-shot RTL Hebrew Nikud illustrated popup for creature-granted parent clues (REQ-10, INV-3).
-## Shown once when GameState.clue_collected fires. No mid-game M/Tab Locket toggle in Story 3.
+## Shown once when GameState.clue_collected fires. Its menu hint line names the pause-menu key (REQ-34).
 
 signal closed
 
@@ -25,6 +25,7 @@ var current_clue_id: String = ""
 @onready var clue_icon: TextureRect = $Root/Center/Panel/Margin/VBox/IconCenter/ClueIcon
 @onready var title_label: Label = $Root/Center/Panel/Margin/VBox/TitleLabel
 @onready var desc_label: Label = $Root/Center/Panel/Margin/VBox/DescLabel
+@onready var menu_hint_label: Label = $Root/Center/Panel/Margin/VBox/MenuHintLabel
 @onready var hint_label: Label = $Root/Center/Panel/Margin/VBox/HintLabel
 
 
@@ -51,6 +52,7 @@ func show_clue(clue_id: String) -> void:
 	title_label.text = Loc.tr_safe(String(info.get("title_key", clue_id)))
 	desc_label.text = Loc.tr_safe(String(info.get("desc_key", "")))
 	clue_icon.texture = info.get("texture", null) as Texture2D
+	menu_hint_label.text = Loc.tr_safe("CLUE_MENU_HINT")
 	hint_label.text = Loc.tr_safe("UI_DONE")
 	root.visible = true
 	set_process_unhandled_input(true)

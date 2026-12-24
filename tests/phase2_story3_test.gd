@@ -471,6 +471,14 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	_check(gs.has_clue("clue_straw_hat"), "REQ-13, REQ-28-F5: Closing the clue line must collect Clue #2 (clue_straw_hat)")
 	_check(world.clue_popup.is_open() and world.clue_popup.current_clue_id == "clue_straw_hat",
 		"REQ-13: CluePopup must display clue_straw_hat")
+	var menu_hint: Label = world.clue_popup.menu_hint_label
+	var close_hint: Label = world.clue_popup.hint_label
+	_check(menu_hint.is_visible_in_tree() and menu_hint.text == Loc.tr_safe("CLUE_MENU_HINT") and menu_hint.text.contains("צ")
+		and close_hint.text == Loc.tr_safe("UI_DONE") and menu_hint.get_index() == close_hint.get_index() - 1,
+		"REQ-34, REQ-34-F1, REQ-34-F2: Straw-hat popup must show CLUE_MENU_HINT right above its close prompt")
+	var popup_panel: Control = world.clue_popup.get_node("Root/Center/Panel")
+	_check(Rect2(Vector2.ZERO, Vector2(480, 270)).encloses(popup_panel.get_global_rect()),
+		"REQ-36-F3: Straw-hat popup must fit the 480x270 screen (got %s)" % str(popup_panel.get_global_rect()))
 	_check(not world.dialogue_box.is_open(), "REQ-28-F5a: The onward line must wait for the popup")
 	await _check_frozen_while_reading(player, c4, "Clue #2 popup")
 	world.clue_popup.close()

@@ -95,6 +95,15 @@ text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="MenuHintLabel" type="Label" parent="Root/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.82, 1, 1)
+theme_override_constants/line_spacing = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="HintLabel" type="Label" parent="Root/Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.55, 1)

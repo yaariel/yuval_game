@@ -230,6 +230,16 @@ func _run_checks() -> void:
 		"CluePopup must open with sunflower_necklace illustration")
 	_check(clue_popup.progress_label.text.contains("1/3"),
 		"CluePopup progress_label should show 1/3 (got '%s')" % clue_popup.progress_label.text)
+	var menu_hint: Label = clue_popup.menu_hint_label
+	var close_hint: Label = clue_popup.hint_label
+	_check(menu_hint.is_visible_in_tree() and menu_hint.text == Loc.tr_safe("CLUE_MENU_HINT") and menu_hint.text.contains("צ")
+		and close_hint.text == Loc.tr_safe("UI_DONE") and menu_hint.get_index() == close_hint.get_index() - 1,
+		"REQ-34, REQ-34-F1, REQ-34-F2: Sunflower popup must show CLUE_MENU_HINT right above its close prompt")
+	await process_frame
+	await process_frame
+	var popup_panel: Control = clue_popup.get_node("Root/Center/Panel")
+	_check(Rect2(Vector2.ZERO, Vector2(480, 270)).encloses(popup_panel.get_global_rect()),
+		"REQ-36-F3: Sunflower popup must fit the 480x270 screen (got %s)" % str(popup_panel.get_global_rect()))
 	_check(not player.input_enabled, "Player input must stay locked while CluePopup is open")
 	_check(not room4.dash_prompt_root.visible, "DashPromptRoot must stay hidden while CluePopup is open")
 
