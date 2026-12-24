@@ -94,7 +94,7 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
   - Silent `autosave` on room transitions and progression unlocks, plus **2 manual save slots** (`user://saves/`), paired with a vocalized Hebrew Title / Continue overlay.
   - Pause Menu (`Esc` / `locket_map`) displays the 3-slot **Memory Locket** and a color-coded **Visited-Room World Map** (unopened chest markers stay hidden until Phase 3's **Pearl Treasure Compass**).
 - **Pinkish Cloud One-Way Canopy:**
-  - Selected Sunlit Glade rooms expand upward into negative Y (`camera_bounds.position.y < 0`) without shifting `y = 224` ground layouts. **Every** pinkish cloud in the game is walkable `one_way` (layer 7) terrain (`~96px` above Room 1's highest ground ledge: unreachable and head-bonk-free at `~57px` single jump in Phase 1, then revealed by landing on one out of the cavern sky-shaft and reachable in 2 seconds via `~114px` Double Jump from Room 1's Mirror).
+  - Selected Sunlit Glade rooms expand upward into negative Y (`camera_bounds.position.y < 0`) without shifting `y = 224` ground layouts. **Every** pinkish cloud in the game is walkable `one_way` (layer 7) terrain (each glade room's lowest cloud is out of `~57px` single-jump reach from its tallest standing surface, so it stays head-bonk-free in Phase 1, and within `~114px` Double Jump). Cavern 5's sky-shaft lands Lily on a cloud above Room 5, and a cloud lane crosses Rooms 5 to 1 to Room 1's top-left Cloudy Peaks terrace.
 - **Asset-Friendly 3-Layer Dress-Up & Hebrew RTL:**
   - Single base character sprite + `palette_swap.gdshader` + `HeadSocket`/`BackSocket` `Marker2D`s + `GPUParticles2D` trails managed via `OutfitCatalog`.
   - All player-facing text in `localization/strings.csv` (`he` with Nikud, `LAYOUT_DIRECTION_LOCALE`, rounded SIL OFL font, `CREDITS.md` attribution for every CC0/free asset).
@@ -110,7 +110,7 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
 
 ---
 
-### Phase 2: Persistence, Crystal Caverns & Pink-Cloud Canopy *(Active — Strict Playtest Gate)*
+### Phase 2: Persistence, Crystal Caverns & Pink-Cloud Canopy *(Built — awaiting the Phase 2 kid-playtest gate)*
 **Goal:** Add save/load + the Pause Menu Locket & Map, build Crystal Caverns (Caverns 1–5 + optional Star-Ride Prism Vault) culminating in the 3-beam Cursed Pegasus rescue for **Double Jump & Glide**, and loop out onto Sunlit Glade's walkable **Pinkish Cloud Canopy** up to Room 1's Biome 3 threshold.
 
 1. **Persistence, Pause Locket/Map & HUD Polish:**
@@ -119,11 +119,14 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
    - `Esc` / `M` / `Tab` Pause Menu housing the 3-slot **Memory Locket**, color-coded **Visited-Room World Map** (without chest tracker icons yet), and manual save/load controls.
 2. **Crystal Caverns Core Light Engine & Caverns 1–3:**
    - Free `16×16` crystal cavern tileset, Pegasus sprite, and Phase 2 cosmetics logged in `CREDITS.md`.
-   - Open Room 5's right boundary into **Cavern 1 (Crystal Threshold)** — first rainbow beam crosses the entry walkway (teaching pass-through in 3 seconds), 1 fixed Dash-flipped `CrystalMirror`, 1 `SunCrystal`/`SunDoor`, and a high ceiling chest teasing flight.
+   - Open Room 5's right boundary into **Cavern 1 (Crystal Threshold)** — a one-time text mirror tutorial on first entry (re-readable at its sign, like Room 2's block tutorial), 1 fixed Dash-flipped silver `CrystalMirror` with a `ז`/`ל` dash prompt, 1 `SunCrystal`/`SunDoor` pair sharing a sun symbol, and a high ceiling chest teasing flight.
+   - Caverns 1–3 beams fall from ceiling emitters and carry color pulses traveling in the light's direction through every bounce; Caverns 1–5 show no top banner.
    - **Cavern 2 (Shattered Prism Hall)** & **Cavern 3 (Star & Sun Crossing)** combining `CrackedWall`s, live `SunDoor` toggles with one-way return drops, and `StarBlock` → `MoonButton` light-path unlocking (`ר`-proof by construction), with zero premature Hat cameo.
 3. **Cursed Pegasus 3-Beam Boss, Double Jump & Glide, and Pink-Cloud Loop:**
    - **Cavern 4 (Pegasus Grand Chamber):** Pegasus on a raised translucent crystal dais (`→` Left, `←` Right, `↑` Under-Altar facets) beneath the skylight-blocking **Wizard's Hat** firing constant downward lightning (`↓`) with floor spark-ripples, `MoonWall`-gated beams, **Beam-3-only ceiling-spotlight storm escalation**, and 3 frozen-hazard camera-pan micro-cutscenes → unlocks **Double Jump & Glide** + **Clue #2: Dad's Straw Hat**.
-   - **Cavern 5 (Skylight Ascent Shaft) & Taller Negative-Y Sunlit Glade:** Practice Double Jump & Glide up the blasted skylight shaft to land directly onto a **walkable one-way Pinkish Cloud Platform** above Sunlit Glade; hop pink clouds for high secrets and reach **Room 1's** `~96px`-high pink-cloud shortcut up to the top-left *"Cloudy Peaks coming soon"* vista (plus Room 1's left **Lakeshore Flower Pier** foreshadowing the Mermaid).
+   - Cavern 4 storm dressing: a purple storm cloud behind the Hat and over every ceiling spotlight, a lightning bolt on every strike, and longer boss-pan holds (Room 4's Unicorn reveal lengthened too, but less).
+   - **After the rescue:** a narrator line, then Pegasus's Dad's Straw Hat memory (clue popup) and a push to follow the Hat up; fallen rocks block Cavern 4's doorway back to Cavern 3 until Lily lands above Room 5.
+   - **Cavern 5 (Skylight Ascent Shaft) & Taller Negative-Y Sunlit Glade:** Practice Double Jump & Glide up the blasted skylight shaft to land on a **walkable one-way Pinkish Cloud Platform** above **Room 5**, where the Hat flees left and Pegasus then lives in a small rainbow on Room 5's clouds. A cloud lane crosses Rooms 5 to 1 to Room 1's top-left *"Cloudy Peaks coming soon"* terrace (plus Room 1's left **Lakeshore Flower Pier** foreshadowing the Mermaid); Room 5's interact-button sky arch leads back to Cavern 5.
 4. **Optional Star-Ride Prism Vault & Phase 2 Kid-Playtest Gate:**
    - Endgame-proof optional vault off Cavern 3: wordless **1-tile-wide, `160px+` deep pit tutorial** (pedestal plugs pit lip; grounded `ר` Star-Rides Lily out) + **2-block enclosed crystal airlock puzzle** immune to Double Jump & Glide, rewarding the **Rainbow Prism Trail**.
    - Run the Phase 2 kid playtest observing mirror-flip discovery, boss readability, pink-cloud aha moment, and map/save comfort.

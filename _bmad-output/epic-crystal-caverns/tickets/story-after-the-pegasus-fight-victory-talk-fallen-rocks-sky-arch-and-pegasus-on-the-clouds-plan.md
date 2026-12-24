@@ -3,7 +3,7 @@ title: 'After the Pegasus fight: victory talk, fallen rocks, sky arch, and Pegas
 type: feature
 ticket: '9'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'e69469ebea2728594c29b56cc3e3f7ed6dc0d0a4'
 route: full
 route_source: auto

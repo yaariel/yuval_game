@@ -98,10 +98,12 @@ scripts/
 | `current_room_path` | `String` | `""` | Scene path (`"res://scenes/world/..."`) paired with `current_spawn_name` for save restoration. |
 | `current_spawn_name` | `String` | `"start"` | Entry spawn marker restored on Load so Lily never spawns mid-hazard. |
 | `seen_cutscenes` | `Dictionary` | `{}` | `"<room_id>:<cutscene_id>" -> true` (e.g., `"room_4:intro"`, `"cavern_4:intro"`, `"cavern_4:escalation"`). |
+| `cavern1_tutorial_played` | `bool` | `false` | Set on Lily's first Cavern 1 entry when the one-time mirror tutorial plays (Story 6). Old saves without the field fall back to `true` if `visited_rooms` already holds `cavern_1`. |
+| `glade_hat_flight_played` | `bool` | `false` | Set on Lily's first landing above Room 5 from Cavern 5, after the hat flies off left (Story 8). It also clears Cavern 4's fallen rocks, empties the dais, and puts Pegasus on Room 5's clouds (Story 9). |
 | `has_treasure_compass` | `bool` | `false` | Reserved for Phase 3 Mermaid; while `false`, `PauseMenu` map omits unopened chest markers. |
 
 **`SaveManager` JSON Schema (`version: 1`, stored under `user://saves/autosave.json`, `slot_1.json`, `slot_2.json`):**
-- Serializes `version`, `updated_unix`, `current_room_path`, `current_room_id`, `current_spawn_name`, `unlocked_abilities`, `locked_moon_buttons`, `shattered_walls`, `opened_chests`, `unlocked_outfits`, `equipped_outfit`, `collected_clues`, `visited_rooms`, `seen_cutscenes`, `intro_played`, `room2_tutorial_played`, `fairy_arch_unlocked`, and `has_treasure_compass`.
+- Serializes `version`, `updated_unix`, `current_room_path`, `current_room_id`, `current_spawn_name`, `unlocked_abilities`, `locked_moon_buttons`, `shattered_walls`, `opened_chests`, `unlocked_outfits`, `equipped_outfit`, `collected_clues`, `visited_rooms`, `seen_cutscenes`, `intro_played`, `room2_tutorial_played`, `cavern1_tutorial_played`, `fairy_arch_unlocked`, `glade_hat_flight_played`, and `has_treasure_compass`. Missing fields take their defaults, except `cavern1_tutorial_played` (see above), so pre-Story-6 saves load without a format version bump.
 - **Auto-save triggers:** Room entry in `World.load_room()` (after initial title dismissal) and every mutating progression signal on `GameState` (`ability_unlocked`, `moon_button_locked`, `clue_collected`, `wall_shattered`, `chest_opened`, `outfit_changed`) write `autosave.json`.
 - **Manual slots (`slot_1`, `slot_2`):** `PauseMenu` allows saving current progress into Manual Slot 1 or Manual Slot 2 and loading `autosave`, `slot_1`, or `slot_2`; `TitleOverlay` offers `הַמְשֵׁךְ` (loads newest save), explicit slot load, and `מִשְׂחָק חָדָשׁ` (with confirmation if `autosave` exists so siblings never wipe outfits accidentally). Corrupt or unknown-version JSON files fail gracefully without crashing and surface a polite vocalized Hebrew notice.
 
@@ -143,7 +145,8 @@ scripts/
 - **Negative-Y Glade Sky & Walkable One-Way Pinkish Clouds (`AD-10`):**
   - Glade canopy rooms expand `camera_bounds` upward into negative Y (e.g., `Room1` `Rect2i(0, -192, 640, 462)`) without altering existing `y = 224` ground tiles, spawns, doors, or `StarBlock` coordinates.
   - Every **Pinkish Cloud Platform** uses `layer_7 (one_way)` collision (`is_one_way = true`). Decorative distant parallax clouds remain pale white/blue so **pink cloud = walkable floor** is 100% consistent across the game.
-  - In `Room1`, the lowest pinkish cloud sits at `y = 32` (`96px` above `Room1`'s `row 8` `y = 128` ledge): `39px` out of single-jump + air-dash reach (`y = 71` peak) and head-bonk-free from below during Phase 1, then directly reachable in 2 seconds via `~114px` Double Jump from `Room1`'s Mirror ledges up to the top-left **Cloudy Peaks** preview threshold (`"CLOUDY_PEAKS_COMING_SOON"` sign + chest), alongside `Room1`'s left-edge **Lakeshore Flower Pier** foreshadowing Phase 3's Mermaid Ferry.
+  - Cavern 5's skylight exit (`Cavern5/ExitToRoom5Sky`) lands Lily on a pink cloud above `Room5` (Story 8). A pink-cloud sky lane then runs leftward across `Room5` → `Room4` → `Room3` → `Room2` to `Room1`'s top-left **Cloudy Peaks** terrace, alongside `Room1`'s left-edge **Lakeshore Flower Pier** foreshadowing Phase 3's Mermaid Ferry. Room 5's sky arch (`ExitToCavern5`, entered with the interact button) is the only way back down into Cavern 5; `Room1` has no return arch.
+  - In every glade room the lowest pink cloud sits out of single-jump reach from that room's tallest standing surface, counting a `StarBlock`'s top, so clouds stay a head-bonk-free backdrop until Double Jump.
 
 ## Component and state flows
 
@@ -187,7 +190,7 @@ sequenceDiagram
     Alt-->>C4: 3/3 lit -> upward rainbow pillar blasts Hat out skylight!
     C4->>GS: unlock_ability("pegasus_flight") + collect_clue("clue_straw_hat") + autosave
     P->>Sky: Double Jump & Glide up skylight shaft -> land on walkable one-way Pinkish Cloud!
-    Sky->>P: Hop Glade pink clouds & 2-sec Room 1 Mirror shortcut to top-left Cloudy Peaks vista
+    Sky->>P: Land above Room 5 (hat flees left; Pegasus moves to Room 5's clouds) -> cloud lane across Rooms 5 to 1 to the Cloudy Peaks terrace
 ```
 
 ## Invariants and decisions
@@ -209,8 +212,8 @@ sequenceDiagram
 
 ### AD-10 — Negative-Y Glade Sky Expansion & Sacred One-Way Pinkish Cloud Platforms
 - **Binds:** `Room1`–`Room5` camera/tile bounds, `Cavern5` exit spawn, and `Pinkish Cloud` tiles/platforms (`REQ-14`, `REQ-15`).
-- **Prevents:** Breaking Phase 1 ground coordinates, early head-bonk spoilers from below, or tedious 10-minute cave commutes between Room 1's Mirror and Biome 3.
-- **Rule:** Every pinkish cloud in the game is walkable `one_way` (layer 7) terrain (decorative background clouds stay white/blue); Glade sky expansions use negative Y; and Room 1's lowest pink cloud sits `~96px` above the highest ground ledge (unreachable at `~57px` single jump, reachable in 2 seconds via `~114px` Double Jump).
+- **Prevents:** Breaking Phase 1 ground coordinates, early head-bonk spoilers from below, or reaching Biome 3 by any path other than the Cavern 5 skylight and the glade cloud lane.
+- **Rule:** Every pinkish cloud in the game is walkable `one_way` (layer 7) terrain (decorative background clouds stay white/blue); Glade sky expansions use negative Y; and each glade room's lowest pink cloud is out of `~57px` single-jump reach from its tallest standing surface but within `~114px` Double Jump. The lane enters from Cavern 5's skylight above Room 5 and ends at Room 1's Cloudy Peaks terrace (changed from a Room 1 landing on 2026-12-18; built in Story 8).
 
 ### AD-11 — Post-Biome-Proof Solid-Airlock Optional Mastery Vaults
 - **Binds:** `Cavern6` (Star-Ride Prism Vault) and future optional mastery rooms (`INV-6`, `REQ-16`).
