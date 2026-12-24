@@ -71,3 +71,7 @@ Oneshot: seven string values, one setting, a ~20-line copy helper and test updat
 | 4 | Test fixture writes don't check for a null `FileAccess` | low | patch | Confirmed. Guarded, with a `_check` on the fixtures. |
 | 5 | REQ-33-F3's Continue offer has no automated check | false | reject | The story's Verification marks REQ-33-F3 as a manual run, which was done (all three real saves copied byte for byte); the helper has an automated check. |
 | 6 | `strings.he.translation` not verified against the CSV | false | reject | Loaded the compiled file headless: `GAME_TITLE`, `MAP_CURRENT_MARKER` and `INTRO_1` return the new text. |
+
+## Follow-up (2026-12-24)
+
+- At the user's request the save copy (`SaveManager.migrate_legacy_saves`) and its test were removed: the user's saves already sit in the new `Journey to the Land of Magic` folder, so REQ-33-F3 holds without it. The matching deferred-work note was dropped too.
