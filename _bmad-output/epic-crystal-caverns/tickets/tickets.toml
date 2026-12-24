@@ -163,3 +163,18 @@ hitl = false
 risk = "low"
 references = ["parent — _bmad-output/epic-crystal-caverns/epic-crystal-caverns.md, section Requirements"]
 refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Playtest text fixes: pause menu hint, Cavern 6 banner, and natural clue lines"
+description = "From Story 4's kid playtest: both clue popups say that צ opens the pause menu, Cavern 6 gets a ר banner like Room 6's, and the Unicorn's and Pegasus's clue lines say the player reminds them of a woman or a man they once saw."
+verify = "On a new save, the Unicorn's and Pegasus's clue lines say the player reminds them of a woman and a man they once saw, both clue popups show the צ pause-menu line above the close prompt, and entering Cavern 6 shows its ר banner."
+covers = ["REQ-34", "REQ-35", "REQ-36"]
+invariants = ["INV-2", "INV-3"]
+context = ["_bmad-output/epic-crystal-caverns/arch-epic-crystal-caverns/arch-epic-crystal-caverns.md", "_bmad-output/epic-crystal-caverns/phase2-playtest-results.md"]
+references = ["parent — _bmad-output/epic-crystal-caverns/epic-crystal-caverns.md, section Requirements", "playtest — _bmad-output/epic-crystal-caverns/phase2-playtest-results.md, sections Checklist and Optional observations"]
+after = [4]
+hitl = false
+risk = "low"
+refine = true

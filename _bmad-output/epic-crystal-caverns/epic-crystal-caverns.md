@@ -69,6 +69,9 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - **REQ-31 — Pegasus moves to the clouds:** WHEN Lily first lands above Room 5 from Cavern 5, Pegasus shall move permanently onto Room 5's pink clouds, leaving Cavern 4's dais empty.
 - **REQ-32 — Pegasus speaks for himself:** WHEN Cavern 4 shows its intro or victory page, the page shall be Pegasus speaking to Lily in first person.
 - **REQ-33 — The player is never named:** No player-facing text shall name the heroine; pages address the player as "you".
+- **REQ-34 — Pause menu hint on clue popups:** WHEN a clue popup opens, the popup shall show a line saying that `צ` opens the pause menu.
+- **REQ-35 — Cavern 6 banner:** WHILE Lily is in Cavern 6, `RoomHud` shall show a banner naming the room and saying that `ר` returns the blocks.
+- **REQ-36 — Natural clue lines:** WHEN the Unicorn or Pegasus speaks a clue line, the line shall say the player reminds them of a woman or a man they once saw wearing the clue item.
 
 ## Story Coverage Matrix
 
@@ -84,6 +87,7 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 | **S9** | After the Pegasus fight: narrator line, then Pegasus's straw-hat memory and push after the hat; fallen rocks block the Cavern 3 doorway until Lily lands above Room 5; Room 5's sky arch entered by button; Pegasus then lives on Room 5's clouds | REQ-28, REQ-29, REQ-30, REQ-31 | INV-1, INV-2, INV-3, INV-4, INV-5 | — |
 | **S10** | Pegasus speaks his own Cavern 4 intro (two pages: a plea for help, then an ask to restore his power by lighting the crystals) and victory (two pages: he is free and thanks Lily, then gives his feather for Double Jump & Glide) in place of the narrator | REQ-32 | INV-1, INV-3 | — |
 | **S11** | No game text names Lily: pages say "you", the game is titled הַמַּסָּע לְאֶרֶץ הַקֶּסֶם, the window reads "Journey to the Land of Magic", and old saves still load | REQ-33 | INV-3 | — |
+| **S12** | Playtest text fixes: both clue popups say `צ` opens the pause menu, Cavern 6 gets a `ר` banner like Room 6's, and the clue lines say the player reminds the speaker of a woman or a man they once saw | REQ-34, REQ-35, REQ-36 | INV-2, INV-3 | — |
 | **S4** | Endgame-proof optional Star-Ride Prism Vault (1-tile pit tutorial + 2-block airlock puzzle), Rainbow Prism Trail reward, and Phase 2 kid-playtest gate | REQ-16, REQ-17 | INV-1, INV-2, INV-3, INV-4, INV-5, INV-6 | OKR-1 |
 
 ## Done when
@@ -95,7 +99,8 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - The hat flies ahead of Lily over the glade on her first landing above Room 5 (`REQ-26`).
 - Pegasus speaks Cavern 4's intro and victory pages himself, in first person (`REQ-32`).
 - No player-facing text names Lily; the game is titled הַמַּסָּע לְאֶרֶץ הַקֶּסֶם, with the English window title "Journey to the Land of Magic" (`REQ-33`).
-- After the Pegasus fight, Pegasus says he is free, thanks Lily, and gives her his feather for Double Jump & Glide, then tells Lily he saw her dad in a wide straw hat and sends her up after the hat (`REQ-28`); fallen rocks block Cavern 4's doorway to Cavern 3 until Lily lands above Room 5, Room 5's sky arch opens only on the interact button, and from that landing on Pegasus stands in a small rainbow on Room 5's clouds while Cavern 4's dais stays empty (`REQ-29`–`REQ-31`).
+- Both clue popups say `צ` opens the pause menu, Cavern 6 shows a `ר` banner, and the Unicorn's and Pegasus's clue lines say the player reminds them of a woman or a man they once saw (`REQ-34`–`REQ-36`).
+- After the Pegasus fight, Pegasus says he is free, thanks Lily, and gives her his feather for Double Jump & Glide, then tells Lily she reminds him of a man he once saw in a wide straw hat and sends her up after the hat (`REQ-28`); fallen rocks block Cavern 4's doorway to Cavern 3 until Lily lands above Room 5, Room 5's sky arch opens only on the interact button, and from that landing on Pegasus stands in a small rainbow on Room 5's clouds while Cavern 4's dais stays empty (`REQ-29`–`REQ-31`).
 - The optional Star-Ride Prism Vault off Cavern 3 teaches Star-Ride wordlessly via a `>= 160px` 1-tile pit, enforces its 2-block sealed `SunDoor` airlock puzzle even when Pegasus Flight is active, and unlocks the Rainbow Prism Trail (`REQ-16`, `INV-6`).
 - A 6–10-year-old playtest achieves at least the Passable band (`4/5`) on `OKR-1` recorded in `phase2-playtest-results.md` (`REQ-17`).
 
@@ -143,5 +148,6 @@ A 6–10-year-old player saves and resumes progress, navigates Crystal Caverns u
 - Decision (2026-12-24): Cavern 4's intro and victory pages become Pegasus speaking in first person (`REQ-32`, Story 10); both grow to two pages in the user's words, and the victory now thanks Lily and gives Pegasus's feather for Double Jump & Glide. Supersedes the 2026-12-22 "narrator first" and "no thanks, no gift" choices and `REQ-28`'s narrator line; the clue line, popup, and onward line still follow in that order. `CAVERN4_ROCKS_HINT` is unchanged. Story 10 lands before Story 4 so the kid playtest runs on it.
 - Decision (2026-12-24): The player is never named: every page that said "Lily" now says "you" (`REQ-33`, Story 11). The game is renamed הַמַּסָּע לְאֶרֶץ הַקֶּסֶם, and the window title is English ("Journey to the Land of Magic") because the OS window bar may not shape Hebrew; it is the one exception to `INV-3`. Code identifiers, docs and the Phase 2 title in this file keep "Lily". Story 11 lands before Story 4 so the kid playtest runs on it.
 - Decision (2026-12-25): Story 4's kid playtest (7-year-old, keyboard, build `6a02305`) passed 4 of 5, the `OKR-1` Passable band; item 2 (Pause Locket/Map and saving) failed because nothing in the game tells the player the pause menu exists; an `M` hint on the clue popups is logged in `deferred-work.md`. The tester dashed into the mirror rather than pushing against it, so `REQ-20` stays parked. They found Cavern 6, but its `ר` mechanic confused them; a Room 6-style HUD banner there is logged in `deferred-work.md`.
+- Decision (2026-12-25): Story 12 takes the three text fixes from Story 4's playtest (`REQ-34`–`REQ-36`): a `צ` pause-menu line on both clue popups, a Cavern 6 `ר` banner, and clue lines where the player reminds the Unicorn of a woman and Pegasus of a man they once saw. Supersedes the 2026-12-22 wording of the clue lines; the popups still name the parent.
 - Parked: `REQ-20` walk-through mirrors (Lily and Star Blocks pass through; a dash through flips without stopping; rooms replace mirror railings and block stops with solid tiles). Revisit after Story 4's kid playtest, on checklist item 1: does a child who walks into a silver mirror and sees the prompt dash?
 - Parked: Mermaid boss on a clifftop lake, trapped by the same hat; after the hat is beaten she may carry Lily down a waterfall to Room 1's Flower Pier (Lily can decline) and waits there. Phase 3 owns it.
