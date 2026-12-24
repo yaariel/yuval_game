@@ -71,7 +71,7 @@ func _run() -> void:
 	# 2. INV-3: All Story 3 vocalized Hebrew keys resolve cleanly.
 	var new_keys := [
 		"MAP_ROOM_CAVERN_4", "MAP_ROOM_CAVERN_5",
-		"CAVERN4_INTRO", "CAVERN4_VICTORY",
+		"CAVERN4_INTRO", "CAVERN4_INTRO_2", "CAVERN4_VICTORY", "CAVERN4_VICTORY_2",
 		"CLUE_STRAW_HAT_TITLE", "CLUE_STRAW_HAT_DESC",
 		"SIGN_PROMPT", "CAVERN5_HINT_SIGN",
 		"CLOUDY_PEAKS_SIGN",
@@ -282,6 +282,16 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 		await process_frame
 	_check(world.dialogue_box.is_open(), "REQ-11: Cavern4 entry pan must hand off to paused CAVERN4_INTRO dialogue")
 	_check(not player.input_enabled, "REQ-12-F1: Hazards must remain frozen while intro dialogue is open")
+	# REQ-32, REQ-32-F1, REQ-32-F2, REQ-32-F8: Pegasus's plea, then his ask to light the crystals, default colour.
+	for intro_key: String in ["CAVERN4_INTRO", "CAVERN4_INTRO_2"]:
+		_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe(intro_key),
+			"REQ-32: The intro must show %s next (got '%s')" % [intro_key, world.dialogue_box.get_current_text()])
+		_check(world.dialogue_box.text_label.get_theme_color("font_color") != world.dialogue_box.CLUE_TEXT_COLOR,
+			"REQ-32-F8: %s must use the default dialogue colour" % intro_key)
+		await _check_frozen_while_reading(player, c4, "%s page" % intro_key)
+		if intro_key == "CAVERN4_INTRO":
+			world.dialogue_box.advance()
+			await process_frame
 	world.dialogue_box.close()
 	await process_frame
 	await physics_frame
@@ -436,15 +446,19 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 
 	await process_frame
 	await process_frame
-	# REQ-28, REQ-28-F1: narrator page first, no clue yet.
-	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("CAVERN4_VICTORY"),
-		"REQ-28-F1: Victory must open with the unchanged CAVERN4_VICTORY page")
-	_check(not gs.has_clue("clue_straw_hat") and not world.clue_popup.is_open(), "REQ-28-F5: No clue before the clue line closes")
-	world.dialogue_box.advance()
-	await process_frame
+	# REQ-32-F3, REQ-32-F8: Pegasus's two victory pages first, in the default colour, no clue yet.
+	for victory_key: String in ["CAVERN4_VICTORY", "CAVERN4_VICTORY_2"]:
+		_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe(victory_key),
+			"REQ-32-F3: The victory must show %s next (got '%s')" % [victory_key, world.dialogue_box.get_current_text()])
+		_check(world.dialogue_box.text_label.get_theme_color("font_color") != world.dialogue_box.CLUE_TEXT_COLOR,
+			"REQ-32-F8: %s must use the default dialogue colour" % victory_key)
+		_check(not gs.has_clue("clue_straw_hat") and not world.clue_popup.is_open(), "REQ-28-F5: No clue before the clue line closes")
+		await _check_frozen_while_reading(player, c4, "%s page" % victory_key)
+		world.dialogue_box.advance()
+		await process_frame
 	# REQ-28-F2, REQ-28-F2a: Pegasus's clue line, in the yellow clue colour.
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_CLUE_1"),
-		"REQ-28-F2: The second victory page must be PEGASUS_CLUE_1")
+		"REQ-28-F2, REQ-32-F3: The third victory page must be PEGASUS_CLUE_1")
 	var clue_color: Color = world.dialogue_box.text_label.get_theme_color("font_color")
 	_check(clue_color == world.dialogue_box.CLUE_TEXT_COLOR,
 		"REQ-28-F2a: PEGASUS_CLUE_1 must render in DialogueBox.CLUE_TEXT_COLOR (got %s)" % str(clue_color))
@@ -473,6 +487,12 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 
 	# REQ-13 reload check: reloading Cavern 4 skips boss hazards, keeps exit open, and backfills missing clue.
 	gs.collected_clues.erase("clue_straw_hat")
+	# REQ-32-F9: go through a real save and load, not only a room re-entry.
+	var save_mgr = root.get_node("SaveManager")
+	var saved: bool = save_mgr.save_slot("slot_2")
+	var loaded: bool = save_mgr.load_slot("slot_2")
+	save_mgr.delete_slot("slot_2")
+	_check(saved and loaded, "REQ-32-F9: The rescued state must round-trip through a manual save slot")
 	world.load_room("res://scenes/world/Cavern4.tscn", "from_cavern_3")
 	await process_frame
 	await process_frame
@@ -480,7 +500,8 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 	var c4_reloaded = world.current_room
 	_check(c4_reloaded.is_rescued() and c4_reloaded.storm_hat.is_dismissed and c4_reloaded.is_skylight_exit_open(),
 		"REQ-13: Reloading Cavern4 after rescue must skip boss hazards and keep Cavern5 exit open")
-	_check(not c4_reloaded.is_camera_pan_active(), "REQ-13: Reloading Cavern4 after rescue must skip intro pan")
+	_check(not c4_reloaded.is_camera_pan_active(), "REQ-13, REQ-32-F9: Reloading Cavern4 after rescue must start no pan (neither intro nor victory)")
+	_check(not world.dialogue_box.is_open(), "REQ-32-F9: Loading a save of a rescued Cavern4 must skip both victory pages")
 	_check(c4_reloaded.is_doorway_blocked() and c4_reloaded.fallen_rocks.is_blocking() and not c4_reloaded.altar.is_away(),
 		"REQ-29-F3: Reloading Cavern4 before the Room 5 landing must keep the rocks and Pegasus on the dais")
 	_check(gs.has_clue("clue_straw_hat"), "REQ-13: Reloading Cavern4 with pegasus_flight must backfill missing clue_straw_hat")
@@ -1581,7 +1602,7 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 	_check(c4.is_rescued() and c4.is_doorway_blocked() and c4.fallen_rocks.is_blocking() and c4.fallen_rocks.visible
 		and c4.exit_to_cavern3.target_room_path.is_empty(),
 		"REQ-29-F3: Rescued but not landed above Room 5: rocks solid and ExitToCavern3 off")
-	_check(not world.dialogue_box.is_open(), "REQ-28-F6: Re-entering a rescued Cavern4 must skip the victory talk")
+	_check(not world.dialogue_box.is_open(), "REQ-28-F6, REQ-32-F9: Re-entering a rescued Cavern4 must skip the victory talk")
 	# REQ-28-F5a guard: if the room unloads while the Clue #2 popup is open, the onward line must not appear.
 	world.clue_popup.show_clue("clue_straw_hat")
 	c4._on_rescue_finished()

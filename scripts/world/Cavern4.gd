@@ -18,9 +18,11 @@ signal beam_count_changed(count: int)
 signal escalation_started
 signal victory_started
 
-const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO"]
-## Pages before the Clue #2 popup; the clue line renders yellow (DialogueBox colours `_CLUE_` keys).
-const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY", "PEGASUS_CLUE_1"]
+## Pegasus's plea, then his ask to light the three crystals (REQ-32).
+const INTRO_KEYS: Array[String] = ["CAVERN4_INTRO", "CAVERN4_INTRO_2"]
+## Pages before the Clue #2 popup: Pegasus is free and thanks Lily, gives his feather, then the clue
+## line, which renders yellow (DialogueBox colours `_CLUE_` keys) (REQ-32-F3).
+const VICTORY_KEYS: Array[String] = ["CAVERN4_VICTORY", "CAVERN4_VICTORY_2", "PEGASUS_CLUE_1"]
 ## Page after Lily closes the Clue #2 popup (REQ-28-F5a).
 const ONWARD_KEYS: Array[String] = ["PEGASUS_ONWARD"]
 ## Camera-pan holds sized for a young player to take in each shot (REQ-25, REQ-25-F1, REQ-25-F2).
