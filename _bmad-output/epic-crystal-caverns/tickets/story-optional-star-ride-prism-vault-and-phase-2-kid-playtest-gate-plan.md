@@ -3,7 +3,7 @@ title: 'Optional Star-Ride Prism Vault and Phase 2 kid-playtest gate'
 type: feature
 ticket: '4'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '66167ca62b48db83d710d91323bf4c9ec95c873d'
 route: full
 route_source: auto
