@@ -180,6 +180,7 @@ func _run() -> void:
 	room5 = world.current_room
 	var exit_to_c1 = room5.get_node_or_null("ExitToCavern1")
 	_check(exit_to_c1 != null, "Room5 must have ExitToCavern1")
+	gs.fairy_arch_unlocked = false  # Cavern 1 must unlock it on its own.
 	world._transition_cooldown = 0.0
 	player.place_at(Vector2(620.0, 224.0))
 	player.facing = 1
@@ -200,6 +201,7 @@ func _run() -> void:
 	_check(not _has_rigid_body(c1), "INV-4: Cavern1 must contain zero RigidBody2D")
 	_check(not _has_wizard_hat(c1), "Cavern1 must contain zero WizardHat spoilers")
 	_check(world.room_hud.get_banner_key().is_empty() and not world.room_hud.is_banner_visible(), "Cavern1 must show no RoomHud banner")
+	_check(gs.fairy_arch_unlocked, "Entering Cavern1 must set GameState.fairy_arch_unlocked")
 
 	# REQ-07: Cavern 1 uses a single purposeful PuzzleEmitter that passes through the crystal-glass
 	# one-way ledge (row 11, y=176) to Mirror1 (296, 216) and reflects left to the plinth (x=224).

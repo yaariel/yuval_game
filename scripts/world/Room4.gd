@@ -73,7 +73,12 @@ func _play_intro() -> void:
 	var target := Vector2(534.0, 176.0)
 	if wizard_hat != null and unicorn_cage != null:
 		target = (wizard_hat.global_position + unicorn_cage.global_position) * 0.5 + Vector2(0.0, -32.0)
-	play_camera_pan([{"target": target, "duration": 0.85, "hold": INTRO_HOLD}], Callable(), 0.65)
+	play_camera_pan([{"target": target, "duration": 0.85, "hold": INTRO_HOLD}], _show_intro_line, 0.65)
+
+
+## The Unicorn's plea is a dialogue page after the pan, like Pegasus's intro in Cavern 4.
+func _show_intro_line() -> void:
+	_show_line("UNICORN_PLEA")
 
 
 func _any_button_locked() -> bool:

@@ -710,6 +710,32 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 		and r5_arch_exit.target_room_path == "res://scenes/world/Cavern5.tscn" and r5_arch_exit.target_spawn_name == "from_room_5"
 		and not r5_arch_exit.ignore_height and r5_arch_exit.requires_interact,
 		"REQ-15-F7, REQ-30: Room5 must hold SkyReturnArch + ExitToCavern5 (Cavern5.tscn / from_room_5, ignore_height = false, requires_interact)")
+	_check(r5.get_node("SkyReturnArch").visible and r5.is_sky_arch_open(), "Room5's sky arch must show and work once Pegasus is free")
+	# Before Pegasus is free, the sky arch is invisible and intangible.
+	gs.has_pegasus_flight = false
+	world.load_room("res://scenes/world/Room5.tscn", "from_cavern_5", false)
+	await process_frame
+	await process_frame
+	await _step_physics(4)
+	var r5_locked = world.current_room
+	player.place_at(r5_locked.exit_to_cavern5.global_position + Vector2(0.0, 24.0))
+	await _step_physics(4)
+	_check(not r5_locked.get_node("SkyReturnArch").visible and not r5_locked.is_sky_arch_open()
+		and not r5_locked.sky_arch_prompt_root.visible,
+		"Room5's sky arch and its prompt must be hidden until Pegasus is free")
+	# Sent through the viewport, so the disabled exit gets it only if its gate is broken.
+	world._transition_cooldown = 0.0
+	root.push_input(_action_event("interact", true))
+	var left_locked_r5 := false
+	for _f in range(10):
+		await physics_frame
+		await process_frame
+		if world.current_room != r5_locked:
+			left_locked_r5 = true
+			break
+	root.push_input(_action_event("interact", false))
+	_check(not left_locked_r5, "ק at Room5's locked sky arch must not leave Room 5")
+	gs.has_pegasus_flight = true
 
 	# Room 1 keeps its canopy but no longer holds the return arch or the moved chests.
 	world.load_room("res://scenes/world/Room1.tscn", "start")

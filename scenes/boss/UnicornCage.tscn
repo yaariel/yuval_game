@@ -85,36 +85,6 @@ polygon = PackedVector2Array(14, -34, 16, -34, 16, 0, 14, 0)
 color = Color(1, 0.86, 0.38, 1)
 polygon = PackedVector2Array(-3, -22, 3, -22, 4, -17, 0, -14, -4, -17)
 
-[node name="PleaRoot" type="Control" parent="."]
-z_index = 10
-layout_direction = 2
-layout_mode = 3
-anchors_preset = 0
-offset_left = -168.0
-offset_top = -88.0
-offset_right = 20.0
-offset_bottom = -42.0
-mouse_filter = 2
-
-[node name="PleaPanel" type="PanelContainer" parent="PleaRoot"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_plea")
-
-[node name="PleaLabel" type="Label" parent="PleaRoot/PleaPanel"]
-custom_minimum_size = Vector2(160, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 9
-text = ""
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="FreeSparkles" type="CPUParticles2D" parent="."]
 position = Vector2(0, -18)
 emitting = false

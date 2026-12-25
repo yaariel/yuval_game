@@ -67,7 +67,7 @@ func _clamp_sign_prompt_inside_bounds(sign_node: Signpost) -> void:
 
 func _sync_fairy_arch() -> void:
 	var lit := GameState.fairy_arch_unlocked
-	# The whole arch stays hidden until the Glade lane unlocks it.
+	# The whole arch stays hidden until Cavern 1 or Room 5's fairy arch unlocks it.
 	var landmark := get_node_or_null("FairyArchLandmark") as Node2D
 	if landmark != null:
 		landmark.visible = lit

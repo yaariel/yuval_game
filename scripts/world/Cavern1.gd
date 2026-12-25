@@ -19,6 +19,8 @@ func _ready() -> void:
 
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
+	# Reaching the caverns lights Room 1's fairy arch back to Room 5.
+	GameState.fairy_arch_unlocked = true
 	if tutorial_sign != null:
 		tutorial_sign.bind_world(world)
 	if not GameState.cavern1_tutorial_played and world != null:

@@ -330,7 +330,15 @@ func _run_checks() -> void:
 			break
 	_check(not room4.is_camera_pan_active(), "REQ-06: Room4 intro pan should finish and return to Lily")
 	_check(world.player.camera.offset.length() < 0.5, "REQ-06: Camera offset must reset to ZERO after pan")
-	_check(world.player.input_enabled, "REQ-06: Player input must be restored after intro pan completes")
+	await process_frame
+	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("UNICORN_PLEA")
+		and not world.player.input_enabled,
+		"Room4 intro pan must end on the Unicorn's plea as a dialogue page, with Lily frozen")
+	world.dialogue_box.advance()
+	await process_frame
+	await process_frame
+	_check(not world.dialogue_box.is_open(), "The Unicorn's plea is a single page")
+	_check(world.player.input_enabled, "REQ-06: Player input must be restored after the intro pan and plea")
 
 	# REQ-06-F1: Re-entering Room4 skips intro pan immediately.
 	world.load_room("res://scenes/world/Room4.tscn", "from_room_3")

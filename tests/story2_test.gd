@@ -435,7 +435,7 @@ func _run_checks() -> void:
 	await process_frame
 	_check(not world.room_hud.is_banner_visible(), "RoomHud should hide Room3 hint after room_3:moon_1 is locked")
 
-	# 11. REQ-08: Room 3 -> Room 4 transition, Unicorn plea bounds, elevation-mismatch soft-lock guard, and 3-MoonButton Unicorn rescue + Dash unlock.
+	# 11. REQ-08: Room 3 -> Room 4 transition, no floating Unicorn plea, elevation-mismatch soft-lock guard, and 3-MoonButton Unicorn rescue + Dash unlock.
 	world._transition_cooldown = 0.0
 	room3.get_node("ExitToRoom4")._on_body_entered(player)
 	await process_frame
@@ -446,9 +446,8 @@ func _run_checks() -> void:
 	_check(not gs.has_unicorn_dash, "has_unicorn_dash should be false before rescuing Unicorn")
 	_check(not room4.wizard_hat.is_dismissed and not room4.unicorn_cage.is_freed,
 		"Room4 should start with active WizardHat and caged Unicorn")
-	var plea_rect: Rect2 = room4.unicorn_cage.plea_panel.get_global_rect()
-	_check(plea_rect.position.x >= 0.0 and plea_rect.end.x <= 640.0 and plea_rect.position.y >= 0.0,
-		"UnicornCage plea bubble must fit inside Room4 bounds 0..640 (got %s)" % str(plea_rect))
+	_check(room4.unicorn_cage.get_node_or_null("PleaRoot") == null,
+		"UnicornCage must have no floating plea bubble (the plea is a dialogue page after the intro pan)")
 
 	# INV-4 / REQ-04 soft-lock guard: upper-platform StarBlock3 (home_position.y=160) must NOT lock ground-floor MoonButton1 (y=224).
 	var r4_sb3 = room4.get_node("StarBlock3")

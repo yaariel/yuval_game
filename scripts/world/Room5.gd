@@ -5,7 +5,7 @@ extends RoomBase
 ## practice CrackedWalls, an elevated interactive Fairy Arch portal to Room 1,
 ## and the right doorway into Crystal Caverns 1. Above it, the Cavern 5 skylight lands Lily on a pink sky
 ## cloud (with the arch back to Cavern 5) at the start of the glade sky lane to Room 1 (REQ-15, REQ-26).
-## The sky arch only goes back to Cavern 5 on `interact` (REQ-30). Once Lily has first landed up here
+## The sky arch only goes back to Cavern 5 on `interact` (REQ-30), and is hidden and disabled until Pegasus is free. Once Lily has first landed up here
 ## (`GameState.glade_hat_flight_played`), Pegasus stands in a small rainbow on his own cloud just above the
 ## landing cloud and can be fed there (REQ-31).
 
@@ -40,12 +40,14 @@ var _fleeing_hat: Node2D = null
 @onready var sky_arch_prompt_panel: PanelContainer = get_node_or_null("SkyReturnArch/PromptRoot/PromptPanel") as PanelContainer
 @onready var sky_arch_prompt_label: Label = get_node_or_null("SkyReturnArch/PromptRoot/PromptPanel/PromptLabel") as Label
 @onready var cloud_pegasus: CloudPegasus = get_node_or_null("CloudPegasus") as CloudPegasus
+@onready var sky_return_arch: Node2D = get_node_or_null("SkyReturnArch") as Node2D
 
 
 func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(arch_prompt_root, arch_prompt_panel, arch_prompt_label, "FAIRY_ARCH_PROMPT", false)
 	Loc.configure_world_prompt(sky_arch_prompt_root, sky_arch_prompt_panel, sky_arch_prompt_label, "SKY_ARCH_PROMPT", false)
+	_sync_sky_arch()
 	if cloud_pegasus != null:
 		cloud_pegasus.pegasus_fed.connect(_on_pegasus_fed)
 	_sync_cloud_pegasus()
@@ -61,6 +63,21 @@ func on_room_entered(world: World, player: Player) -> void:
 	if GameState.current_spawn_name == SKY_LANDING_SPAWN and not GameState.glade_hat_flight_played:
 		_play_hat_flight(player)
 	_sync_cloud_pegasus()
+
+
+## The sky arch to Cavern 5 is invisible and unusable until Pegasus is free, like Room 1's fairy arch.
+## Pegasus is freed in Cavern 4, so Room 5 always reloads afterwards; syncing in _ready() is enough.
+func _sync_sky_arch() -> void:
+	var open := GameState.has_pegasus_flight
+	if sky_return_arch != null:
+		sky_return_arch.visible = open
+	if exit_to_cavern5 != null:
+		exit_to_cavern5.process_mode = Node.PROCESS_MODE_INHERIT if open else Node.PROCESS_MODE_DISABLED
+		exit_to_cavern5.set_deferred("monitoring", open)
+
+
+func is_sky_arch_open() -> bool:
+	return exit_to_cavern5 != null and exit_to_cavern5.monitoring and GameState.has_pegasus_flight
 
 
 ## REQ-31, REQ-31-F2, REQ-31-F4: Pegasus is on his cloud once Lily has first landed above Room 5.
@@ -114,7 +131,7 @@ func _process(_delta: float) -> void:
 	if arch_prompt_root != null:
 		arch_prompt_root.visible = _can_use_fairy_arch()
 	if sky_arch_prompt_root != null:
-		sky_arch_prompt_root.visible = exit_to_cavern5 != null and exit_to_cavern5.can_interact()
+		sky_arch_prompt_root.visible = is_sky_arch_open() and exit_to_cavern5.can_interact()
 
 
 func _unhandled_input(event: InputEvent) -> void:
