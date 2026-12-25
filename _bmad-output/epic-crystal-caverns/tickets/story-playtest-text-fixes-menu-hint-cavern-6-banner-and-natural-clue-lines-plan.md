@@ -3,7 +3,7 @@ title: 'Playtest text fixes: pause menu hint, Cavern 6 banner, and natural clue 
 type: feature
 ticket: '12'
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '8ae730805dcaa750a367f138c7586ce2af9652ae'
 route: oneshot
 route_source: auto
