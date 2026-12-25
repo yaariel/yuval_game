@@ -61,8 +61,11 @@ func _build_tile_layers() -> void:
 		# Sky lane (REQ-15). On-ramp row 4 (y=64), the lowest cloud: 96px above the y=160 ledge/roof
 		# and 80px above StarBlock2's top (y=144).
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 22, 27, 4)
-		# Mid cloud (y=-32) holding CloudyPeaksChest.
+		# Mid cloud (y=-32).
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 18, 26, -2)
+		# Chest cloud (y=-128) holding CloudyPeaksChest: 80px above the arrival cloud and 96px above the mid
+		# cloud, out of single-jump reach (~57px) but within Double Jump reach (~110px).
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 26, 30, -8)
 		# Arrival cloud (y=-48) at the right edge: sky_from_room_3 spawn.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 31, 39, -3)
 		# Exit cloud (y=-48) at the left edge: sky_from_room_1 spawn, leads into Room 1's sky.

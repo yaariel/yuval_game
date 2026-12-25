@@ -142,8 +142,8 @@ func _build_tile_layers() -> void:
 		# and 80px above StarBlock3's top (y=144).
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 14, 20, 4)
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 12, 19, -2)
-		# Cloud (y=-48) holding GladeCanopyChest.
-		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 24, 31, -3)
+		# Cloud (y=-64) holding GladeCanopyChest.
+		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 24, 31, -4)
 		# Arrival cloud (y=-64) at the right edge: sky_from_room_5 spawn.
 		TileKit.place_pink_cloud_platform(pink_cloud_tiles, 36, 44, -4)
 		# Exit cloud (y=-48) at the left edge: sky_from_room_3 spawn, leads into Room 3's sky.

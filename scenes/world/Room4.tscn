@@ -166,7 +166,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="GladeCanopyChest" parent="." instance=ExtResource("10_chest")]
-position = Vector2(440, -48)
+position = Vector2(440, -64)
 chest_id = "room_1:pegasus_wings_chest"
 reward_outfit_id = "wings_pegasus"
 dialogue_key = "CHEST_WINGS_PEGASUS_FOUND"

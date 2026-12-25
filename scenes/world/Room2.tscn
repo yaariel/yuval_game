@@ -104,7 +104,7 @@ position = Vector2(568, 160)
 button_key = "room_2:moon_1"
 
 [node name="CloudyPeaksChest" parent="." instance=ExtResource("9_chest")]
-position = Vector2(360, -32)
+position = Vector2(456, -128)
 chest_id = "room_1:cloud_bow_chest"
 reward_outfit_id = "cloud_bow"
 dialogue_key = "CHEST_CLOUD_BOW_FOUND"

@@ -814,8 +814,8 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 	var canopy_chest = world.current_room.get_node_or_null("GladeCanopyChest")
 	_check(canopy_chest != null and canopy_chest.chest_id == "room_1:pegasus_wings_chest"
 		and canopy_chest.reward_outfit_id == "wings_pegasus" and canopy_chest.dialogue_key == "CHEST_WINGS_PEGASUS_FOUND"
-		and canopy_chest.position == Vector2(440, -48),
-		"REQ-15-F8: Room4 GladeCanopyChest must keep id/reward/dialogue at (440, -48)")
+		and canopy_chest.position == Vector2(440, -64),
+		"REQ-15-F8: Room4 GladeCanopyChest must keep id/reward/dialogue at (440, -64)")
 	if canopy_chest != null:
 		_check(world.current_room.pink_cloud_tiles.get_cell_source_id(world.current_room.pink_cloud_tiles.local_to_map(canopy_chest.global_position + Vector2(0.0, 1.0))) != -1,
 			"REQ-15-F8: GladeCanopyChest must sit on a Room4 lane cloud")
@@ -835,8 +835,8 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 	var peaks_chest = world.current_room.get_node_or_null("CloudyPeaksChest")
 	_check(peaks_chest != null and peaks_chest.chest_id == "room_1:cloud_bow_chest"
 		and peaks_chest.reward_outfit_id == "cloud_bow" and peaks_chest.dialogue_key == "CHEST_CLOUD_BOW_FOUND"
-		and peaks_chest.position == Vector2(360, -32),
-		"REQ-15-F8: Room2 CloudyPeaksChest must keep id/reward/dialogue at (360, -32)")
+		and peaks_chest.position == Vector2(456, -128),
+		"REQ-15-F8: Room2 CloudyPeaksChest must keep id/reward/dialogue at (456, -128)")
 	if peaks_chest != null:
 		_check(world.current_room.pink_cloud_tiles.get_cell_source_id(world.current_room.pink_cloud_tiles.local_to_map(peaks_chest.global_position + Vector2(0.0, 1.0))) != -1,
 			"REQ-15-F8: CloudyPeaksChest must sit on a Room2 lane cloud")
@@ -848,6 +848,43 @@ func _test_cavern5_and_room5_landing(world, player) -> void:
 			"REQ-15-F8: CloudyPeaksChest must show CHEST_CLOUD_BOW_FOUND")
 		world.dialogue_box.close()
 		await process_frame
+	# The chest cloud (y=-128) needs a Double Jump from a cloud: a single jump from the arrival cloud
+	# (y=-48) falls short, and a Double Jump drifting left lands on it.
+	_check(gs.has_pegasus_flight, "Room2 chest-cloud reach checks need pegasus_flight")
+	var r2_single: Dictionary = await _physics_jump(world, player, Vector2(504.0, -48.0), -1, false, false)
+	_check(r2_single["on_start"] and r2_single["min_y"] > -128.0 and not is_equal_approx(r2_single["landed_y"], -128.0),
+		"Room2 chest cloud must be out of single-jump reach from the arrival cloud (min_y=%.1f, landed=%.1f)" % [r2_single["min_y"], r2_single["landed_y"]])
+	var r2_mid: Dictionary = await _physics_jump(world, player, Vector2(424.0, -32.0), 0, false, false)
+	_check(r2_mid["on_start"] and r2_mid["min_y"] > -128.0,
+		"Room2 chest cloud must be out of single-jump reach from the mid cloud (min_y=%.1f)" % r2_mid["min_y"])
+	# Double Jump straight up from the mid cloud's right end (x 416..432 lies under the chest cloud): the 96px case.
+	var r2_mid_double: Dictionary = await _physics_jump(world, player, Vector2(424.0, -32.0), 0, false, true)
+	_check(r2_mid_double["on_start"] and absf(r2_mid_double["landed_y"] - (-128.0)) < 2.0,
+		"Room2 chest cloud must be reachable with a Double Jump from the mid cloud (landed=%.1f)" % r2_mid_double["landed_y"])
+	# Double Jump from the arrival cloud, steering left only until Lily is over the chest cloud's middle.
+	player.place_at(Vector2(504.0, -48.0))
+	await _step_physics(4)
+	Input.action_press("move_left")
+	Input.action_press("jump")
+	var arrival_landed_y := INF
+	for i in range(70):
+		await physics_frame
+		if player.global_position.x <= 460.0:
+			Input.action_release("move_left")
+		if i == 17:
+			Input.action_release("jump")
+		elif i == 19:
+			Input.action_press("jump")
+		elif i == 34:
+			Input.action_release("jump")
+		if i > 22 and player.is_on_floor():
+			arrival_landed_y = player.global_position.y
+			break
+	Input.action_release("jump")
+	Input.action_release("move_left")
+	await physics_frame
+	_check(absf(arrival_landed_y - (-128.0)) < 2.0 and player.global_position.x > 424.0 and player.global_position.x < 488.0,
+		"Room2 chest cloud must be reachable with a Double Jump from the arrival cloud (landed y=%.1f x=%.1f)" % [arrival_landed_y, player.global_position.x])
 	# An old save that already opened the chest keeps it open in its new room.
 	world.load_room("res://scenes/world/Room2.tscn", "from_room_1")
 	await process_frame
