@@ -301,6 +301,20 @@ func on_room_entered(world: World, player: Player) -> void:
 	_active_player = player
 
 
+## Plays a one-time dialogue (room intro, tutorial). `mark_seen` runs, and the game autosaves, only once
+## the last page closes: quitting or loading partway leaves the scene unseen, so it plays again.
+func _play_one_time_dialogue(keys: Array[String], mark_seen: Callable) -> void:
+	var p := _get_active_player()
+	if p != null:
+		p.set_input_enabled(false)
+	_world.show_dialogue.call_deferred(keys, _finish_one_time_scene.bind(mark_seen))
+
+
+func _finish_one_time_scene(mark_seen: Callable) -> void:
+	mark_seen.call()
+	SaveManager.save_autosave()
+
+
 ## Shared single-source helper for world-space AABB of a RectangleShape2D CollisionShape2D.
 static func get_rect_shape_bounds(shape_node: CollisionShape2D, fallback: Rect2) -> Rect2:
 	if shape_node != null and shape_node.shape is RectangleShape2D:

@@ -85,9 +85,7 @@ func on_room_entered(world: World, player: Player) -> void:
 	if flower_pier != null:
 		flower_pier.bind_world(world)
 	if not GameState.intro_played and world != null:
-		GameState.intro_played = true
-		player.set_input_enabled(false)
-		world.show_dialogue.call_deferred(INTRO_KEYS)
+		_play_one_time_dialogue(INTRO_KEYS, func() -> void: GameState.intro_played = true)
 
 
 func _process(_delta: float) -> void:

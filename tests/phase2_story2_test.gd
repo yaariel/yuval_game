@@ -1227,11 +1227,12 @@ func _test_story6_cavern1_tutorial(world, player, gs) -> void:
 	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CAVERN1_TUTORIAL_1"),
 		"REQ-23: first Cavern1 entry must open CAVERN1_TUTORIAL_1")
 	_check(not player.input_enabled, "REQ-23: Lily's input must be disabled while the Cavern1 tutorial is open")
-	_check(gs.cavern1_tutorial_played, "REQ-23: entering Cavern1 must set cavern1_tutorial_played")
+	_check(not gs.cavern1_tutorial_played, "REQ-23: the Cavern1 tutorial must stay unseen until it closes")
 	var pages = await _story6_read_pages(world)
 	await process_frame
 	_check(pages == _story6_texts(["CAVERN1_TUTORIAL_1"]), "REQ-23: Cavern1 tutorial must be exactly one page, got %s" % str(pages))
 	_check(not dbox.is_open() and player.input_enabled, "REQ-23: closing the Cavern1 tutorial must return input")
+	_check(gs.cavern1_tutorial_played, "REQ-23: closing the Cavern1 tutorial must set cavern1_tutorial_played")
 	_check(not world.room_hud.is_banner_visible(), "Cavern1 must still show no RoomHud banner after the tutorial closes")
 	await _story6_load(world, "res://scenes/world/Cavern1.tscn", "from_room_5")
 	_check(not dbox.is_open() and player.input_enabled, "REQ-23-F1: re-entering Cavern1 must skip the tutorial")

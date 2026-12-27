@@ -78,7 +78,8 @@ func _play_intro() -> void:
 
 ## The Unicorn's plea is a dialogue page after the pan, like Pegasus's intro in Cavern 4.
 func _show_intro_line() -> void:
-	_show_line("UNICORN_PLEA")
+	var lines: Array[String] = ["UNICORN_PLEA"]
+	_show_intro_dialogue(lines)
 
 
 func _any_button_locked() -> bool:

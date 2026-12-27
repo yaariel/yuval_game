@@ -5,8 +5,9 @@ extends RoomBase
 ## A subclass supplies its puzzle and visuals; BossRoom owns the common flow:
 ##   1. `_ready()` -> `_init_rescue_state()`: if the rescue already happened (ability owned), the
 ##      subclass restores its post-rescue look via `_apply_rescued_state()`.
-##   2. First entry plays the intro once (`_should_play_intro()` / `_play_intro()`), marked as the
-##      "<room_id>:intro" cutscene. Re-entering an already rescued room grants a missing clue.
+##   2. First entry plays the intro once (`_should_play_intro()` / `_play_intro()`). It is marked as the
+##      "<room_id>:intro" cutscene when its dialogue closes, so quitting partway replays it.
+##      Re-entering an already rescued room grants a missing clue.
 ##   3. The puzzle calls `_complete_rescue(dialogue_keys)`: unlocks `rescue_ability_id`, emits `rescued`,
 ##      plays the rescue dialogue with Lily frozen, then grants `rescue_clue_id` and calls `_on_rescue_finished()`.
 
@@ -44,8 +45,19 @@ func on_room_entered(world: World, player: Player) -> void:
 			GameState.collect_clue(rescue_clue_id)
 		return
 	if _should_play_intro():
-		GameState.mark_cutscene_seen(room_id, "intro")
 		_play_intro()
+
+
+## Shows the creature's plea at the end of the intro and marks the intro seen when it closes.
+func _show_intro_dialogue(keys: Array[String]) -> void:
+	if _world != null:
+		_world.show_dialogue(keys, _finish_intro)
+	else:
+		_finish_intro()
+
+
+func _finish_intro() -> void:
+	_finish_one_time_scene(GameState.mark_cutscene_seen.bind(room_id, "intro"))
 
 
 ## Unlocks the ability and plays the rescue dialogue; the clue follows when the dialogue ends.
@@ -99,9 +111,9 @@ func _should_play_intro() -> bool:
 	return not GameState.has_seen_cutscene(room_id, "intro")
 
 
-## Plays the intro (typically a camera pan). Called at most once per save.
+## Plays the intro (typically a camera pan ending in `_show_intro_dialogue()`, which marks it seen).
 func _play_intro() -> void:
-	pass
+	_finish_intro()
 
 
 ## Called after the clue is granted at the end of the rescue dialogue.

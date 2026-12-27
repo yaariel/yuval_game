@@ -297,7 +297,7 @@ func _run_checks() -> void:
 	_check(room4.is_camera_pan_active(), "REQ-06: First entry into Room4 must start boss intro camera pan")
 	_check(not world.player.input_enabled, "REQ-06: Player input and WizardHat hazards must freeze during Room4 intro pan")
 	_check(not world.dialogue_box.is_open(), "REQ-06: Room4 intro pan must show zero text/dialogue")
-	_check(gs.has_seen_cutscene("room_4", "intro"), "REQ-06: Room4 intro pan must mark 'room_4:intro' seen")
+	_check(not gs.has_seen_cutscene("room_4", "intro"), "REQ-06: Room4 intro must stay unseen until its plea closes")
 
 	# Verify WizardHat does not fire during pan and camera center stays inside camera_bounds while framing WizardHat & UnicornCage.
 	var pan_zaps: Array[bool] = []
@@ -338,6 +338,7 @@ func _run_checks() -> void:
 	await process_frame
 	await process_frame
 	_check(not world.dialogue_box.is_open(), "The Unicorn's plea is a single page")
+	_check(gs.has_seen_cutscene("room_4", "intro"), "REQ-06: Closing the plea must mark 'room_4:intro' seen")
 	_check(world.player.input_enabled, "REQ-06: Player input must be restored after the intro pan and plea")
 
 	# REQ-06-F1: Re-entering Room4 skips intro pan immediately.

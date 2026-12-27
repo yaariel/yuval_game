@@ -114,8 +114,7 @@ func _play_intro() -> void:
 
 
 func _show_intro_line() -> void:
-	if _world != null:
-		_world.show_dialogue(INTRO_KEYS)
+	_show_intro_dialogue(INTRO_KEYS)
 
 
 # --- Beam bookkeeping -------------------------------------------------------------------------

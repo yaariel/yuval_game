@@ -24,9 +24,7 @@ func on_room_entered(world: World, player: Player) -> void:
 	if tutorial_sign != null:
 		tutorial_sign.bind_world(world)
 	if not GameState.cavern1_tutorial_played and world != null:
-		GameState.cavern1_tutorial_played = true
-		player.set_input_enabled(false)
-		world.show_dialogue.call_deferred(TUTORIAL_DIALOGUE_KEYS)
+		_play_one_time_dialogue(TUTORIAL_DIALOGUE_KEYS, func() -> void: GameState.cavern1_tutorial_played = true)
 
 
 func _build_tile_layers() -> void:
