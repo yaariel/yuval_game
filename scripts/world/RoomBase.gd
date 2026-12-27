@@ -301,6 +301,16 @@ func on_room_entered(world: World, player: Player) -> void:
 	_active_player = player
 
 
+## Shifts a world prompt that would leave the room's camera bounds back inside, with a small margin.
+func clamp_prompt_inside_bounds(prompt_root: Control, margin: float = 4.0) -> void:
+	if prompt_root == null:
+		return
+	var bounds := Rect2(camera_bounds).grow(-margin)
+	var rect := prompt_root.get_global_rect()
+	var shift := (bounds.position - rect.position).max(Vector2.ZERO) + (bounds.end - rect.end).min(Vector2.ZERO)
+	prompt_root.position += shift
+
+
 ## Shows a single dialogue line (e.g. a creature's "thanks" after being fed) if a World is bound.
 func show_line(key: String) -> void:
 	if _world != null:

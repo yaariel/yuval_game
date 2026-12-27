@@ -35,8 +35,9 @@ func _ready() -> void:
 		func() -> bool: return GameState.fairy_arch_unlocked)
 	arch_zone.used.connect(use_fairy_arch_return)
 	_hide_signpost_art(flower_pier)
-	_clamp_sign_prompt_inside_bounds(flower_pier)
-	_clamp_sign_prompt_inside_bounds(cloudy_peaks_sign)
+	for sign_node: Signpost in [flower_pier, cloudy_peaks_sign]:
+		if sign_node != null:
+			clamp_prompt_inside_bounds(sign_node.prompt_root)
 
 
 ## The pier's own visuals are the dock; the signpost stays as an invisible interaction trigger.
@@ -47,22 +48,6 @@ func _hide_signpost_art(sign_node: Signpost) -> void:
 		var node := sign_node.get_node_or_null(part) as CanvasItem
 		if node != null:
 			node.visible = false
-
-
-func _clamp_sign_prompt_inside_bounds(sign_node: Signpost) -> void:
-	if sign_node == null or sign_node.prompt_root == null:
-		return
-	var pr := sign_node.prompt_root
-	var left_world := sign_node.global_position.x + pr.offset_left
-	if left_world < float(camera_bounds.position.x) + 4.0:
-		var shift := (float(camera_bounds.position.x) + 4.0) - left_world
-		pr.offset_left += shift
-		pr.offset_right += shift
-	var top_world := sign_node.global_position.y + pr.offset_top
-	if top_world < float(camera_bounds.position.y) + 4.0:
-		var shift_y := (float(camera_bounds.position.y) + 4.0) - top_world
-		pr.offset_top += shift_y
-		pr.offset_bottom += shift_y
 
 
 func _sync_fairy_arch() -> void:

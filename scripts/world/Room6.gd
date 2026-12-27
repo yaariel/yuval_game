@@ -34,6 +34,7 @@ func _ready() -> void:
 	# StarBlockB can be pushed in front of either: grabbing it must win over reading or leaving.
 	return_zone.yields_to_star_blocks = true
 	shrine_sign.interact_zone.yields_to_star_blocks = true
+	clamp_prompt_inside_bounds(($StarTrailChest as TreasureChest).prompt_root)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if GameState.is_moon_button_locked(BUTTON_2_KEY) and wizard_hat != null:
 		wizard_hat.dismiss(true)
