@@ -10,7 +10,7 @@ signal chest_opened(dialogue_key: String)
 @export var reward_texture: Texture2D = null
 @export var dialogue_key: String = "CHEST_CROWN_FOUND"
 
-var _player_inside: Player = null
+var interact_zone: InteractZone = null
 var _opened: bool = false
 
 @onready var closed_visual: Node2D = $ClosedVisual
@@ -29,24 +29,12 @@ func _ready() -> void:
 	_setup_burst()
 	_opened = GameState.is_chest_opened(chest_id)
 	_sync_visuals(false)
-	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
+	interact_zone = InteractZone.attach(self, self, prompt_root, func() -> bool: return not _opened)
+	interact_zone.used.connect(open_chest)
 
 
 func is_opened() -> bool:
 	return _opened
-
-
-func _process(_delta: float) -> void:
-	prompt_root.visible = (not _opened) and _player_inside != null and _player_inside.input_enabled and _player_inside.state == Player.State.IDLE_RUN
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _opened or _player_inside == null or not _player_inside.input_enabled or _player_inside.state != Player.State.IDLE_RUN:
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		open_chest()
 
 
 func open_chest() -> void:
@@ -59,7 +47,7 @@ func open_chest() -> void:
 			push_warning("TreasureChest '%s': unknown reward_outfit_id '%s'" % [chest_id, reward_outfit_id])
 		else:
 			GameState.unlock_outfit(reward_outfit_id)
-	prompt_root.visible = false
+	interact_zone.refresh()
 	_sync_visuals(true)
 	SfxPlayer.play("chest_open")
 	if not dialogue_key.is_empty():
@@ -101,14 +89,3 @@ func _setup_burst() -> void:
 	m.color_ramp = OutfitCatalog.make_fade_ramp(Color(1, 0.96, 0.65, 1), Color(1, 0.96, 0.65, 0))
 	burst.process_material = m
 	burst.emitting = false
-
-
-func _on_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_inside = body
-		prompt_label.text = Loc.tr_safe("CHEST_PROMPT")
-
-
-func _on_body_exited(body: Node2D) -> void:
-	if body == _player_inside:
-		_player_inside = null

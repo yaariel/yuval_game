@@ -87,13 +87,6 @@ func _finish_rescue_dialogue() -> void:
 	_on_rescue_finished()
 
 
-## Shows a single dialogue line (e.g. the creature's "thanks" after being fed) if a World is bound.
-func _show_line(key: String) -> void:
-	if _world != null:
-		var lines: Array[String] = [key]
-		_world.show_dialogue(lines)
-
-
 # --- Virtual hooks ----------------------------------------------------------------------------
 
 ## Whether the rescue already happened before this room instance loaded.

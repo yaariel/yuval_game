@@ -151,7 +151,7 @@ func _run() -> void:
 		"Room5: Standing at interactive Fairy Arch must NOT auto-teleport before interact is pressed")
 	_check(fairy_prompt.visible,
 		"Room5: Standing at elevated Fairy Arch must show PromptRoot")
-	room5._unhandled_input(_action_event("interact", true))
+	room5.arch_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_1",
@@ -171,7 +171,7 @@ func _run() -> void:
 		and r1_dress_mirror.prompt_label.text != Loc.tr_safe("CRYSTAL_MIRROR_PROMPT"),
 		"REQ-19-F3: Room1 DressUpMirror must keep MIRROR_PROMPT (got '%s')" % r1_dress_mirror.prompt_label.text)
 	world._transition_cooldown = 0.0
-	r1_room._unhandled_input(_action_event("interact", true))
+	r1_room.arch_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	await physics_frame
@@ -486,7 +486,7 @@ func _run() -> void:
 		await physics_frame
 	_check(player.global_position.x >= 470.0 and absf(player.global_position.y - 128.0) < 2.0 and player.is_on_floor(),
 		"REQ-10: Lily must reach Cavern2 MidCavernChest on upper balcony via real-physics platforming (pos=%s)" % str(player.global_position))
-	mid_chest._unhandled_input(_action_event("interact", true))
+	mid_chest.interact_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(gs.is_chest_opened("cavern_2:crystal_palette_chest"), "MidCavernChest must persist opened in GameState")
 	_check(gs.unlocked_outfits.has("palette_crystal"), "MidCavernChest must unlock palette_crystal")
@@ -1265,7 +1265,7 @@ func _test_story6_tutorial_signs(world, player) -> void:
 		var sign_prompt_rect: Rect2 = sign_node.prompt_root.get_global_rect()
 		_check(Rect2(room.camera_bounds).encloses(sign_prompt_rect),
 			"REQ-27: %s TutorialSign prompt %s must stay inside camera_bounds %s" % [room.room_id, str(sign_prompt_rect), str(room.camera_bounds)])
-		sign_node._unhandled_input(_action_event("interact", true))
+		sign_node.interact_zone._unhandled_input(_action_event("interact", true))
 		await process_frame
 		var pages = await _story6_read_pages(world)
 		_check(pages == _story6_texts(c[2]), "REQ-27: %s sign must play %s in order, got %s" % [room.room_id, str(c[2]), str(pages)])

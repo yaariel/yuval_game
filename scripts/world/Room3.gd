@@ -8,7 +8,7 @@ const BUTTON_KEY := "room_3:moon_1"
 const SHRINE_ROOM_ID := "room_6"
 const SHRINE_SPAWN_NAME := "from_room_3"
 
-var _player_at_shrine: Player = null
+var shrine_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -27,9 +27,9 @@ func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(shrine_badge_root, shrine_badge_panel, shrine_badge_label, "SHRINE_OPTIONAL_BADGE", true)
 	Loc.configure_world_prompt(shrine_prompt_root, shrine_prompt_panel, shrine_prompt_label, "SHRINE_ENTER_PROMPT", false)
-	if star_shrine_arch != null:
-		star_shrine_arch.body_entered.connect(_on_shrine_body_entered)
-		star_shrine_arch.body_exited.connect(_on_shrine_body_exited)
+	shrine_zone = InteractZone.attach(self, star_shrine_arch, shrine_prompt_root,
+		func() -> bool: return GameState.is_moon_button_locked(BUTTON_KEY))
+	shrine_zone.used.connect(enter_star_shrine)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if GameState.is_moon_button_locked(BUTTON_KEY) and wizard_hat != null:
 		wizard_hat.dismiss(true)
@@ -41,28 +41,10 @@ func get_active_banner_key() -> String:
 	return banner_key
 
 
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-
-
 func _process(_delta: float) -> void:
 	var p := _get_active_player()
-	var hat_banished := GameState.is_moon_button_locked(BUTTON_KEY)
 	if shrine_badge_root != null:
 		shrine_badge_root.visible = (p == null or p.input_enabled)
-	if shrine_prompt_root != null:
-		shrine_prompt_root.visible = hat_banished and _player_at_shrine != null and _player_at_shrine.input_enabled and _player_at_shrine.state == Player.State.IDLE_RUN
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if _player_at_shrine == null or not _player_at_shrine.input_enabled or _player_at_shrine.state != Player.State.IDLE_RUN:
-		return
-	if not GameState.is_moon_button_locked(BUTTON_KEY):
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		enter_star_shrine()
 
 
 func enter_star_shrine() -> bool:
@@ -73,20 +55,6 @@ func enter_star_shrine() -> bool:
 			SfxPlayer.play("teleport")
 			return true
 	return false
-
-
-func _on_shrine_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_at_shrine = body as Player
-		if shrine_prompt_root != null:
-			shrine_prompt_root.visible = GameState.is_moon_button_locked(BUTTON_KEY) and _player_at_shrine.input_enabled and _player_at_shrine.state == Player.State.IDLE_RUN
-
-
-func _on_shrine_body_exited(body: Node2D) -> void:
-	if body == _player_at_shrine:
-		_player_at_shrine = null
-		if shrine_prompt_root != null:
-			shrine_prompt_root.visible = false
 
 
 func _on_moon_button_locked(button_key: String) -> void:

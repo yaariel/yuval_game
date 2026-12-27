@@ -301,6 +301,13 @@ func on_room_entered(world: World, player: Player) -> void:
 	_active_player = player
 
 
+## Shows a single dialogue line (e.g. a creature's "thanks" after being fed) if a World is bound.
+func show_line(key: String) -> void:
+	if _world != null:
+		var lines: Array[String] = [key]
+		_world.show_dialogue(lines)
+
+
 ## Plays a one-time dialogue (room intro, tutorial). `mark_seen` runs, and the game autosaves, only once
 ## the last page closes: quitting or loading partway leaves the scene unseen, so it plays again.
 func _play_one_time_dialogue(keys: Array[String], mark_seen: Callable) -> void:

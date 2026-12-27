@@ -260,16 +260,16 @@ func _run_checks() -> void:
 
 	# Freed Unicorn is interactable: feeding plays crunch_bite SFX and opens "Yummy! Thanks!" dialogue.
 	var unicorn_cage = room4.get_node("UnicornCage")
-	unicorn_cage._on_interact_body_entered(player)
+	unicorn_cage.feeder.enter(player)
 	await process_frame
 	_check(unicorn_cage.feed_prompt_root.visible, "Freed Unicorn should show feed prompt when Lily stands nearby")
-	unicorn_cage._unhandled_input(_action_event("interact", true))
+	unicorn_cage.feeder._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(sfx.last_played == "crunch_bite", "Feeding the Unicorn should play crunch_bite SFX")
 	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("UNICORN_FEED_THANKS"),
 		"Feeding the Unicorn should open Hebrew 'Yummy! Thanks!' dialogue")
 	dbox._unhandled_input(_action_event("interact", true))
-	unicorn_cage._on_interact_body_exited(player)
+	unicorn_cage.feeder.exit(player)
 	await process_frame
 	await process_frame
 	_check(not dbox.is_open() and player.input_enabled, "Closing Unicorn feed dialogue should re-enable player input")
@@ -368,8 +368,8 @@ func _run_checks() -> void:
 	_check(not gs.fairy_arch_unlocked, "Room 5 FairyArch must start locked")
 	# Interact at FairyArchVisual -> sets fairy_arch_unlocked, plays teleport SFX, returns to Room 1 lit arch!
 	world._transition_cooldown = 0.0
-	room5._on_arch_body_entered(player)
-	room5._unhandled_input(_action_event("interact", true))
+	room5.arch_zone.enter(player)
+	room5.arch_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(gs.fairy_arch_unlocked == true, "Interacting with Room 5 FairyArch must set fairy_arch_unlocked = true")
@@ -407,15 +407,15 @@ func _run_checks() -> void:
 	_check(sfx.last_played == "wall_shatter", "Shattering CrackedWall should play wall_shatter SFX")
 
 	# Open visible SunflowerChest behind wall.
-	bt_chest._on_body_entered(player)
-	bt_chest._unhandled_input(_action_event("interact", true))
+	bt_chest.interact_zone.enter(player)
+	bt_chest.interact_zone._unhandled_input(_action_event("interact", true))
 	_check(bt_chest.is_opened() and gs.unlocked_outfits.has("outfit_sunflower"),
 		"Opening Room2 SunflowerChest must unlock outfit_sunflower")
 	_check(sfx.last_played == "chest_open", "Opening SunflowerChest should play chest_open SFX")
 	_check(dbox.is_open() and dbox.get_current_text() == Loc.tr_safe("CHEST_SUNFLOWER_FOUND"),
 		"Opening SunflowerChest should show Hebrew CHEST_SUNFLOWER_FOUND dialogue")
 	dbox._unhandled_input(_action_event("interact", true))
-	bt_chest._on_body_exited(player)
+	bt_chest.interact_zone.exit(player)
 	await process_frame
 
 	# Leave & re-enter Room 2 -> wall remains absent, chest remains opened.
@@ -432,8 +432,8 @@ func _run_checks() -> void:
 	world.load_room("res://scenes/world/Room1.tscn", "from_room_2")
 	await process_frame
 	var mirror = world.current_room.get_node("DressUpMirror")
-	mirror._on_body_entered(player)
-	mirror._unhandled_input(_action_event("interact", true))
+	mirror.interact_zone.enter(player)
+	mirror.interact_zone._unhandled_input(_action_event("interact", true))
 	_check(panel.is_open(), "Room1 DressUpMirror should open DressUpPanel")
 	var equipped_btn: Button = null
 	for btn in panel._option_buttons.get("head_id", []):
@@ -449,7 +449,7 @@ func _run_checks() -> void:
 	_check(head_acc.visible and head_acc.texture == load("res://assets/sprites/sunflower_wreath.png"),
 		"AD-4: Equipping outfit_sunflower must update Player HeadSocket/Accessory live to sunflower_wreath.png")
 	panel._unhandled_input(_action_event("interact", true))
-	mirror._on_body_exited(player)
+	mirror.interact_zone.exit(player)
 
 	world.queue_free()
 	await process_frame

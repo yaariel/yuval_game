@@ -220,10 +220,10 @@ func _close_modals(world) -> void:
 	await physics_frame
 
 
-## Presses `interact` through the room's own input handler and waits for the transition.
-func _press_room_interact(world, room) -> void:
+## Presses `interact` for real (any zone may take it) and waits for the transition.
+func _press_room_interact(world) -> void:
 	world._transition_cooldown = 0.0
-	room._unhandled_input(_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	await _step_physics(4)
@@ -247,7 +247,7 @@ func _test_cavern3_vault_arch(world, player, gs) -> void:
 	await _step_physics(3)
 	await process_frame
 	_check(not c3.get_node("VaultArch/PromptRoot").visible, "REQ-16-F3: Vault prompt must stay hidden before Cavern 3 is solved")
-	await _press_room_interact(world, c3)
+	await _press_room_interact(world)
 	_check(world.current_room == c3 and not c3.use_vault_arch(),
 		"REQ-16-F3: The vault arch must refuse entry before Cavern 3 is solved")
 
@@ -266,7 +266,7 @@ func _test_cavern3_vault_arch(world, player, gs) -> void:
 	for path in ["VaultArch/PromptRoot", "VaultArch/OptionalBadgeRoot"]:
 		var ctl: Control = c3.get_node(path)
 		_check(bounds.encloses(Rect2(ctl.global_position, ctl.size)), "Cavern3 %s must stay inside camera_bounds" % path)
-	await _press_room_interact(world, c3)
+	await _press_room_interact(world)
 	_check(world.current_room != null and world.current_room.room_id == "cavern_6" and gs.current_spawn_name == "from_cavern_3",
 		"REQ-16-F3: ק at the solved vault arch must load cavern_6 at from_cavern_3")
 	_check(player.global_position.distance_to(Vector2(56, 288)) < 2.0, "REQ-16-F3: Lily must arrive at (56,288) (got %s)" % str(player.global_position))
@@ -280,7 +280,7 @@ func _test_cavern3_vault_arch(world, player, gs) -> void:
 	player.place_at(Vector2(88, 288))
 	await _step_physics(2)
 	await process_frame
-	c6.get_node("VaultSign")._unhandled_input(_action_event("interact"))
+	c6.get_node("VaultSign").interact_zone._unhandled_input(_action_event("interact"))
 	await process_frame
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("VAULT_SIGN_OPTIONAL"),
 		"REQ-16-F3: The vault sign must show VAULT_SIGN_OPTIONAL")
@@ -866,7 +866,7 @@ func _test_airlock(world, player, gs) -> void:
 	_check(absf(player.global_position.y - TREASURE_FLOOR_Y) < 1.0 and player.global_position.x < 384.0,
 		"REQ-16: Lily must walk through open door B into the treasure room (pos=%s)" % str(player.global_position))
 	await process_frame
-	chest._unhandled_input(_action_event("interact"))
+	chest.interact_zone._unhandled_input(_action_event("interact"))
 	await process_frame
 	_check(chest.is_opened() and gs.unlocked_outfits.has("trail_prism") and gs.is_chest_opened("cavern_6:prism_chest"),
 		"REQ-16: Opening PrismChest must unlock trail_prism")
@@ -876,7 +876,7 @@ func _test_airlock(world, player, gs) -> void:
 
 	# Leave through the treasure-room return arch.
 	await _walk(player, "move_left", 120, func() -> bool: return c6.get_usable_arch() == c6.get_node("TreasureArch"))
-	await _press_room_interact(world, c6)
+	await _press_room_interact(world)
 	_check(world.current_room.room_id == "cavern_3" and gs.current_spawn_name == "from_cavern_6",
 		"REQ-16-F3: TreasureArch must load Cavern 3 at from_cavern_6")
 
@@ -884,7 +884,7 @@ func _test_airlock(world, player, gs) -> void:
 # --- Later visit: the puzzle resets, the entry arch works -----------------------------------------
 
 func _test_revisit(world, player, gs) -> void:
-	await _press_room_interact(world, world.current_room)
+	await _press_room_interact(world)
 	var c6 = world.current_room
 	_check(c6.room_id == "cavern_6", "Re-entering the vault must load cavern_6")
 	await _step_physics(4)
@@ -899,7 +899,7 @@ func _test_revisit(world, player, gs) -> void:
 	await _walk(player, "move_left", 60, func() -> bool: return c6.get_usable_arch() == c6.get_node("EntryArch"))
 	await process_frame
 	_check(c6.get_node("EntryArch/PromptRoot").visible, "REQ-16-F3: EntryArch prompt must show when Lily stands in it")
-	await _press_room_interact(world, c6)
+	await _press_room_interact(world)
 	_check(world.current_room.room_id == "cavern_3" and gs.current_spawn_name == "from_cavern_6",
 		"REQ-16-F3: EntryArch must load Cavern 3 at from_cavern_6")
 
@@ -914,7 +914,7 @@ func _test_reward_equips(world, player, gs) -> void:
 	player.place_at(mirror.global_position)
 	await _step_physics(3)
 	await process_frame
-	mirror._unhandled_input(_action_event("interact"))
+	mirror.interact_zone._unhandled_input(_action_event("interact"))
 	await process_frame
 	_check(world.dress_up_panel.is_open(), "REQ-16-F3: Room 1's Dress-Up Mirror must open the Dress-Up panel")
 	var prism_btn: Button = null

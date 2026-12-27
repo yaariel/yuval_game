@@ -529,15 +529,15 @@ func _test_cavern4_pegasus_boss(world, player, gs) -> void:
 		"Lily must be able to stand on top of PegasusAltar's one-way platform (y=%s)" % str(player.global_position.y))
 
 	var sfx = root.get_node("SfxPlayer")
-	altar._on_interact_body_entered(player)
+	altar.feeder.enter(player)
 	await process_frame
 	_check(altar.feed_prompt_root.visible, "Rescued Pegasus should show feed prompt when Lily stands nearby")
-	altar._unhandled_input(_action_event("interact", true))
+	altar.feeder._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(sfx.last_played == "crunch_bite", "Feeding Pegasus should play crunch_bite SFX")
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_FEED_THANKS"),
 		"Feeding Pegasus should open Hebrew 'Yummy! Thanks!' dialogue")
-	altar._on_interact_body_exited(player)
+	altar.feeder.exit(player)
 	world.dialogue_box.close()
 	await process_frame
 	await process_frame
@@ -1379,7 +1379,7 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 	await _step_physics(4)
 	await process_frame
 	_check(r5_arch.can_interact() and r5.sky_arch_prompt_root.visible, "REQ-30-F2: Standing in the sky arch must show its prompt")
-	r5_arch._unhandled_input(_action_event("interact", true))
+	r5_arch.interact_zone._unhandled_input(_action_event("interact", true))
 	var back_in_c5 := false
 	for _f in range(10):
 		await physics_frame
@@ -1826,7 +1826,7 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 		"REQ-31-F5: Standing by Pegasus on the cloud must show PEGASUS_FEED_PROMPT")
 	_check(not r5.sky_arch_prompt_root.visible, "REQ-31-F0: The arch prompt must stay hidden at Pegasus's cloud")
 	var sfx = root.get_node("SfxPlayer")
-	cp._unhandled_input(_action_event("interact", true))
+	cp.feeder._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(sfx.last_played == "crunch_bite" and world.dialogue_box.is_open()
 		and world.dialogue_box.get_current_text() == Loc.tr_safe("PEGASUS_FEED_THANKS"),
@@ -1853,7 +1853,7 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 		and r5.sky_arch_prompt_label.text == Loc.tr_safe("SKY_ARCH_PROMPT"),
 		"REQ-30-F2: Standing in the sky arch must show SKY_ARCH_PROMPT")
 	# Other keys do nothing; only ק goes.
-	arch._unhandled_input(_action_event("jump", true))
+	arch.interact_zone._unhandled_input(_action_event("jump", true))
 	await process_frame
 	_check(world.current_room == r5, "REQ-30: Only ק may take the sky arch")
 
@@ -1873,13 +1873,13 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 		"REQ-31-F3: After the landing, Cavern 4's dais must be empty")
 	_check(c4.skylight_glow != null and not c4.skylight_glow.visible,
 		"Visual: once Pegasus is outside, Cavern 4's skylight rainbow must be gone")
-	c4.altar._on_interact_body_entered(player)
+	c4.altar.feeder.enter(player)
 	await process_frame
 	_check(not c4.altar.feed_prompt_root.visible, "REQ-31-F3: The empty dais must not offer feeding")
-	c4.altar._unhandled_input(_action_event("interact", true))
+	c4.altar.feeder._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(not world.dialogue_box.is_open(), "REQ-31-F3: Pressing ק at the empty dais must do nothing")
-	c4.altar._on_interact_body_exited(player)
+	c4.altar.feeder.exit(player)
 	player.place_at(c4.get_spawn_position("from_cavern_3"))
 	await _step_physics(4)
 	_check(await _story9_walk_left(world, player, 90), "REQ-29-F2: With the rocks cleared, walking left must reach Cavern 3")

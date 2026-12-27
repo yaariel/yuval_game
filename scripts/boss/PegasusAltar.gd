@@ -21,7 +21,7 @@ var _converged_emitted: bool = false
 var _rescued: bool = false
 ## True once Pegasus has "caught up" with Lily on Room 5's clouds: the dais stays empty (REQ-31-F3).
 var _away: bool = false
-var _player_near: Player = null
+var feeder: CreatureFeeder = null
 
 @onready var left_facet: SunCrystal = $LeftFacet
 @onready var right_facet: SunCrystal = $RightFacet
@@ -43,48 +43,9 @@ func _ready() -> void:
 		rescued_aura.visible = false
 	if feed_prompt_root != null:
 		Loc.configure_world_prompt(feed_prompt_root, feed_prompt_panel, feed_prompt_label, feed_prompt_key, false)
-	if interact_area != null:
-		interact_area.body_entered.connect(_on_interact_body_entered)
-		interact_area.body_exited.connect(_on_interact_body_exited)
-
-
-func _process(_delta: float) -> void:
-	if feed_prompt_root != null:
-		feed_prompt_root.visible = _can_feed() and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not _can_feed() or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		feed_pegasus()
-
-
-func _on_interact_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_near = body as Player
-
-
-func _on_interact_body_exited(body: Node2D) -> void:
-	if body == _player_near:
-		_player_near = null
-
-
-## Feeds the rescued Pegasus: plays a crunchy bite SFX, happy hop + sparkles, and emits pegasus_fed.
-func feed_pegasus() -> void:
-	if not _can_feed():
-		return
-	SfxPlayer.play("crunch_bite")
-	if free_sparkles != null:
-		free_sparkles.emitting = false
-		free_sparkles.restart()
-		free_sparkles.emitting = true
-	if pegasus_sprite != null:
-		var tw := create_tween()
-		tw.tween_property(pegasus_sprite, "position:y", -25.0, 0.12)
-		tw.tween_property(pegasus_sprite, "position:y", -20.0, 0.12)
-	pegasus_fed.emit()
+	feeder = CreatureFeeder.attach_feeder(self, interact_area, feed_prompt_root, _can_feed,
+		pegasus_sprite, free_sparkles)
+	feeder.fed.connect(pegasus_fed.emit)
 
 
 func get_facets() -> Array[SunCrystal]:
@@ -122,8 +83,7 @@ func set_away(away: bool) -> void:
 		free_sparkles.visible = not away
 		if away:
 			free_sparkles.emitting = false
-	if away and feed_prompt_root != null:
-		feed_prompt_root.visible = false
+	feeder.refresh()
 
 
 func set_rescued(rescued: bool) -> void:

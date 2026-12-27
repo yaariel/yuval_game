@@ -22,8 +22,6 @@ extends RoomBase
 ##    StarBlock2 can lock the button (StarBlock3's pedestal is 208px above it). Lily leaves the hall
 ##    the way she came, through the open SunDoor.
 
-signal return_arch_entered(arch_name: String)
-
 ## A new key: saves from the first vault build already hold `cavern_6:prism_moon` as locked.
 const BUTTON_KEY := "cavern_6:airlock_moon"
 const RETURN_ROOM_ID := "cavern_3"
@@ -71,8 +69,7 @@ const CHUTE_X := 440.0
 const CHUTE_TOP_Y := 80.0
 const CHUTE_FOOT_Y := 288.0
 
-var _arches: Array[Area2D] = []
-var _arch_occupant: Dictionary = {}
+var arch_zones: Array[InteractZone] = []
 ## StarBlock -> [normal collision_mask, shaft x, shaft foot y], while it is dropping down a shaft.
 var _shaft_falls: Dictionary = {}
 
@@ -98,7 +95,6 @@ func _ready() -> void:
 		var arch := get_node_or_null(arch_name) as Area2D
 		if arch == null:
 			continue
-		_arches.append(arch)
 		Loc.configure_world_prompt(
 			arch.get_node("PromptRoot") as Control,
 			arch.get_node("PromptRoot/PromptPanel") as PanelContainer,
@@ -106,8 +102,10 @@ func _ready() -> void:
 			RETURN_PROMPT_KEY,
 			false,
 		)
-		arch.body_entered.connect(_on_arch_body_entered.bind(arch))
-		arch.body_exited.connect(_on_arch_body_exited.bind(arch))
+		var zone := InteractZone.attach(self, arch, arch.get_node("PromptRoot") as Control)
+		zone.yields_to_star_blocks = true
+		zone.used.connect(use_return_arch)
+		arch_zones.append(zone)
 	for block in get_star_blocks():
 		block.reset_performed.connect(_end_shaft_fall.bind(block))
 		block.locked_on_button.connect(_end_shaft_fall.bind(block))
@@ -125,17 +123,10 @@ func get_arch(arch_name: String) -> Area2D:
 
 ## The return arch Lily is standing in and may use right now, or null.
 func get_usable_arch() -> Area2D:
-	for arch in _arches:
-		var p := _arch_occupant.get(arch) as Player
-		if _can_use_arch(p):
-			return arch
+	for zone in arch_zones:
+		if zone.is_ready_to_use():
+			return zone.area
 	return null
-
-
-func _can_use_arch(p: Player) -> bool:
-	if p == null or not is_instance_valid(p) or not p.input_enabled or p.state != Player.State.IDLE_RUN:
-		return false
-	return not p.has_adjacent_star_block()
 
 
 func _physics_process(_delta: float) -> void:
@@ -189,46 +180,14 @@ func _release_grab_on(block: StarBlock) -> void:
 		p.release_grabbed_block()
 
 
-func _process(_delta: float) -> void:
-	for arch in _arches:
-		var prompt := arch.get_node("PromptRoot") as Control
-		prompt.visible = _can_use_arch(_arch_occupant.get(arch) as Player)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if not event.is_action_pressed("interact") or event.is_echo():
-		return
-	var arch := get_usable_arch()
-	if arch != null:
-		get_viewport().set_input_as_handled()
-		use_return_arch(arch.name)
-
-
 ## Leaves the vault through a return arch to Cavern 3's `from_cavern_6` spawn (REQ-16-F3).
-func use_return_arch(arch_name: String = "EntryArch") -> bool:
+func use_return_arch() -> bool:
 	if _world == null:
 		return false
 	if _world.request_transition(RoomGraph.get_scene_path(RETURN_ROOM_ID), RETURN_SPAWN_NAME):
 		SfxPlayer.play("teleport")
-		return_arch_entered.emit(arch_name)
 		return true
 	return false
-
-
-func read_vault_sign() -> void:
-	if vault_sign != null:
-		vault_sign.trigger_read()
-
-
-func _on_arch_body_entered(body: Node2D, arch: Area2D) -> void:
-	if body is Player:
-		_arch_occupant[arch] = body
-
-
-func _on_arch_body_exited(body: Node2D, arch: Area2D) -> void:
-	if _arch_occupant.get(arch) == body:
-		_arch_occupant.erase(arch)
 
 
 func _build_tile_layers() -> void:

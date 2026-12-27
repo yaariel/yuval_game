@@ -12,7 +12,7 @@ const INTRO_KEYS: Array[String] = [
 	"INTRO_6",
 ]
 
-var _player_at_arch: Player = null
+var arch_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -31,9 +31,9 @@ func _ready() -> void:
 	_build_tile_layers()
 	_sync_fairy_arch()
 	Loc.configure_world_prompt(fairy_arch_prompt_root, fairy_arch_prompt_panel, fairy_arch_prompt_label, "FAIRY_ARCH_RETURN_PROMPT", false)
-	if fairy_arch_return_area != null:
-		fairy_arch_return_area.body_entered.connect(_on_arch_return_entered)
-		fairy_arch_return_area.body_exited.connect(_on_arch_return_exited)
+	arch_zone = InteractZone.attach(self, fairy_arch_return_area, fairy_arch_prompt_root,
+		func() -> bool: return GameState.fairy_arch_unlocked)
+	arch_zone.used.connect(use_fairy_arch_return)
 	_hide_signpost_art(flower_pier)
 	_clamp_sign_prompt_inside_bounds(flower_pier)
 	_clamp_sign_prompt_inside_bounds(cloudy_peaks_sign)
@@ -88,24 +88,6 @@ func on_room_entered(world: World, player: Player) -> void:
 		_play_one_time_dialogue(INTRO_KEYS, func() -> void: GameState.intro_played = true)
 
 
-func _process(_delta: float) -> void:
-	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
-		_player_at_arch = null
-	if fairy_arch_prompt_root != null:
-		fairy_arch_prompt_root.visible = _can_use_fairy_arch_return()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
-		_player_at_arch = null
-	if not _can_use_fairy_arch_return():
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		use_fairy_arch_return()
-
-
 func use_fairy_arch_return() -> bool:
 	if not GameState.fairy_arch_unlocked or _world == null:
 		return false
@@ -113,27 +95,6 @@ func use_fairy_arch_return() -> bool:
 		SfxPlayer.play("teleport")
 		return true
 	return false
-
-
-func _can_use_fairy_arch_return() -> bool:
-	return (
-		GameState.fairy_arch_unlocked
-		and _player_at_arch != null
-		and is_instance_valid(_player_at_arch)
-		and _player_at_arch.input_enabled
-		and _player_at_arch.state == Player.State.IDLE_RUN
-		and not World.is_paused_in_tree(get_tree())
-	)
-
-
-func _on_arch_return_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_at_arch = body as Player
-
-
-func _on_arch_return_exited(body: Node2D) -> void:
-	if body == _player_at_arch:
-		_player_at_arch = null
 
 
 func _build_tile_layers() -> void:

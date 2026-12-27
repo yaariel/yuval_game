@@ -9,15 +9,11 @@ extends RoomBase
 ##    StarBlockA stays pinned, then shield-push StarBlockB under the low ceiling past WizardHat
 ##    onto room_6:moon_2 to banish WizardHat, open MoonWall2, and claim StarTrailChest (trail_stars).
 
-signal sign_read
-signal return_arch_entered
-
 const BUTTON_2_KEY := "room_6:moon_2"
 const RETURN_ROOM_ID := "room_3"
 const RETURN_SPAWN_NAME := "from_room_6"
 
-var _player_at_return: Player = null
-var _player_at_sign: Player = null
+var return_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
@@ -27,22 +23,17 @@ var _player_at_sign: Player = null
 @onready var return_prompt_root: Control = $ReturnArch/PromptRoot
 @onready var return_prompt_panel: PanelContainer = $ReturnArch/PromptRoot/PromptPanel
 @onready var return_prompt_label: Label = $ReturnArch/PromptRoot/PromptPanel/PromptLabel
-@onready var shrine_sign: Area2D = $ShrineSign
-@onready var sign_prompt_root: Control = $ShrineSign/PromptRoot
-@onready var sign_prompt_panel: PanelContainer = $ShrineSign/PromptRoot/PromptPanel
-@onready var sign_prompt_label: Label = $ShrineSign/PromptRoot/PromptPanel/PromptLabel
+@onready var shrine_sign: Signpost = $ShrineSign
 
 
 func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(return_prompt_root, return_prompt_panel, return_prompt_label, "SHRINE_RETURN_PROMPT", false)
-	Loc.configure_world_prompt(sign_prompt_root, sign_prompt_panel, sign_prompt_label, "SHRINE_SIGN_PROMPT", false)
-	if return_arch != null:
-		return_arch.body_entered.connect(_on_return_body_entered)
-		return_arch.body_exited.connect(_on_return_body_exited)
-	if shrine_sign != null:
-		shrine_sign.body_entered.connect(_on_sign_body_entered)
-		shrine_sign.body_exited.connect(_on_sign_body_exited)
+	return_zone = InteractZone.attach(self, return_arch, return_prompt_root)
+	return_zone.used.connect(return_to_glade)
+	# StarBlockB can be pushed in front of either: grabbing it must win over reading or leaving.
+	return_zone.yields_to_star_blocks = true
+	shrine_sign.interact_zone.yields_to_star_blocks = true
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if GameState.is_moon_button_locked(BUTTON_2_KEY) and wizard_hat != null:
 		wizard_hat.dismiss(true)
@@ -50,83 +41,20 @@ func _ready() -> void:
 
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-
-
-func _can_use_shrine_interactable(p: Player) -> bool:
-	if p == null or not p.input_enabled or p.state != Player.State.IDLE_RUN:
-		return false
-	if p.has_adjacent_star_block():
-		return false
-	return true
-
-
-func _process(_delta: float) -> void:
-	if return_prompt_root != null:
-		return_prompt_root.visible = _can_use_shrine_interactable(_player_at_return)
-	if sign_prompt_root != null:
-		sign_prompt_root.visible = _can_use_shrine_interactable(_player_at_sign)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if not event.is_action_pressed("interact") or event.is_echo():
-		return
-	if _can_use_shrine_interactable(_player_at_return):
-		get_viewport().set_input_as_handled()
-		return_to_glade()
-		return
-	if _can_use_shrine_interactable(_player_at_sign):
-		get_viewport().set_input_as_handled()
-		read_shrine_sign()
+	shrine_sign.bind_world(world)
 
 
 func return_to_glade() -> bool:
 	if _world != null:
 		if _world.request_transition(RoomGraph.get_scene_path(RETURN_ROOM_ID), RETURN_SPAWN_NAME):
 			SfxPlayer.play("teleport")
-			return_arch_entered.emit()
 			return true
 	return false
-
-
-func read_shrine_sign() -> void:
-	sign_read.emit()
-	if _world != null:
-		var lines: Array[String] = ["SHRINE_SIGN_TEXT"]
-		_world.show_dialogue(lines)
 
 
 func _on_moon_button_locked(button_key: String) -> void:
 	if button_key == BUTTON_2_KEY and wizard_hat != null and not wizard_hat.is_dismissed:
 		wizard_hat.dismiss(false)
-
-
-func _on_return_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_at_return = body as Player
-		if return_prompt_root != null:
-			return_prompt_root.visible = _can_use_shrine_interactable(_player_at_return)
-
-
-func _on_return_body_exited(body: Node2D) -> void:
-	if body == _player_at_return:
-		_player_at_return = null
-		if return_prompt_root != null:
-			return_prompt_root.visible = false
-
-
-func _on_sign_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_at_sign = body as Player
-		if sign_prompt_root != null:
-			sign_prompt_root.visible = _can_use_shrine_interactable(_player_at_sign)
-
-
-func _on_sign_body_exited(body: Node2D) -> void:
-	if body == _player_at_sign:
-		_player_at_sign = null
-		if sign_prompt_root != null:
-			sign_prompt_root.visible = false
 
 
 func _build_tile_layers() -> void:

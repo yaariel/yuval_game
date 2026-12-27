@@ -110,13 +110,13 @@ func _run_checks() -> void:
 		world.dialogue_box.close()
 		await process_frame
 	var mirror = world.current_room.get_node("DressUpMirror")
-	mirror._on_body_entered(world.player)
-	mirror._unhandled_input(_press_action_event("interact"))
+	mirror.interact_zone.enter(world.player)
+	mirror.interact_zone._unhandled_input(_press_action_event("interact"))
 	_check(world.dress_up_panel.is_open(), "Room 1 DressUpMirror should open DressUpPanel")
 	_check(not world.dress_up_panel._option_buttons.has("trail_id"),
 		"DressUpPanel must hide single-option trail_id row at startup")
 	world.dress_up_panel.close()
-	mirror._on_body_exited(world.player)
+	mirror.interact_zone.exit(world.player)
 	await process_frame
 
 	# 4. REQ-13-F1 & REQ-13-F2: Room 3 unbanished Shrine guard & untouched Story 2 coordinates.
@@ -159,17 +159,17 @@ func _run_checks() -> void:
 		"Room3 outside StarShrineArch badge mismatch: '%s'" % room3.shrine_badge_label.text)
 	_check(exit4 != null and absf(exit4.position.x - arch3.position.x) >= 96.0,
 		"StarShrineArch and ExitToRoom4 should have clear separation (>=96px)")
-	room3._on_shrine_body_entered(world.player)
+	room3.shrine_zone.enter(world.player)
 	await process_frame
 	_check(not arch3_prompt.visible, "StarShrineArch prompt must remain hidden while room_3:moon_1 is unlocked")
-	room3._unhandled_input(_press_action_event("interact"))
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_3",
 		"Pressing interact at StarShrineArch while WizardHat is active must not transition")
 	_check(not room3.enter_star_shrine(),
 		"Direct enter_star_shrine() must return false while room_3:moon_1 is unlocked")
-	room3._on_shrine_body_exited(world.player)
+	room3.shrine_zone.exit(world.player)
 
 	# 5. REQ-13 & REQ-14-F1: Post-banishment Shrine entry (interact-only, no auto-teleport) & anytime return.
 	gs.lock_moon_button("room_3:moon_1")
@@ -179,7 +179,7 @@ func _run_checks() -> void:
 
 	# Walk past StarShrineArch without pressing interact -> must NOT auto-teleport.
 	world.player.place_at(Vector2(624, 224))
-	room3._on_shrine_body_entered(world.player)
+	room3.shrine_zone.enter(world.player)
 	await process_frame
 	await physics_frame
 	_check(world.current_room.room_id == "room_3", "Walking past StarShrineArch must not auto-teleport")
@@ -188,7 +188,7 @@ func _run_checks() -> void:
 		"Unexpected StarShrineArch prompt text: '%s'" % room3.shrine_prompt_label.text)
 
 	# Press interact to enter Room 6.
-	room3._unhandled_input(_press_action_event("interact"))
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	await process_frame
 	await _wait_cooldown(world)
@@ -201,14 +201,14 @@ func _run_checks() -> void:
 	var ret_arch: Area2D = room6.get_node("ReturnArch")
 	var ret_prompt: Control = room6.get_node("ReturnArch/PromptRoot")
 	world.player.place_at(Vector2(36, 224))
-	room6._on_return_body_entered(world.player)
+	room6.return_zone.enter(world.player)
 	await process_frame
 	await physics_frame
 	_check(world.current_room.room_id == "room_6", "Walking into ReturnArch must not auto-teleport")
 	_check(ret_prompt.visible and room6.return_prompt_label.text == "חֲזָרָה לַשְּׁבִיל (ק)",
 		"ReturnArch prompt mismatch: '%s'" % room6.return_prompt_label.text)
 
-	room6._unhandled_input(_press_action_event("interact"))
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	await process_frame
 	await _wait_cooldown(world)
@@ -234,16 +234,16 @@ func _run_checks() -> void:
 	var shrine_sign: Area2D = room6.get_node("ShrineSign")
 	_check(absf(shrine_sign.position.x - room6.get_node("ReturnArch").position.x) >= 64.0,
 		"ShrineSign and ReturnArch must be spaced clear so prompts never overlap")
-	room6._on_sign_body_entered(world.player)
+	room6.shrine_sign.interact_zone.enter(world.player)
 	await process_frame
-	_check(room6.sign_prompt_root.visible, "ShrineSign prompt should appear when player approaches")
-	room6._unhandled_input(_press_action_event("interact"))
+	_check(room6.shrine_sign.prompt_root.visible, "ShrineSign prompt should appear when player approaches")
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	_check(world.dialogue_box.is_open(), "Interacting at ShrineSign should open DialogueBox")
 	_check(world.dialogue_box.get_current_text() == "זֶהוּ מִבְחַן רְשׁוּת לְאַלוּפוֹת קֻבִּיּוֹת הַכּוֹכָב! תָּמִיד אֶפְשָׁר לַחְזֹר לַשְּׁבִיל וּלְנַסּוֹת שׁוּב אַחַר כָּךְ.",
 		"ShrineSign dialogue mismatch: '%s'" % world.dialogue_box.get_current_text())
 	world.dialogue_box.close()
-	room6._on_sign_body_exited(world.player)
+	room6.shrine_sign.interact_zone.exit(world.player)
 	await process_frame
 
 	# 7. REQ-14: Two-block drop-and-chime-recall puzzle with has_unicorn_dash == false.
@@ -298,27 +298,27 @@ func _run_checks() -> void:
 	# Adjacent StarBlockB on floor yields interact priority over ShrineSign and ReturnArch (and hides their prompts).
 	block_b.global_position = Vector2(122, 224)
 	world.player.place_at(Vector2(108, 224))
-	room6._on_sign_body_entered(world.player)
+	room6.shrine_sign.interact_zone.enter(world.player)
 	await physics_frame
 	await process_frame
-	_check(not room6.sign_prompt_root.visible, "ShrineSign prompt should hide when adjacent to unpinned StarBlockB")
-	room6._unhandled_input(_press_action_event("interact"))
+	_check(not room6.shrine_sign.prompt_root.visible, "ShrineSign prompt should hide when adjacent to unpinned StarBlockB")
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	_check(not world.dialogue_box.is_open(), "Pressing interact next to StarBlockB at ShrineSign must not open sign dialogue")
-	room6._on_sign_body_exited(world.player)
+	room6.shrine_sign.interact_zone.exit(world.player)
 
 	block_b.global_position = Vector2(50, 224)
 	world.player.place_at(Vector2(36, 224))
 	await physics_frame
 	await physics_frame
-	room6._on_return_body_entered(world.player)
+	room6.return_zone.enter(world.player)
 	await process_frame
 	_check(not room6.return_prompt_root.visible, "ReturnArch prompt should hide when adjacent to unpinned StarBlockB")
-	room6._unhandled_input(_press_action_event("interact"))
+	root.push_input(_press_action_event("interact"))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_6", "Pressing interact next to StarBlockB at ReturnArch must not warp out of Room 6")
-	room6._on_return_body_exited(world.player)
+	room6.return_zone.exit(world.player)
 
 	# Slide dropped Block B next to Mid Ledge and verify jump from on top of Block B (y=208) reaches y<=160.
 	block_b.global_position = Vector2(288, 224)
@@ -511,8 +511,8 @@ func _run_checks() -> void:
 	Input.flush_buffered_events()
 	_check(reached_chest,
 		"Lily should climb over locked StarBlockB via real physics walk+jump to reach StarTrailChest (x=584, y=96), ended at %s" % str(world.player.global_position))
-	chest6._on_body_entered(world.player)
-	chest6._unhandled_input(_press_action_event("interact"))
+	chest6.interact_zone.enter(world.player)
+	chest6.interact_zone._unhandled_input(_press_action_event("interact"))
 	await process_frame
 	_check(chest6.is_opened(), "Interacting at StarTrailChest should open it")
 	_check(gs.unlocked_outfits.has("trail_stars"), "Opening StarTrailChest should unlock trail_stars")
@@ -520,7 +520,7 @@ func _run_checks() -> void:
 	_check(world.dialogue_box.is_open() and world.dialogue_box.get_current_text() == "פָּתַרְתְּ אֶת מִבְחַן הַכּוֹכָבִים! קִבַּלְתְּ שֹׁבֶל כּוֹכָבִים מְנַצְנֵץ לְמַרְאַת הַקְּסָמִים!",
 		"StarTrailChest dialogue mismatch: '%s'" % world.dialogue_box.get_current_text())
 	world.dialogue_box.close()
-	chest6._on_body_exited(world.player)
+	chest6.interact_zone.exit(world.player)
 	await process_frame
 
 	# Reload Room 6 -> chest remains opened, WizardHat remains dismissed, buttons stay locked, MoonWalls stay gone.
@@ -542,8 +542,8 @@ func _run_checks() -> void:
 		world.dialogue_box.close()
 		await process_frame
 	var mirror1 = world.current_room.get_node("DressUpMirror")
-	mirror1._on_body_entered(world.player)
-	mirror1._unhandled_input(_press_action_event("interact"))
+	mirror1.interact_zone.enter(world.player)
+	mirror1.interact_zone._unhandled_input(_press_action_event("interact"))
 	_check(world.dress_up_panel.is_open(), "Room 1 DressUpPanel should open")
 	_check(world.dress_up_panel._option_buttons.has("trail_id"),
 		"DressUpPanel should show trail_id row after earning trail_stars")
@@ -561,6 +561,6 @@ func _run_checks() -> void:
 		"Equipping trail_stars at Mirror should activate SparkleTrail live on Player")
 
 	world.dress_up_panel.close()
-	mirror1._on_body_exited(world.player)
+	mirror1.interact_zone.exit(world.player)
 	world.queue_free()
 	await process_frame

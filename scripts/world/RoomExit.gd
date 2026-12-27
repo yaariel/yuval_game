@@ -11,11 +11,13 @@ signal transition_requested(target_room_path: String, target_spawn_name: String)
 ## side warp taken in the sky lands her on the next room's edge cloud (REQ-15-F2). Empty = ground spawn only.
 @export var sky_spawn_name: String = ""
 ## When set, walking, landing or gliding through the exit does nothing: Lily must stand in it and press
-## `interact` (like every archway). Room scripts show their own prompt from can_interact() (REQ-30).
+## `interact` (like every archway). The room supplies the prompt via show_prompt_when_ready() (REQ-30).
 @export var requires_interact: bool = false
 
 ## Room-local height above which a warp counts as a sky crossing (glade ground play never rises above it).
 const SKY_ABOVE_Y := 0.0
+
+var interact_zone: InteractZone = null
 
 var _triggered: bool = false
 
@@ -25,6 +27,10 @@ func _ready() -> void:
 		_apply_ignore_height()
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+	if requires_interact:
+		interact_zone = InteractZone.attach(self, self, null,
+			func() -> bool: return not _triggered and not target_room_path.is_empty())
+		interact_zone.used.connect(_on_interact_used)
 
 
 func _apply_ignore_height() -> void:
@@ -54,33 +60,20 @@ func _on_body_entered(body: Node2D) -> void:
 		transition_requested.emit(target_room_path, _spawn_for(body))
 
 
+## Button exits have no prompt of their own; the room hands over the one it wants shown.
+func show_prompt_when_ready(prompt_root: Control) -> void:
+	if interact_zone != null:
+		interact_zone.prompt_root = prompt_root
+
+
+func _on_interact_used() -> void:
+	_triggered = true
+	transition_requested.emit(target_room_path, _spawn_for(interact_zone.get_occupant()))
+
+
 ## True while Lily stands in a button exit and could take it with `interact`.
 func can_interact() -> bool:
-	if not requires_interact or _triggered or target_room_path.is_empty() or not is_inside_tree():
-		return false
-	if World.is_paused_in_tree(get_tree()):
-		return false
-	return _get_overlapping_player() != null
-
-
-func _get_overlapping_player() -> Player:
-	for body in get_overlapping_bodies():
-		if body is Player:
-			var p := body as Player
-			if p.input_enabled and p.state == Player.State.IDLE_RUN:
-				return p
-	return null
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not requires_interact or not event.is_action_pressed("interact") or event.is_echo():
-		return
-	if not can_interact():
-		return
-	var p := _get_overlapping_player()
-	get_viewport().set_input_as_handled()
-	_triggered = true
-	transition_requested.emit(target_room_path, _spawn_for(p))
+	return interact_zone != null and is_inside_tree() and interact_zone.is_ready_to_use()
 
 
 func _spawn_for(body: Node2D) -> String:

@@ -10,7 +10,7 @@ signal unicorn_fed
 @export var feed_prompt_key: String = "UNICORN_FEED_PROMPT"
 
 var is_freed: bool = false
-var _player_near: Player = null
+var feeder: CreatureFeeder = null
 
 @onready var unicorn_visual: Node2D = $UnicornVisual
 @onready var cage_bars: Node2D = $CageBars
@@ -23,48 +23,9 @@ var _player_near: Player = null
 
 func _ready() -> void:
 	Loc.configure_world_prompt(feed_prompt_root, feed_prompt_panel, feed_prompt_label, feed_prompt_key, false)
-	if interact_area != null:
-		interact_area.body_entered.connect(_on_interact_body_entered)
-		interact_area.body_exited.connect(_on_interact_body_exited)
-
-
-func _process(_delta: float) -> void:
-	if feed_prompt_root != null:
-		feed_prompt_root.visible = is_freed and _player_near != null and _player_near.input_enabled and _player_near.state == Player.State.IDLE_RUN
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_freed or _player_near == null or not _player_near.input_enabled or _player_near.state != Player.State.IDLE_RUN:
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		feed_unicorn()
-
-
-func _on_interact_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_near = body as Player
-
-
-func _on_interact_body_exited(body: Node2D) -> void:
-	if body == _player_near:
-		_player_near = null
-
-
-## Feeds the freed Unicorn: plays a crunchy bite SFX, happy hop + sparkles, and emits unicorn_fed.
-func feed_unicorn() -> void:
-	if not is_freed:
-		return
-	SfxPlayer.play("crunch_bite")
-	if free_sparkles != null:
-		free_sparkles.emitting = false
-		free_sparkles.restart()
-		free_sparkles.emitting = true
-	if unicorn_visual != null:
-		var tw := create_tween()
-		tw.tween_property(unicorn_visual, "position:y", -5.0, 0.12)
-		tw.tween_property(unicorn_visual, "position:y", 0.0, 0.12)
-	unicorn_fed.emit()
+	feeder = CreatureFeeder.attach_feeder(self, interact_area, feed_prompt_root,
+		func() -> bool: return is_freed, unicorn_visual, free_sparkles)
+	feeder.fed.connect(unicorn_fed.emit)
 
 
 ## Opens the cage and frees the Unicorn (REQ-08).

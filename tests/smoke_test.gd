@@ -165,10 +165,10 @@ func _run_checks() -> void:
 	_check(player.global_position.distance_to(frozen_pos) < 0.5 and player.state == player.State.IDLE_RUN,
 		"Player should not move or jump while input_enabled is false")
 	var initial_mirror = room.get_node("DressUpMirror")
-	initial_mirror._on_body_entered(player)
-	initial_mirror._unhandled_input(_press_action_event("interact"))
+	initial_mirror.interact_zone.enter(player)
+	initial_mirror.interact_zone._unhandled_input(_press_action_event("interact"))
 	_check(not world.dress_up_panel.is_open(), "DressUpMirror should ignore interact while input_enabled is false")
-	initial_mirror._on_body_exited(player)
+	initial_mirror.interact_zone.exit(player)
 
 	for i in range(room.INTRO_KEYS.size()):
 		var expected_line := Loc.tr_safe(room.INTRO_KEYS[i])
@@ -211,15 +211,15 @@ func _run_checks() -> void:
 	# 7b. Opening CrownChest on top platform unlocks crown_gold and shows Hebrew reward dialogue.
 	if chest != null and player != null:
 		_check(not chest.is_opened(), "CrownChest should start closed")
-		chest._on_body_entered(player)
-		chest._unhandled_input(_press_action_event("interact"))
+		chest.interact_zone.enter(player)
+		chest.interact_zone._unhandled_input(_press_action_event("interact"))
 		_check(chest.is_opened(), "Interacting with CrownChest should open it")
 		_check(gs.opened_chests.get("room_1:crown_chest", false) == true, "GameState should record opened chest")
 		_check(gs.unlocked_outfits.has("crown_gold"), "Opening CrownChest should unlock crown_gold")
 		_check(dbox.is_open() and dbox.get_current_text().contains("כֶּתֶר"),
 			"Opening CrownChest should show Hebrew reward dialogue, got '%s'" % dbox.get_current_text())
 		dbox._unhandled_input(_press_action_event("interact"))
-		chest._on_body_exited(player)
+		chest.interact_zone.exit(player)
 		await process_frame
 		_check(not dbox.is_open() and player.input_enabled, "Closing chest dialogue should re-enable player input")
 
@@ -235,18 +235,18 @@ func _run_checks() -> void:
 		"Reloaded CrownChest should remain opened via GameState.opened_chests")
 	_check(reloaded_chest.open_visual.visible and not reloaded_chest.closed_visual.visible,
 		"Reloaded CrownChest should render open visuals")
-	reloaded_chest._on_body_entered(player)
-	reloaded_chest._unhandled_input(_press_action_event("interact"))
+	reloaded_chest.interact_zone.enter(player)
+	reloaded_chest.interact_zone._unhandled_input(_press_action_event("interact"))
 	_check(not dbox.is_open(), "Interacting with already-opened CrownChest must not re-open DialogueBox")
-	reloaded_chest._on_body_exited(player)
+	reloaded_chest.interact_zone.exit(player)
 
 	# 8. REQ-11 Matrix row: interact inside DressUpMirror opens DressUpPanel; clicking option buttons equips & unequips live; interact closes.
 	var panel = world.dress_up_panel
 	_check(panel != null and panel.root.layout_direction == Control.LAYOUT_DIRECTION_LTR and panel.panel.layout_direction == Control.LAYOUT_DIRECTION_LOCALE,
 		"DressUpPanel Root must stay LTR (docking panel right of Lily) while Panel uses LAYOUT_DIRECTION_LOCALE")
 	if mirror != null and player != null:
-		mirror._on_body_entered(player)
-		mirror._unhandled_input(_press_action_event("interact"))
+		mirror.interact_zone.enter(player)
+		mirror.interact_zone._unhandled_input(_press_action_event("interact"))
 		_check(panel.is_open(), "Pressing interact inside DressUpMirror should open DressUpPanel")
 		_check(not player.input_enabled, "Player input should be frozen while DressUpPanel is open")
 		_check(panel.title_label.text == Loc.tr_safe("DRESSUP_TITLE"), "DressUpPanel title_label should render DRESSUP_TITLE")
@@ -258,7 +258,7 @@ func _run_checks() -> void:
 		panel.close()
 		await process_frame
 		gs.unlock_outfit("trail_stars")
-		mirror._unhandled_input(_press_action_event("interact"))
+		mirror.interact_zone._unhandled_input(_press_action_event("interact"))
 		_check(panel.slots_container.get_child_count() == 3,
 			"DressUpPanel should show 3 slots after unlocking trail_stars, got %d" % panel.slots_container.get_child_count())
 
@@ -314,7 +314,7 @@ func _run_checks() -> void:
 
 		# Close DressUpPanel via interact input (not direct panel.close()).
 		panel._unhandled_input(_press_action_event("interact"))
-		mirror._on_body_exited(player)
+		mirror.interact_zone.exit(player)
 		_check(not panel.is_open(), "Pressing interact should close DressUpPanel")
 		await process_frame
 		_check(player.input_enabled, "Player input should re-enable after DressUpPanel closes")

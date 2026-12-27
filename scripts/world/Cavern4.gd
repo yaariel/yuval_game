@@ -79,7 +79,7 @@ func _ready() -> void:
 		altar.lit_count_changed.connect(_on_lit_count_changed)
 		altar.escalation_reached.connect(_on_escalation_reached)
 		altar.all_beams_converged.connect(_on_all_beams_converged)
-		altar.pegasus_fed.connect(_show_line.bind("PEGASUS_FEED_THANKS"))
+		altar.pegasus_fed.connect(show_line.bind("PEGASUS_FEED_THANKS"))
 	_init_rescue_state()
 
 

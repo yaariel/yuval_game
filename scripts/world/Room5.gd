@@ -10,7 +10,6 @@ extends RoomBase
 ## landing cloud and can be fed there (REQ-31).
 
 signal puff_cloud_caught
-signal fairy_arch_entered
 
 ## How long the hat takes to fly off-screen on the first skylight landing; Lily is frozen meanwhile (REQ-26-F2).
 const HAT_FLIGHT_DURATION := 2.5
@@ -24,7 +23,7 @@ const HAT_START_SPEED_SHARE := 0.1
 ## The hat that flies off left on the first landing from Cavern 5's skylight (REQ-26).
 @export var fleeing_hat_scene: PackedScene
 
-var _player_at_arch: Player = null
+var arch_zone: InteractZone = null
 var _fleeing_hat: Node2D = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
@@ -49,13 +48,14 @@ func _ready() -> void:
 	Loc.configure_world_prompt(sky_arch_prompt_root, sky_arch_prompt_panel, sky_arch_prompt_label, "SKY_ARCH_PROMPT", false)
 	_sync_sky_arch()
 	if cloud_pegasus != null:
-		cloud_pegasus.pegasus_fed.connect(_on_pegasus_fed)
+		cloud_pegasus.pegasus_fed.connect(show_line.bind("PEGASUS_FEED_THANKS"))
 	_sync_cloud_pegasus()
 	if puff_cloud_catch != null:
 		puff_cloud_catch.body_entered.connect(_on_puff_cloud_body_entered)
-	if fairy_arch_area != null:
-		fairy_arch_area.body_entered.connect(_on_arch_body_entered)
-		fairy_arch_area.body_exited.connect(_on_arch_body_exited)
+	arch_zone = InteractZone.attach(self, fairy_arch_area, arch_prompt_root)
+	arch_zone.used.connect(use_fairy_arch)
+	if exit_to_cavern5 != null:
+		exit_to_cavern5.show_prompt_when_ready(sky_arch_prompt_root)
 
 
 func on_room_entered(world: World, player: Player) -> void:
@@ -84,12 +84,6 @@ func is_sky_arch_open() -> bool:
 func _sync_cloud_pegasus() -> void:
 	if cloud_pegasus != null:
 		cloud_pegasus.set_present(GameState.glade_hat_flight_played)
-
-
-func _on_pegasus_fed() -> void:
-	if _world != null:
-		var lines: Array[String] = ["PEGASUS_FEED_THANKS"]
-		_world.show_dialogue(lines)
 
 
 ## REQ-26, REQ-26-F2, REQ-26-F3: the hat flies off left while a camera hold on Lily keeps input off.
@@ -125,55 +119,14 @@ func get_fleeing_hat() -> Node2D:
 	return _fleeing_hat
 
 
-func _process(_delta: float) -> void:
-	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
-		_player_at_arch = null
-	if arch_prompt_root != null:
-		arch_prompt_root.visible = _can_use_fairy_arch()
-	if sky_arch_prompt_root != null:
-		sky_arch_prompt_root.visible = is_sky_arch_open() and exit_to_cavern5.can_interact()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	super._unhandled_input(event)
-	if _player_at_arch != null and not is_instance_valid(_player_at_arch):
-		_player_at_arch = null
-	if not _can_use_fairy_arch():
-		return
-	if event.is_action_pressed("interact") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		use_fairy_arch()
-
-
 func use_fairy_arch() -> bool:
 	if _world == null:
 		return false
 	if _world.request_transition(RoomGraph.get_scene_path("room_1"), "from_fairy_arch"):
 		GameState.fairy_arch_unlocked = true
 		SfxPlayer.play("teleport")
-		fairy_arch_entered.emit()
 		return true
 	return false
-
-
-func _can_use_fairy_arch() -> bool:
-	return (
-		_player_at_arch != null
-		and is_instance_valid(_player_at_arch)
-		and _player_at_arch.input_enabled
-		and _player_at_arch.state == Player.State.IDLE_RUN
-		and not World.is_paused_in_tree(get_tree())
-	)
-
-
-func _on_arch_body_entered(body: Node2D) -> void:
-	if body is Player:
-		_player_at_arch = body as Player
-
-
-func _on_arch_body_exited(body: Node2D) -> void:
-	if body == _player_at_arch:
-		_player_at_arch = null
 
 
 func _on_puff_cloud_body_entered(body: Node2D) -> void:

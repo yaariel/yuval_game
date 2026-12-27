@@ -35,7 +35,7 @@ func _ready() -> void:
 	Loc.configure_world_prompt(dash_prompt_root, dash_prompt_panel, dash_prompt_label, "DASH_PROMPT_WALL", false)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if unicorn_cage != null:
-		unicorn_cage.unicorn_fed.connect(_show_line.bind("UNICORN_FEED_THANKS"))
+		unicorn_cage.unicorn_fed.connect(show_line.bind("UNICORN_FEED_THANKS"))
 	_init_rescue_state()
 
 
