@@ -110,7 +110,7 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
 
 ---
 
-### Phase 2: Persistence, Crystal Caverns & Pink-Cloud Canopy *(Built — awaiting the Phase 2 kid-playtest gate)*
+### Phase 2: Persistence, Crystal Caverns & Pink-Cloud Canopy — *COMPLETED (`4/5` Age-7 Playtest)*
 **Goal:** Add save/load + the Pause Menu Locket & Map, build Crystal Caverns (Caverns 1–5 + optional Star-Ride Prism Vault) culminating in the 3-beam Cursed Pegasus rescue for **Double Jump & Glide**, and loop out onto Sunlit Glade's walkable **Pinkish Cloud Canopy** up to Room 1's Biome 3 threshold.
 
 1. **Persistence, Pause Locket/Map & HUD Polish:**
@@ -125,7 +125,7 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
 3. **Cursed Pegasus 3-Beam Boss, Double Jump & Glide, and Pink-Cloud Loop:**
    - **Cavern 4 (Pegasus Grand Chamber):** Pegasus on a raised translucent crystal dais (`→` Left, `←` Right, `↑` Under-Altar facets) beneath the skylight-blocking **Wizard's Hat** firing constant downward lightning (`↓`) with floor spark-ripples, `MoonWall`-gated beams, **Beam-3-only ceiling-spotlight storm escalation**, and 3 frozen-hazard camera-pan micro-cutscenes → unlocks **Double Jump & Glide** + **Clue #2: Dad's Straw Hat**.
    - Cavern 4 storm dressing: a purple storm cloud behind the Hat and over every ceiling spotlight, a lightning bolt on every strike, and longer boss-pan holds (Room 4's Unicorn reveal lengthened too, but less).
-   - **After the rescue:** a narrator line, then Pegasus's Dad's Straw Hat memory (clue popup) and a push to follow the Hat up; fallen rocks block Cavern 4's doorway back to Cavern 3 until Lily lands above Room 5.
+   - **After the rescue:** Pegasus says he is free and gives his feather, then shares his Dad's Straw Hat memory (clue popup) and a push to follow the Hat up; fallen rocks block Cavern 4's doorway back to Cavern 3 until Lily lands above Room 5.
    - **Cavern 5 (Skylight Ascent Shaft) & Taller Negative-Y Sunlit Glade:** Practice Double Jump & Glide up the blasted skylight shaft to land on a **walkable one-way Pinkish Cloud Platform** above **Room 5**, where the Hat flees left and Pegasus then lives in a small rainbow on Room 5's clouds. A cloud lane crosses Rooms 5 to 1 to Room 1's top-left *"Cloudy Peaks coming soon"* terrace (plus Room 1's left **Lakeshore Flower Pier** foreshadowing the Mermaid); Room 5's interact-button sky arch leads back to Cavern 5.
 4. **Optional Star-Ride Prism Vault & Phase 2 Kid-Playtest Gate:**
    - Endgame-proof optional vault off Cavern 3: wordless **1-tile-wide, `160px+` deep pit tutorial** (pedestal plugs pit lip; grounded `ר` Star-Rides Lily out) + **2-block enclosed crystal airlock puzzle** immune to Double Jump & Glide, rewarding the **Rainbow Prism Trail**.

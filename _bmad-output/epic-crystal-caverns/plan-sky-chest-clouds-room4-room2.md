@@ -3,7 +3,7 @@ title: 'Sky chests: Room 4 chest cloud one tile higher, Room 2 sky chest on a Do
 type: feature
 ticket: ''
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'b42413318ba8f9ced0e8fcca1ab2b940034c6705'
 route: oneshot
 route_source: auto

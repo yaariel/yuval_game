@@ -150,6 +150,13 @@ All are proposals. This review changed no code, ticket or status.
 
 Deferred without an action item: F5 (merge the clue tables with the third clue) and F8 (share hazard code with a third boss).
 
+## Follow-up (2026-12-27)
+
+- **Done:** items 1 (`1a42c90`), 2 (`da0bf83`), 3 (`ecab40d`), 4 (`32c990e`), 5 (`b740520`), 7, 8 and 9 (`7a67d33`).
+- **Open, human:** item 6 (retest with a child) and item 10 (Phase 3 working rules).
+- **Correction to F4 and item 3:** Phase 3 has no swimming; the roadmap rules it out. The split still helps, because Phase 3 adds updrafts and bouncy clouds.
+- **F1:** Room 1's intro and both tutorials did have the same defect. `tests/one_time_scenes_test.gd` now covers all five scenes.
+
 ## Decision records
 
 `AD-7`–`AD-11` already record this epic's main architecture decisions. Two more decisions passed the test. The user approved both on 2026-12-25, and both are written:

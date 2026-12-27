@@ -60,5 +60,5 @@ Verify: On a new save, the title screen reads הַמַּסָּע לְאֶרֶץ 
   - `CLUE_STRAW_HAT_DESC`: אַבָּא שֶׁלָּךְ חוֹבֵשׁ כּוֹבַע קַשׁ רְחַב שׁוּלַיִם. זִכְרִי אֶת הַפְּרָט הַזֶּה הֵיטֵב!
   - `MAP_CURRENT_MARKER`: אַתְּ כָּאן
   - `FLOWER_PIER_SIGN`: גַּלִּים קְטַנִּים מְנַצְנְצִים בַּמַּיִם... אוּלַי חֲבֵרָה מִן הַיָּם תּוּכַל לַעֲזֹר לָךְ לַחֲצוֹת אֶל הַטִּירָה?
-- Tech: Godot names the `user://` folder after `config/name`. Renaming it alone would hide existing saves, so `project.godot` turns on `application/config/use_custom_user_dir` with the old folder name.
+- Tech: Godot names the `user://` folder after `config/name`. Renaming it alone would hide existing saves, so the build first copied them from the old folder. That one-time copy was later removed (`66c1a6a`); see `docs/decisions/adr-game-name-sets-save-folder.md`.
 - Tech: `tests/smoke_test.gd:64` asserts that `INTRO_1` contains לִילִי; that check goes.

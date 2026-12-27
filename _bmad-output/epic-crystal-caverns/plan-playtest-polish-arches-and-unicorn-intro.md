@@ -3,7 +3,7 @@ title: 'Playtest polish: Cavern 1 unlocks the fairy arch, Unicorn plea as dialog
 type: feature
 ticket: ''
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '90c020ee7b336f83adafbe1e8635a4d85b1e4549'
 route: oneshot
 route_source: auto

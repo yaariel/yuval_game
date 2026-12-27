@@ -97,8 +97,8 @@ scripts/
 | `visited_rooms` | `Array[String]` | `[]` | Appends `room_id` idempotently in `World.load_room()`; drives `PauseMenu` World Map. |
 | `current_room_path` | `String` | `""` | Scene path (`"res://scenes/world/..."`) paired with `current_spawn_name` for save restoration. |
 | `current_spawn_name` | `String` | `"start"` | Entry spawn marker restored on Load so Lily never spawns mid-hazard. |
-| `seen_cutscenes` | `Dictionary` | `{}` | `"<room_id>:<cutscene_id>" -> true` (e.g., `"room_4:intro"`, `"cavern_4:intro"`, `"cavern_4:escalation"`). |
-| `cavern1_tutorial_played` | `bool` | `false` | Set on Lily's first Cavern 1 entry when the one-time mirror tutorial plays (Story 6). Old saves without the field fall back to `true` if `visited_rooms` already holds `cavern_1`. |
+| `seen_cutscenes` | `Dictionary` | `{}` | `"<room_id>:<cutscene_id>" -> true` (e.g., `"room_4:intro"`, `"cavern_4:intro"`). Set when the scene's dialogue closes, not on entry, so quitting partway replays it. |
+| `cavern1_tutorial_played` | `bool` | `false` | Set when the one-time mirror tutorial of Lily's first Cavern 1 entry closes (Story 6). Old saves without the field fall back to `true` if `visited_rooms` already holds `cavern_1`. |
 | `glade_hat_flight_played` | `bool` | `false` | Set on Lily's first landing above Room 5 from Cavern 5, after the hat flies off left (Story 8). It also clears Cavern 4's fallen rocks, empties the dais, and puts Pegasus on Room 5's clouds (Story 9). |
 | `has_treasure_compass` | `bool` | `false` | Reserved for Phase 3 Mermaid; while `false`, `PauseMenu` map omits unopened chest markers. |
 
@@ -130,14 +130,14 @@ scripts/
 
 ### 4. `RoomBase` Grounded `reset_chime`, Screen-Space `RoomHud` & `play_camera_pan()` (`S1`, `S3`, `S4`)
 
-- **Grounded-Only Reset Chime:** `RoomBase._unhandled_input` checks `p.is_on_floor()` alongside `p.input_enabled` and `p.state != Player.State.DIZZY_POOF` before calling `reset_unpinned_blocks()`. Mid-air `ר` presses are ignored, guaranteeing Lily can never recall a pit `StarBlock` out from under herself mid-jump.
-- **Screen-Space `RoomHud` (`CanvasLayer`):** `RoomBase` exposes `@export var banner_key: String = ""` (and optional `@export var secondary_badge_key: String = ""`). `World` updates `RoomHud` on room load and hides it while modal overlays (`TitleOverlay`, `PauseMenu`, `DressUpPanel`, `CluePopup`) are open, eliminating off-screen scrolling banners in wide/tall rooms.
+- **Grounded-Only Reset Chime:** `RoomBase._unhandled_input` checks `p.is_on_floor()` alongside `p.input_enabled` and `p.state != Player.State.DIZZY_POOF` before calling `reset_unpinned_blocks()`. The one exception is `p.is_wedged()`: off the floor and motionless for 0.25 seconds, so a stuck Lily can always free herself. Ordinary mid-air `ר` presses are ignored, guaranteeing Lily can never recall a pit `StarBlock` out from under herself mid-jump.
+- **Screen-Space `RoomHud` (`CanvasLayer`):** `RoomBase` exposes `@export var banner_key: String = ""`. `World` updates `RoomHud` on room load and hides it while modal overlays (`TitleOverlay`, `PauseMenu`, `DressUpPanel`, `CluePopup`) are open, eliminating off-screen scrolling banners in wide/tall rooms.
 - **Boss Camera-Pan Helper (`RoomBase.play_camera_pan`):** Accepts an array of target world positions and durations, sets `player.set_input_enabled(false)` (which automatically freezes all hazards/projectiles via `Player.is_frozen_in_tree`), smoothly tweens `player.camera.global_position` clamped to `camera_bounds`, invokes optional step callbacks (e.g., Cavern 4's Beam-2 storm rage & empty-bridge demonstration spotlight strike), and restores camera tracking + input (or hands off to `World.show_dialogue`) when complete. Zero text is ever displayed while hazards are active.
 
 ### 5. `PlayerFlight` (`Double Jump & Glide`) & Negative-Y Pinkish Cloud Canopy (`S3`)
 
 - **Single-Button Flight (`jump` action, `INV-2`):** `Player.gd` delegates airborne flight checks to `scripts/player/PlayerFlight.gd`:
-  - `is_on_floor()` resets `_can_double_jump = true` and `_can_air_dash = true` (`star_ride_to` also resets both).
+  - `is_on_floor()` refills the Double Jump (`PlayerFlight`) and the air dash (`PlayerDash`) (`star_ride_to` also resets both).
   - While airborne (`not is_on_floor()` and `_coyote_timer <= 0.0`) with `GameState.has_pegasus_flight == true`:
     - **Double Jump:** `Input.is_action_just_pressed("jump")` while `_can_double_jump == true` consumes `_can_double_jump`, sets `velocity.y = double_jump_velocity` (`~-310.0`, combining with single jump `~57px` for `~114px` vertical reach), plays flutter SFX + wing sparkles, and cancels active glide upward.
     - **Glide:** `Input.is_action_pressed("jump")` while `velocity.y > 0.0` (descending after either single jump or double jump) caps `velocity.y = minf(velocity.y, glide_fall_speed)` (`~55.0`).
@@ -203,7 +203,7 @@ sequenceDiagram
 ### AD-8 — Live Rainbow Beam Circuits with Pass-Through `Player`/`OneWay` Mask & `R`-Proof `SunDoor`s
 - **Binds:** `LightEmitter`, `SunCrystal`, `SunDoor`, `RoomBase`, and all Cavern room layouts (`INV-4`, `REQ-04`, `REQ-07`, `REQ-09`, `REQ-10`).
 - **Prevents:** Lily slamming `SunDoor`s in her own face by walking down a lit corridor, strobing boss beams mid-jump, or trapping herself behind a closed `SunDoor` upon pressing `ר`.
-- **Rule:** Beam raycasts ignore `player` (layer 2) and `one_way` (layer 7); `reset_chime` (`ר`) requires `p.is_on_floor()`; closing `SunDoor`s never entomb bodies; and every room guarantees pressing `ר` from behind any `SunDoor` leaves an open exit path (`MoonButton`-pinned beam blocker or one-way return drop).
+- **Rule:** Beam raycasts ignore `player` (layer 2) and `one_way` (layer 7); `reset_chime` (`ר`) requires `p.is_on_floor()` or `p.is_wedged()`; closing `SunDoor`s never entomb bodies; and every room guarantees pressing `ר` from behind any `SunDoor` leaves an open exit path (`MoonButton`-pinned beam blocker or one-way return drop).
 
 ### AD-9 — Raised Translucent Dais (`→ ↑ ←` vs. `↓`) & Frozen-Hazard Boss Camera Pans
 - **Binds:** `RoomBase.play_camera_pan`, `Room4`, `Cavern4`, `PegasusAltar`, and `CavernStormHat` (`INV-1`, `INV-3`, `REQ-06`, `REQ-11`, `REQ-12`).

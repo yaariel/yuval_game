@@ -3,7 +3,7 @@ title: 'Pegasus one-way platform and feeding interaction'
 type: feature
 ticket: ''
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: '0376fa7db2469f3660c55103c513d94641c52d10'
 route: oneshot
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Open glade room doorways and full-height warps'
 type: feature
 ticket: ''
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: '9cd1443f6362a757fd3a24abfcc1a71c80d90816'
 route: oneshot
 route_source: auto
