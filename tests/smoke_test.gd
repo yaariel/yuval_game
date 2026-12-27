@@ -1,41 +1,7 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless smoke test for Story 1 (Godot foundation, Hebrew Nikud UI, Room 1, Dress-Up Mirror).
 ## Covers all rows of the Story 1 I/O & Edge-Case Matrix.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/smoke_test.gd
-
-var _failures: Array[String] = []
-var _started: bool = false
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _process(_delta: float) -> bool:
-	if _started:
-		return false
-	_started = true
-	_run_all()
-	return false
-
-
-func _run_all() -> void:
-	await _run_checks()
-	if _failures.is_empty():
-		print("SMOKE OK")
-		quit(0)
-	else:
-		printerr("SMOKE FAILED (%d failures)" % _failures.size())
-		quit(1)
-
-
-func _press_action_event(action_name: String) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action_name
-	ev.pressed = true
-	return ev
 
 
 func _run_checks() -> void:
@@ -152,7 +118,7 @@ func _run_checks() -> void:
 	# Behavioral input-freeze check while DialogueBox is open.
 	var frozen_pos: Vector2 = player.global_position
 	Input.action_press("move_right")
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	for _f in range(3):
 		await physics_frame
@@ -166,7 +132,7 @@ func _run_checks() -> void:
 		"Player should not move or jump while input_enabled is false")
 	var initial_mirror = room.get_node("DressUpMirror")
 	initial_mirror.interact_zone.enter(player)
-	initial_mirror.interact_zone._unhandled_input(_press_action_event("interact"))
+	initial_mirror.interact_zone._unhandled_input(_action_event("interact"))
 	_check(not world.dress_up_panel.is_open(), "DressUpMirror should ignore interact while input_enabled is false")
 	initial_mirror.interact_zone.exit(player)
 
@@ -177,7 +143,7 @@ func _run_checks() -> void:
 			"Intro line %d mismatch: got '%s', expected '%s'" % [i + 1, dbox.get_current_text(), expected_line])
 		_check(dbox.hint_label.text == expected_hint,
 			"Intro line %d hint mismatch: got '%s', expected '%s'" % [i + 1, dbox.hint_label.text, expected_hint])
-		dbox._unhandled_input(_press_action_event("interact"))
+		dbox._unhandled_input(_action_event("interact"))
 	_check(not dbox.is_open(), "Advancing all intro lines via interact should close DialogueBox")
 	await process_frame
 	_check(player.input_enabled, "Player input should re-enable after DialogueBox closes")
@@ -212,13 +178,13 @@ func _run_checks() -> void:
 	if chest != null and player != null:
 		_check(not chest.is_opened(), "CrownChest should start closed")
 		chest.interact_zone.enter(player)
-		chest.interact_zone._unhandled_input(_press_action_event("interact"))
+		chest.interact_zone._unhandled_input(_action_event("interact"))
 		_check(chest.is_opened(), "Interacting with CrownChest should open it")
 		_check(gs.opened_chests.get("room_1:crown_chest", false) == true, "GameState should record opened chest")
 		_check(gs.unlocked_outfits.has("crown_gold"), "Opening CrownChest should unlock crown_gold")
 		_check(dbox.is_open() and dbox.get_current_text().contains("כֶּתֶר"),
 			"Opening CrownChest should show Hebrew reward dialogue, got '%s'" % dbox.get_current_text())
-		dbox._unhandled_input(_press_action_event("interact"))
+		dbox._unhandled_input(_action_event("interact"))
 		chest.interact_zone.exit(player)
 		await process_frame
 		_check(not dbox.is_open() and player.input_enabled, "Closing chest dialogue should re-enable player input")
@@ -236,7 +202,7 @@ func _run_checks() -> void:
 	_check(reloaded_chest.open_visual.visible and not reloaded_chest.closed_visual.visible,
 		"Reloaded CrownChest should render open visuals")
 	reloaded_chest.interact_zone.enter(player)
-	reloaded_chest.interact_zone._unhandled_input(_press_action_event("interact"))
+	reloaded_chest.interact_zone._unhandled_input(_action_event("interact"))
 	_check(not dbox.is_open(), "Interacting with already-opened CrownChest must not re-open DialogueBox")
 	reloaded_chest.interact_zone.exit(player)
 
@@ -246,7 +212,7 @@ func _run_checks() -> void:
 		"DressUpPanel Root must stay LTR (docking panel right of Lily) while Panel uses LAYOUT_DIRECTION_LOCALE")
 	if mirror != null and player != null:
 		mirror.interact_zone.enter(player)
-		mirror.interact_zone._unhandled_input(_press_action_event("interact"))
+		mirror.interact_zone._unhandled_input(_action_event("interact"))
 		_check(panel.is_open(), "Pressing interact inside DressUpMirror should open DressUpPanel")
 		_check(not player.input_enabled, "Player input should be frozen while DressUpPanel is open")
 		_check(panel.title_label.text == Loc.tr_safe("DRESSUP_TITLE"), "DressUpPanel title_label should render DRESSUP_TITLE")
@@ -258,7 +224,7 @@ func _run_checks() -> void:
 		panel.close()
 		await process_frame
 		gs.unlock_outfit("trail_stars")
-		mirror.interact_zone._unhandled_input(_press_action_event("interact"))
+		mirror.interact_zone._unhandled_input(_action_event("interact"))
 		_check(panel.slots_container.get_child_count() == 3,
 			"DressUpPanel should show 3 slots after unlocking trail_stars, got %d" % panel.slots_container.get_child_count())
 
@@ -313,7 +279,7 @@ func _run_checks() -> void:
 		_check(not trail.visible and not trail.emitting, "Unequipping trail_none should stop SparkleTrail")
 
 		# Close DressUpPanel via interact input (not direct panel.close()).
-		panel._unhandled_input(_press_action_event("interact"))
+		panel._unhandled_input(_action_event("interact"))
 		mirror.interact_zone.exit(player)
 		_check(not panel.is_open(), "Pressing interact should close DressUpPanel")
 		await process_frame
@@ -329,7 +295,7 @@ func _run_checks() -> void:
 		player.global_position = Vector2(100, 180)
 		await physics_frame # leaves floor, coyote timer ticks down slightly but remains > 0
 		_check(not player.is_on_floor(), "Player should be airborne during coyote window")
-		Input.parse_input_event(_press_action_event("jump"))
+		Input.parse_input_event(_action_event("jump"))
 		Input.flush_buffered_events()
 		var coyote_jumped := false
 		for _f in range(3):
@@ -349,7 +315,7 @@ func _run_checks() -> void:
 	if player != null:
 		player.place_at(Vector2(100, 208)) # 16 px above floor (y=224), _coyote_timer == 0
 		player.velocity = Vector2(0, 140)
-		Input.parse_input_event(_press_action_event("jump"))
+		Input.parse_input_event(_action_event("jump"))
 		Input.flush_buffered_events()
 		await physics_frame # buffers jump while still airborne
 		var rel_ev2 := InputEventAction.new()
@@ -391,7 +357,7 @@ func _run_checks() -> void:
 		player.place_at(Vector2(100, 224))
 		for _f in range(3):
 			await physics_frame
-		Input.parse_input_event(_press_action_event("jump"))
+		Input.parse_input_event(_action_event("jump"))
 		Input.flush_buffered_events()
 		for _f in range(4):
 			await physics_frame
@@ -415,7 +381,7 @@ func _run_checks() -> void:
 		player.place_at(Vector2(304, 224)) # directly below first one-way ledge (cols 17..21, y=176)
 		for _f in range(3):
 			await physics_frame
-		Input.parse_input_event(_press_action_event("jump"))
+		Input.parse_input_event(_action_event("jump"))
 		Input.flush_buffered_events()
 		var landed_on_ledge := false
 		for _f in range(45):

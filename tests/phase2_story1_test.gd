@@ -1,42 +1,8 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless integration test for Phase 2 Story 1:
 ## Save slots, Pause Menu Locket and Map, HUD banner, Grounded Reset Chime, and Room 4 boss pan.
 ## Covers REQ-01, REQ-01-F1, REQ-02, REQ-02-F1, REQ-03, REQ-03-F1, REQ-04, REQ-05, REQ-06, REQ-06-F1, INV-1..INV-5.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/phase2_story1_test.gd
-
-var _failures: Array[String] = []
-var _started: bool = false
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _process(_delta: float) -> bool:
-	if _started:
-		return false
-	_started = true
-	_run_all()
-	return false
-
-
-func _run_all() -> void:
-	await _run_checks()
-	if _failures.is_empty():
-		print("PHASE2 STORY1 OK")
-		quit(0)
-	else:
-		printerr("PHASE2 STORY1 FAILED (%d failures)" % _failures.size())
-		quit(1)
-
-
-func _action_event(action_name: String, pressed: bool = true) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action_name
-	ev.pressed = pressed
-	return ev
 
 
 func _run_checks() -> void:

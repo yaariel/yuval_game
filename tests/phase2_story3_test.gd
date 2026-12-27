@@ -1,30 +1,6 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Phase 2 Story 3 headless integration + real-physics test suite.
 ## Covers REQ-11, REQ-11-F1, REQ-12, REQ-12-F1, REQ-13, REQ-14, REQ-14-F1, REQ-15, REQ-15-F1, and INV-1..INV-5.
-
-var _failures: Array[String] = []
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _action_event(action: String, pressed: bool) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = pressed
-	return ev
-
-
-func _has_rigid_body(node: Node) -> bool:
-	if node is RigidBody2D:
-		return true
-	for child in node.get_children():
-		if _has_rigid_body(child):
-			return true
-	return false
 
 
 func _has_non_degenerate_polygon(poly: Polygon2D) -> bool:
@@ -38,22 +14,12 @@ func _has_non_degenerate_polygon(poly: Polygon2D) -> bool:
 	return (max_pt.x - min_pt.x) > 1.0 and (max_pt.y - min_pt.y) > 1.0
 
 
-func _step_physics(frames: int) -> void:
-	for _i in range(frames):
-		await physics_frame
-
-
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func _run_checks() -> void:
 	var gs = root.get_node_or_null("GameState")
 	var sfx = root.get_node_or_null("SfxPlayer")
 	var sm = root.get_node_or_null("SaveManager")
 	_check(gs != null and sfx != null and sm != null, "Autoloads GameState, SfxPlayer, SaveManager must exist")
 	if gs == null or sfx == null or sm == null:
-		_finish()
 		return
 
 	sm.auto_save_enabled = false
@@ -120,7 +86,6 @@ func _run() -> void:
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
 	_check(world_scene != null, "Failed to load World.tscn")
 	if world_scene == null:
-		_finish()
 		return
 	var world = world_scene.instantiate()
 	world.show_title_on_ready = false
@@ -174,7 +139,6 @@ func _run() -> void:
 
 	world.queue_free()
 	await process_frame
-	_finish()
 
 
 func _test_preflight_disabled(player, gs) -> void:
@@ -1903,12 +1867,3 @@ func _test_story9_after_pegasus(world, player, gs) -> void:
 		"Visual: once Pegasus is outside, Cavern 5's rainbow up the shaft must be gone")
 	await _close_open_modals(world)
 	await _close_open_modals(world)
-
-
-func _finish() -> void:
-	if _failures.is_empty():
-		print("PHASE2 STORY3 OK")
-		quit(0)
-	else:
-		printerr("PHASE2 STORY3 FAILED with %d failure(s)." % _failures.size())
-		quit(1)

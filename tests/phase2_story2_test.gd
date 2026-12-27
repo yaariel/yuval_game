@@ -1,30 +1,6 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Phase 2 Story 2 headless integration + real-physics test suite.
 ## Covers REQ-07, REQ-07-F1, REQ-08, REQ-08-F1, REQ-09, REQ-09-F1, REQ-10, REQ-10-F1, and INV-1..INV-5.
-
-var _failures: Array[String] = []
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _action_event(action: String, pressed: bool) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = pressed
-	return ev
-
-
-func _has_rigid_body(node: Node) -> bool:
-	if node is RigidBody2D:
-		return true
-	for child in node.get_children():
-		if _has_rigid_body(child):
-			return true
-	return false
 
 
 func _has_wizard_hat(node: Node) -> bool:
@@ -39,17 +15,12 @@ func _has_wizard_hat(node: Node) -> bool:
 	return false
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func _run_checks() -> void:
 	var gs = root.get_node_or_null("GameState")
 	var sfx = root.get_node_or_null("SfxPlayer")
 	var sm = root.get_node_or_null("SaveManager")
 	_check(gs != null and sfx != null and sm != null, "Autoloads GameState, SfxPlayer, SaveManager must exist")
 	if gs == null or sfx == null or sm == null:
-		_finish()
 		return
 
 	sm.auto_save_enabled = false
@@ -92,7 +63,6 @@ func _run() -> void:
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
 	_check(world_scene != null, "Failed to load World.tscn")
 	if world_scene == null:
-		_finish()
 		return
 	var world = world_scene.instantiate()
 	world.show_title_on_ready = false
@@ -792,7 +762,6 @@ func _run() -> void:
 
 	world.queue_free()
 	await process_frame
-	_finish()
 
 
 func _test_five_bounce_loop_and_multi_emitter() -> void:
@@ -1119,7 +1088,6 @@ func _test_story5_cavern4_floating_mirrors(world, player, gs) -> void:
 			"REQ-19-F2: Lily below floating %s must not see its prompt (input=%s, visible=%s, y=%.1f)" % [mirror_name, str(player.input_enabled), str(m.prompt_root.visible), player.global_position.y])
 
 
-
 func _collect_emitters(node: Node, out: Array) -> void:
 	if node.has_method("trace_beam") and "beam_points" in node:
 		out.append(node)
@@ -1273,7 +1241,6 @@ func _test_story6_tutorial_signs(world, player) -> void:
 		_check(not world.dialogue_box.is_open() and player.input_enabled, "REQ-27: %s sign dialogue must close and return input" % room.room_id)
 
 
-
 ## REQ-23-F1: the flag survives a save round-trip; old saves fall back to "has visited Cavern 1".
 func _test_story6_save_flag(gs) -> void:
 	gs.cavern1_tutorial_played = true
@@ -1327,12 +1294,3 @@ func _test_story6_sign_prompts() -> void:
 				"INV-3: %s prompt must be %s, got key '%s' text '%s'" % [c[1], c[2], sign_node.get_prompt_key(), sign_node.prompt_label.text])
 		root.remove_child(room)
 		room.free()
-
-
-func _finish() -> void:
-	if _failures.is_empty():
-		print("PHASE2 STORY2 OK")
-		quit(0)
-	else:
-		printerr("PHASE2 STORY2 FAILED (%d failures)" % _failures.size())
-		quit(1)

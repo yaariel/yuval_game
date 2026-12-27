@@ -1,48 +1,7 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless integration test for Story 4: Optional Star Shrine mastery trial & earned Star Sparkle Trail.
 ## Covers REQ-13, REQ-13-F1, REQ-13-F2, REQ-14, REQ-14-F1, REQ-14-F2, REQ-15, REQ-15-F1, INV-1..INV-5.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/story4_test.gd
-
-var _failures: Array[String] = []
-var _started: bool = false
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _process(_delta: float) -> bool:
-	if _started:
-		return false
-	_started = true
-	_run_all()
-	return false
-
-
-func _run_all() -> void:
-	await _run_checks()
-	if _failures.is_empty():
-		print("STORY4 OK")
-		quit(0)
-	else:
-		printerr("STORY4 FAILED (%d failures)" % _failures.size())
-		quit(1)
-
-
-func _press_action_event(action_name: String) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action_name
-	ev.pressed = true
-	return ev
-
-
-func _find_rigid_bodies(node: Node, out: Array[Node]) -> void:
-	if node is RigidBody2D:
-		out.append(node)
-	for child in node.get_children():
-		_find_rigid_bodies(child, out)
 
 
 func _wait_cooldown(world: Node) -> void:
@@ -111,7 +70,7 @@ func _run_checks() -> void:
 		await process_frame
 	var mirror = world.current_room.get_node("DressUpMirror")
 	mirror.interact_zone.enter(world.player)
-	mirror.interact_zone._unhandled_input(_press_action_event("interact"))
+	mirror.interact_zone._unhandled_input(_action_event("interact"))
 	_check(world.dress_up_panel.is_open(), "Room 1 DressUpMirror should open DressUpPanel")
 	_check(not world.dress_up_panel._option_buttons.has("trail_id"),
 		"DressUpPanel must hide single-option trail_id row at startup")
@@ -138,7 +97,7 @@ func _run_checks() -> void:
 	for _f in range(3):
 		await physics_frame
 	Input.action_press("move_right")
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	for _f in range(30):
 		await physics_frame
@@ -162,7 +121,7 @@ func _run_checks() -> void:
 	room3.shrine_zone.enter(world.player)
 	await process_frame
 	_check(not arch3_prompt.visible, "StarShrineArch prompt must remain hidden while room_3:moon_1 is unlocked")
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_3",
@@ -188,7 +147,7 @@ func _run_checks() -> void:
 		"Unexpected StarShrineArch prompt text: '%s'" % room3.shrine_prompt_label.text)
 
 	# Press interact to enter Room 6.
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	await _wait_cooldown(world)
@@ -208,7 +167,7 @@ func _run_checks() -> void:
 	_check(ret_prompt.visible and room6.return_prompt_label.text == "חֲזָרָה לַשְּׁבִיל (ק)",
 		"ReturnArch prompt mismatch: '%s'" % room6.return_prompt_label.text)
 
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	await _wait_cooldown(world)
@@ -225,9 +184,7 @@ func _run_checks() -> void:
 	_check(room6 != null and room6.room_id == "room_6", "Expected Room6 reload")
 
 	# 6. REQ-14-F2: Top bar banner, interior ShrineSign dialogue, non-overlapping interactables, zero RigidBody2D.
-	var rigid_bodies: Array[Node] = []
-	_find_rigid_bodies(room6, rigid_bodies)
-	_check(rigid_bodies.is_empty(), "INV-4: Room6 must contain zero RigidBody2D nodes")
+	_check(not _has_rigid_body(room6), "INV-4: Room6 must contain zero RigidBody2D nodes")
 	_check(world.room_hud.is_banner_visible() and world.room_hud.get_banner_text() == "הֵיכַל הַכּוֹכָבִים (ר מַחֲזִיר קֻבִּיּוֹת)",
 		"Room6 banner text mismatch: '%s'" % world.room_hud.get_banner_text())
 
@@ -237,7 +194,7 @@ func _run_checks() -> void:
 	room6.shrine_sign.interact_zone.enter(world.player)
 	await process_frame
 	_check(room6.shrine_sign.prompt_root.visible, "ShrineSign prompt should appear when player approaches")
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	_check(world.dialogue_box.is_open(), "Interacting at ShrineSign should open DialogueBox")
 	_check(world.dialogue_box.get_current_text() == "זֶהוּ מִבְחַן רְשׁוּת לְאַלוּפוֹת קֻבִּיּוֹת הַכּוֹכָב! תָּמִיד אֶפְשָׁר לַחְזֹר לַשְּׁבִיל וּלְנַסּוֹת שׁוּב אַחַר כָּךְ.",
@@ -274,7 +231,7 @@ func _run_checks() -> void:
 	world.player.place_at(Vector2(288, 224))
 	for _f in range(3):
 		await physics_frame
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	var min_y_bare := 224.0
 	for _f in range(25):
@@ -302,7 +259,7 @@ func _run_checks() -> void:
 	await physics_frame
 	await process_frame
 	_check(not room6.shrine_sign.prompt_root.visible, "ShrineSign prompt should hide when adjacent to unpinned StarBlockB")
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	_check(not world.dialogue_box.is_open(), "Pressing interact next to StarBlockB at ShrineSign must not open sign dialogue")
 	room6.shrine_sign.interact_zone.exit(world.player)
@@ -314,7 +271,7 @@ func _run_checks() -> void:
 	room6.return_zone.enter(world.player)
 	await process_frame
 	_check(not room6.return_prompt_root.visible, "ReturnArch prompt should hide when adjacent to unpinned StarBlockB")
-	root.push_input(_press_action_event("interact"))
+	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_6", "Pressing interact next to StarBlockB at ReturnArch must not warp out of Room 6")
@@ -325,7 +282,7 @@ func _run_checks() -> void:
 	world.player.place_at(Vector2(288, 208))
 	for _f in range(4):
 		await physics_frame
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	var min_y_boosted := 208.0
 	for _f in range(25):
@@ -349,7 +306,7 @@ func _run_checks() -> void:
 	_check(world.player.get_standing_star_block() == block_a,
 		"Player standing on StarBlockA should detect StarBlockA as floor collider")
 	var sfx_node := root.get_node("SfxPlayer")
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(ride_events.size() == 1, "Star-Ride should emit star_ride_performed once, got %d" % ride_events.size())
 	_check(world.player.global_position.distance_to(Vector2(352, 144)) < 2.0,
@@ -361,7 +318,7 @@ func _run_checks() -> void:
 		"After Star-Ride under Upper Bridge (48px headroom), Lily must stay stable at (352, 144), got pos=%s vel=%s" % [str(world.player.global_position), str(world.player.velocity)])
 
 	# Standing on a StarBlock that is already on its pedestal must NOT trigger Star-Ride.
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(ride_events.size() == 1, "Resetting while standing on an already-home StarBlock must not trigger Star-Ride")
 
@@ -378,7 +335,7 @@ func _run_checks() -> void:
 	block_b.global_position = Vector2(260, 224)
 	world.player.place_at(Vector2(260, 192))
 	await physics_frame
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(ride_events.size() == 1, "Mid-air reset above a displaced StarBlock must not trigger Star-Ride")
 
@@ -394,14 +351,14 @@ func _run_checks() -> void:
 	world.player.place_at(Vector2(464, 144))
 	for _f in range(4):
 		await physics_frame
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(ride_events.size() == 1 and world.player.global_position.distance_to(Vector2(464, 144)) < 2.0,
 		"Standing on locked StarBlockA must not trigger Star-Ride, got pos=%s" % str(world.player.global_position))
 
 	# 7d. Press reset_chime (ר): recalls unpinned Block B to Upper Bridge (224, 96), keeps Block A pinned!
 	world.player.place_at(Vector2(200, 96))
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(block_b.global_position.distance_to(Vector2(224, 96)) < 2.0,
 		"Reset Chime should recall unpinned StarBlockB to (224, 96), got %s" % str(block_b.global_position))
@@ -410,7 +367,7 @@ func _run_checks() -> void:
 	_check(gs.is_moon_button_locked("room_6:moon_1"), "Reset Chime must never unlock room_6:moon_1")
 
 	# Repeated reset_chime press is safe and never soft-locks.
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	await physics_frame
 	_check(gs.is_moon_button_locked("room_6:moon_1"), "Repeated Reset Chime must preserve room_6:moon_1")
 
@@ -425,7 +382,7 @@ func _run_checks() -> void:
 		await physics_frame
 	_check(world.player.state == world.player.State.PUSH_PULL,
 		"Player should be in PUSH_PULL before pressing Reset Chime")
-	room6._unhandled_input(_press_action_event("reset_chime"))
+	room6._unhandled_input(_action_event("reset_chime"))
 	for _f in range(8):
 		await physics_frame
 	_check(world.player.state != world.player.State.PUSH_PULL,
@@ -440,7 +397,7 @@ func _run_checks() -> void:
 	world.player.place_at(Vector2(380, 96))
 	for _f in range(3):
 		await physics_frame
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	var min_y_under_ceiling := 96.0
 	for _f in range(15):
@@ -495,7 +452,7 @@ func _run_checks() -> void:
 	for _f in range(4):
 		await physics_frame
 	Input.action_press("move_right")
-	Input.parse_input_event(_press_action_event("jump"))
+	Input.parse_input_event(_action_event("jump"))
 	Input.flush_buffered_events()
 	var reached_chest := false
 	for f in range(140):
@@ -512,7 +469,7 @@ func _run_checks() -> void:
 	_check(reached_chest,
 		"Lily should climb over locked StarBlockB via real physics walk+jump to reach StarTrailChest (x=584, y=96), ended at %s" % str(world.player.global_position))
 	chest6.interact_zone.enter(world.player)
-	chest6.interact_zone._unhandled_input(_press_action_event("interact"))
+	chest6.interact_zone._unhandled_input(_action_event("interact"))
 	await process_frame
 	_check(chest6.is_opened(), "Interacting at StarTrailChest should open it")
 	_check(gs.unlocked_outfits.has("trail_stars"), "Opening StarTrailChest should unlock trail_stars")
@@ -543,7 +500,7 @@ func _run_checks() -> void:
 		await process_frame
 	var mirror1 = world.current_room.get_node("DressUpMirror")
 	mirror1.interact_zone.enter(world.player)
-	mirror1.interact_zone._unhandled_input(_press_action_event("interact"))
+	mirror1.interact_zone._unhandled_input(_action_event("interact"))
 	_check(world.dress_up_panel.is_open(), "Room 1 DressUpPanel should open")
 	_check(world.dress_up_panel._option_buttons.has("trail_id"),
 		"DressUpPanel should show trail_id row after earning trail_stars")

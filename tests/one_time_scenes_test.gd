@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless regression test: a one-time scene (room intro, tutorial, boss intro) that is interrupted by
 ## loading the autosave must play again, and must stay seen once it has finished.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/one_time_scenes_test.gd
@@ -12,21 +12,8 @@ const SCENES: Array = [
 	["res://scenes/world/Cavern4.tscn", "from_cavern_3", true],
 ]
 
-var _failures: Array[String] = []
 
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _initialize() -> void:
-	_run.call_deferred()
-
-
-func _run() -> void:
-	await process_frame
+func _run_checks() -> void:
 	var gs := root.get_node("GameState")
 	var sm := root.get_node("SaveManager")
 	sm.saves_dir = "user://test_saves_one_time/"
@@ -42,12 +29,6 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	sm.clear_all_saves()
-	if _failures.is_empty():
-		print("ONE TIME SCENES OK")
-		quit(0)
-	else:
-		printerr("ONE TIME SCENES FAILED (%d failures)" % _failures.size())
-		quit(1)
 
 
 func _test_scene(world, gs, sm, path: String, spawn: String, has_pan: bool) -> void:

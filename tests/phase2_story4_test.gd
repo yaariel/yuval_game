@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Phase 2 Story 4 headless integration + real-physics test suite: the optional Star-Ride Prism Vault.
 ## Covers REQ-16, REQ-16-F1, REQ-16-F2, REQ-16-F3, INV-1, INV-3, INV-4, INV-5, INV-6.
 ## REQ-17 / OKR-1 (the kid playtest) is human-run: this suite only checks that the results template
@@ -23,30 +23,6 @@ const CORRIDOR_FLOOR_Y := 288.0
 const NIKUD_MIN := 0x0591
 const NIKUD_MAX := 0x05C7
 
-var _failures: Array[String] = []
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _action_event(action: String, pressed: bool = true) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = pressed
-	return ev
-
-
-func _has_rigid_body(node: Node) -> bool:
-	if node is RigidBody2D:
-		return true
-	for child in node.get_children():
-		if _has_rigid_body(child):
-			return true
-	return false
-
 
 func _has_hazard(node: Node) -> bool:
 	if node is CollisionObject2D and ((node as CollisionObject2D).collision_layer & 16) != 0:
@@ -67,27 +43,12 @@ func _has_nikud(text: String) -> bool:
 	return false
 
 
-func _step_physics(frames: int) -> void:
-	for _i in range(frames):
-		await physics_frame
-
-
-func _release_all() -> void:
-	for a in ["move_left", "move_right", "jump", "dash", "interact"]:
-		Input.action_release(a)
-
-
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func _run_checks() -> void:
 	var gs = root.get_node_or_null("GameState")
 	var sfx = root.get_node_or_null("SfxPlayer")
 	var sm = root.get_node_or_null("SaveManager")
 	_check(gs != null and sfx != null and sm != null, "Autoloads GameState, SfxPlayer, SaveManager must exist")
 	if gs == null or sfx == null or sm == null:
-		_finish()
 		return
 	sm.auto_save_enabled = false
 	gs.reset_for_tests()
@@ -104,7 +65,6 @@ func _run() -> void:
 	var world_scene := load("res://scenes/world/World.tscn") as PackedScene
 	_check(world_scene != null, "Failed to load World.tscn")
 	if world_scene == null:
-		_finish()
 		return
 	var world = world_scene.instantiate()
 	world.show_title_on_ready = false
@@ -129,7 +89,6 @@ func _run() -> void:
 	_release_all()
 	world.queue_free()
 	await process_frame
-	_finish()
 
 
 # --- Static contracts: strings, credits, map node, layers, catalog, playtest template -------------
@@ -941,13 +900,3 @@ func _test_reward_equips(world, player, gs) -> void:
 	_check(trail.texture != null, "REQ-16-F3: The prism trail must use the star particle texture")
 	world.dress_up_panel.close()
 	await process_frame
-
-
-func _finish() -> void:
-	_release_all()
-	if _failures.is_empty():
-		print("PHASE2 STORY4 OK")
-		quit(0)
-	else:
-		printerr("PHASE2 STORY4 FAILED with %d failure(s)." % _failures.size())
-		quit(1)

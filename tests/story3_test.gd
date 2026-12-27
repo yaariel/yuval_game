@@ -1,53 +1,10 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless verification test for Story 3:
 ## Pre-unlock Room 2 shimmer + visible SunflowerChest, Room 4 Dash -> Gold Clue #1 -> CluePopup -> Z/K prompt,
 ## Room 4 -> Room 5 Dash Practice (air-dash gap, puff-cloud catch, practice wall, Crystal Caverns sign,
 ## one-way Fairy Arch -> Room 1 lit arch), Room 2 backtrack smash & chest persistence, Mirror live equip,
 ## SfxPlayer CC0 clips, and CREDITS.md asset scan.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/story3_test.gd
-
-var _failures: Array[String] = []
-var _started: bool = false
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _process(_delta: float) -> bool:
-	if _started:
-		return false
-	_started = true
-	_run_all()
-	return false
-
-
-func _run_all() -> void:
-	await _run_checks()
-	if _failures.is_empty():
-		print("STORY3 OK")
-		quit(0)
-	else:
-		printerr("STORY3 FAILED (%d failures)" % _failures.size())
-		quit(1)
-
-
-func _action_event(action_name: String, pressed: bool) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action_name
-	ev.pressed = pressed
-	return ev
-
-
-func _has_rigid_body(node: Node) -> bool:
-	if node is RigidBody2D:
-		return true
-	for child in node.get_children():
-		if _has_rigid_body(child):
-			return true
-	return false
 
 
 func _list_asset_files(dir_path: String) -> Array[String]:

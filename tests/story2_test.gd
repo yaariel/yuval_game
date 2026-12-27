@@ -1,52 +1,9 @@
-extends SceneTree
+extends "res://tests/test_suite.gd"
 ## Headless verification test for Story 2:
 ## Star Blocks (push/pull/stand/reset), MoonButton persistence, CrackedWall shimmer,
 ## WizardHat 1.0s telegraph + MagicZap shield/DIZZY_POOF, Room 1->2->3->4 chain,
 ## and Room 4 Unicorn rescue unlocking has_unicorn_dash.
 ## Run with: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/story2_test.gd
-
-var _failures: Array[String] = []
-var _started: bool = false
-
-
-func _check(cond: bool, msg: String) -> void:
-	if not cond:
-		_failures.append(msg)
-		printerr("FAIL: ", msg)
-
-
-func _process(_delta: float) -> bool:
-	if _started:
-		return false
-	_started = true
-	_run_all()
-	return false
-
-
-func _run_all() -> void:
-	await _run_checks()
-	if _failures.is_empty():
-		print("STORY2 OK")
-		quit(0)
-	else:
-		printerr("STORY2 FAILED (%d failures)" % _failures.size())
-		quit(1)
-
-
-func _action_event(action_name: String, pressed: bool) -> InputEventAction:
-	var ev := InputEventAction.new()
-	ev.action = action_name
-	ev.pressed = pressed
-	return ev
-
-
-func _has_rigid_body(node: Node) -> bool:
-	if node is RigidBody2D:
-		return true
-	for child in node.get_children():
-		if _has_rigid_body(child):
-			return true
-	return false
 
 
 func _run_checks() -> void:
