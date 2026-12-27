@@ -3,7 +3,7 @@ extends RefCounted
 ## Pegasus Double Jump & Glide helper (REQ-14, REQ-14-F1, INV-2).
 ## Plain RefCounted helper mirroring PlayerAnimator / PlayerVfx. Shares the existing `jump` action only.
 ## When `has_flight` is false every method is a no-op, so Phase 1 jump behavior is untouched.
-## Never touches Player._can_air_dash: Air-Dash stays capped at 1 per floor touch.
+## Never touches PlayerDash: Air-Dash stays capped at 1 per floor touch.
 
 var double_jump_velocity: float = -310.0
 var glide_fall_speed: float = 55.0

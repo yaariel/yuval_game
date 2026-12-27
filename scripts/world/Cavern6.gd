@@ -176,7 +176,7 @@ func _end_shaft_fall(block: StarBlock) -> void:
 
 func _release_grab_on(block: StarBlock) -> void:
 	var p := _get_active_player()
-	if p != null and p.state == Player.State.PUSH_PULL and p._grabbed_block == block:
+	if p != null and p.state == Player.State.PUSH_PULL and p.get_grabbed_block() == block:
 		p.release_grabbed_block()
 
 

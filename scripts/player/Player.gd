@@ -2,6 +2,8 @@ class_name Player
 extends CharacterBody2D
 ## Lily: forgiving kid-friendly platformer controller (REQ-02, REQ-03, REQ-07, REQ-09, AD-6).
 ## States: IDLE_RUN, JUMP (S1), PUSH_PULL & DIZZY_POOF (S2), DASH (Unicorn Wall-Break Dash).
+## Player owns the state machine, walking and jumping. Abilities live in RefCounted helpers:
+## PlayerDash, PlayerBlockGrab (push/pull) and PlayerFlight; PlayerAnimator and PlayerVfx do the visuals.
 
 signal hit_by_zap
 signal dizzy_poof_started
@@ -11,18 +13,15 @@ signal star_ride_performed(from_pos: Vector2, to_pos: Vector2)
 
 enum State { IDLE_RUN, JUMP, PUSH_PULL, DIZZY_POOF, DASH }
 
+## Seconds Lily may hang airborne without moving before she counts as wedged.
+const WEDGED_AFTER := 0.25
+
 @export_group("Movement")
 @export var walk_speed: float = 110.0
 @export var ground_accel: float = 900.0
 @export var ground_friction: float = 1200.0
 @export var air_accel: float = 700.0
-@export var push_pull_speed: float = 65.0
 @export var dizzy_poof_duration: float = 0.6
-
-@export_group("Unicorn Dash")
-@export var dash_speed: float = 280.0
-@export var dash_duration: float = 0.22
-@export var dash_cooldown: float = 0.35
 
 @export_group("Jump")
 @export var gravity: float = 900.0
@@ -42,21 +41,17 @@ var facing: int = 1
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
-var _grabbed_block: StarBlock = null
-var _grab_side: int = 0
 var _dizzy_timer: float = 0.0
 var _dizzy_target_pos: Vector2 = Vector2.ZERO
-var _dash_timer: float = 0.0
-var _dash_cooldown_timer: float = 0.0
-var _dash_dir: int = 1
-var _dash_id: int = 0
-var _can_air_dash: bool = true
-var _require_interact_release: bool = false
+var _wedged_time: float = 0.0
+var _wedged_last_pos: Vector2 = Vector2.INF
 var _beam_shimmer_sources: Dictionary = {}
 var _beam_shimmer_manual: bool = false
 var _animator := PlayerAnimator.new()
 var _vfx := PlayerVfx.new()
 var _flight := PlayerFlight.new()
+var _dash := PlayerDash.new()
+var _grab := PlayerBlockGrab.new()
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -102,13 +97,10 @@ func place_at(pos: Vector2) -> void:
 	state = State.IDLE_RUN
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	_grabbed_block = null
-	_grab_side = 0
-	_require_interact_release = false
+	_grab.clear()
+	_grab.needs_interact_release = false
 	_dizzy_timer = 0.0
-	_dash_timer = 0.0
-	_dash_cooldown_timer = 0.0
-	_can_air_dash = true
+	_dash.reset()
 	_flight.reset_ground()
 	_beam_shimmer_sources.clear()
 	_beam_shimmer_manual = false
@@ -145,9 +137,8 @@ func star_ride_to(target_pos: Vector2) -> void:
 	state = State.IDLE_RUN
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	_grabbed_block = null
-	_grab_side = 0
-	_can_air_dash = true
+	_grab.clear()
+	_dash.refill_air_dash()
 	_flight.reset_ground()
 	reset_physics_interpolation()
 	_vfx.play_star_ride_fx(self, from_pos, target_pos)
@@ -167,8 +158,7 @@ func trigger_dizzy_poof(safe_pos: Vector2) -> bool:
 	if state == State.DIZZY_POOF:
 		return false
 	_vfx.cancel_star_ride_tween()
-	_grabbed_block = null
-	_grab_side = 0
+	_grab.clear()
 	state = State.DIZZY_POOF
 	_dizzy_timer = dizzy_poof_duration
 	_dizzy_target_pos = safe_pos
@@ -183,13 +173,16 @@ func trigger_dizzy_poof(safe_pos: Vector2) -> bool:
 
 
 func release_grabbed_block(require_interact_release: bool = false) -> void:
-	_grabbed_block = null
-	_grab_side = 0
+	_grab.clear()
 	if state == State.PUSH_PULL:
 		state = State.IDLE_RUN
 		velocity.x = 0.0
 	if require_interact_release and Input.is_action_pressed("interact"):
-		_require_interact_release = true
+		_grab.needs_interact_release = true
+
+
+func get_grabbed_block() -> StarBlock:
+	return _grab.block
 
 
 ## Toggles soft rainbow visual shimmer when Lily stands inside a pass-through light beam (REQ-07).
@@ -225,7 +218,7 @@ func get_world_bounds() -> Rect2:
 
 ## Returns true if an unpinned StarBlock is immediately beside Lily.
 func has_adjacent_star_block() -> bool:
-	return _find_adjacent_star_block()[0] != null
+	return _grab.find_adjacent(self)[0] != null
 
 
 ## Returns the active Lily instance (first node in the "player" group), or null.
@@ -241,29 +234,9 @@ static func is_frozen_in_tree(tree: SceneTree) -> bool:
 	return p != null and not p.input_enabled
 
 
-func _find_adjacent_star_block() -> Array:
-	push_ray_right.force_raycast_update()
-	push_ray_left.force_raycast_update()
-	var checks: Array = [
-		[push_ray_right, 1],
-		[push_ray_left, -1],
-	]
-	if facing < 0:
-		checks.reverse()
-	for pair in checks:
-		var ray: RayCast2D = pair[0]
-		var side: int = pair[1]
-		if ray.is_colliding():
-			var collider := ray.get_collider()
-			if collider is StarBlock and not (collider as StarBlock).is_locked_on_button:
-				return [collider, side]
-	return [null, 0]
-
-
 func _physics_process(delta: float) -> void:
 	_track_wedged(delta)
-	if _dash_cooldown_timer > 0.0:
-		_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
+	_dash.tick_cooldown(delta)
 
 	if state == State.DIZZY_POOF:
 		_vfx.set_dash_particles(dash_particles, false)
@@ -285,37 +258,24 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if is_on_floor():
-		_can_air_dash = true
+		_dash.refill_air_dash()
 
 	if (
 		input_enabled
 		and GameState.has_unicorn_dash
-		and _dash_cooldown_timer <= 0.0
-		and (state == State.IDLE_RUN or (state == State.JUMP and _can_air_dash))
+		and (state == State.IDLE_RUN or state == State.JUMP)
+		and _dash.can_start(state == State.JUMP)
 		and Input.is_action_just_pressed("dash")
 	):
-		if not is_on_floor():
-			_can_air_dash = false
 		_start_dash()
 		return
 
-	if _require_interact_release and not Input.is_action_pressed("interact"):
-		_require_interact_release = false
-
-	if (
-		state == State.IDLE_RUN
-		and input_enabled
-		and not _require_interact_release
-		and is_on_floor()
-		and Input.is_action_pressed("interact")
-	):
-		var found := _find_adjacent_star_block()
-		if found[0] != null:
-			_grabbed_block = found[0] as StarBlock
-			_grab_side = found[1] as int
-			facing = _grab_side
-			state = State.PUSH_PULL
-			velocity = Vector2.ZERO
+	if not Input.is_action_pressed("interact"):
+		_grab.needs_interact_release = false
+	if state == State.IDLE_RUN and input_enabled and is_on_floor() and _grab.try_grab(self):
+		facing = _grab.side
+		state = State.PUSH_PULL
+		velocity = Vector2.ZERO
 
 	if state == State.PUSH_PULL:
 		_process_push_pull(delta)
@@ -388,127 +348,41 @@ func _physics_process(delta: float) -> void:
 
 
 func _process_push_pull(delta: float) -> void:
-	if (
-		not input_enabled
-		or not Input.is_action_pressed("interact")
-		or not is_on_floor()
-		or _grabbed_block == null
-		or not is_instance_valid(_grabbed_block)
-		or _grabbed_block.is_locked_on_button
-		or absf(_grabbed_block.global_position.x - global_position.x) > 22.0
-		or absf(_grabbed_block.global_position.y - global_position.y) > 8.0
-	):
-		release_grabbed_block()
-		_update_animation(delta)
-		return
-
-	var direction := Input.get_axis("move_left", "move_right")
-	var desired_dx := direction * push_pull_speed * delta
-	var moved_dx := 0.0
-
-	if not is_zero_approx(desired_dx):
-		var move_sign := 1 if desired_dx > 0.0 else -1
-		if move_sign == _grab_side:
-			# Pushing toward the block: move block first, then follow by the same actual distance.
-			var block_dx := _grabbed_block.slide_by(desired_dx, delta)
-			if not is_zero_approx(block_dx):
-				var before_x := global_position.x
-				move_and_collide(Vector2(block_dx, 0.0))
-				moved_dx = global_position.x - before_x
-		else:
-			# Pulling away from the block: move Lily first, then pull the block and reconcile if obstructed.
-			var before_x := global_position.x
-			move_and_collide(Vector2(desired_dx, 0.0))
-			var player_dx := global_position.x - before_x
-			# Pressed against a wall, Lily only shuffles by her collision margin each frame. That shuffle
-			# must not drag the block: it would creep into her, leave a gap exactly her width, and wedge her.
-			if absf(player_dx) >= StarBlock.BLOCKED_SLIDE_EPSILON:
-				var block_dx := _grabbed_block.slide_by(player_dx, delta)
-				var excess_dx := player_dx - block_dx
-				if absf(excess_dx) > 0.01:
-					move_and_collide(Vector2(-excess_dx, 0.0))
-				moved_dx = block_dx
-
-	# Keep floor detection fresh without introducing horizontal drift.
-	velocity = Vector2(0.0, gravity * delta)
-	move_and_slide()
-	velocity.x = moved_dx / maxf(delta, 0.0001)
-
-	if not is_on_floor() or _grabbed_block == null or not is_instance_valid(_grabbed_block) or _grabbed_block.is_locked_on_button:
-		release_grabbed_block()
+	if input_enabled and _grab.step(self, delta):
+		facing = _grab.side
 	else:
-		facing = _grab_side
+		release_grabbed_block()
 	_update_animation(delta)
 
 
 func _start_dash() -> void:
 	_vfx.cancel_star_ride_tween()
-	var axis := Input.get_axis("move_left", "move_right")
-	if not is_zero_approx(axis):
-		_dash_dir = 1 if axis > 0.0 else -1
-	else:
-		_dash_dir = facing
-	facing = _dash_dir
-	_dash_id += 1
+	velocity = _dash.start(is_on_floor(), facing)
+	facing = _dash.direction
 	_flight.cancel_glide()
 	state = State.DASH
-	_dash_timer = dash_duration
-	_dash_cooldown_timer = dash_duration + dash_cooldown
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	velocity = Vector2(_dash_dir * dash_speed, 0.0)
-	_vfx.set_dash_particles(dash_particles, true, _dash_dir)
+	_vfx.set_dash_particles(dash_particles, true, _dash.direction)
 	SfxPlayer.play("dash")
 	dash_started.emit()
 
 
-func _finish_dash(exit_velocity: Vector2) -> void:
-	modulate = Color.WHITE
-	_vfx.set_dash_particles(dash_particles, false)
-	velocity = exit_velocity
-	_dash_timer = 0.0
-	state = State.IDLE_RUN if is_on_floor() else State.JUMP
-
-
 func _process_dash(delta: float) -> void:
-	if not input_enabled:
-		_finish_dash(Vector2.ZERO)
-		_update_animation(delta)
-		return
-
-	_dash_timer -= delta
-	velocity = Vector2(_dash_dir * dash_speed, 0.0)
-	modulate = Color(1.12, 1.04, 1.18, 1.0)
-	move_and_slide()
-
-	var hit_mirror := false
-	for i in range(get_slide_collision_count()):
-		var col := get_slide_collision(i)
-		var collider := col.get_collider()
-		if collider is CrackedWall:
-			(collider as CrackedWall).shatter()
-		elif collider is CrystalMirror and col.get_normal().x * float(_dash_dir) < -0.5:
-			(collider as CrystalMirror).try_flip_from_dash(_dash_id)
-			hit_mirror = true
-	# A mirror set flush into a wall can share its edge with the tile beside it; resting a fraction of a
-	# pixel off the grid, Lily may be stopped by that tile first. Still flip the mirror she is touching.
-	if not hit_mirror and is_on_wall():
-		var mirror := _find_mirror_ahead()
-		if mirror != null:
-			mirror.try_flip_from_dash(_dash_id)
-			hit_mirror = true
-
-	if hit_mirror:
-		_finish_dash(Vector2.ZERO)
-	elif _dash_timer <= 0.0:
-		_finish_dash(Vector2(_dash_dir * walk_speed * 0.6, velocity.y))
+	if input_enabled:
+		modulate = Color(1.12, 1.04, 1.18, 1.0)
+		if not _dash.step(self, delta):
+			_finish_dash()
+	else:
+		velocity = Vector2.ZERO
+		_finish_dash()
 	_update_animation(delta)
 
 
-## Seconds Lily may hang airborne without moving before she counts as wedged.
-const WEDGED_AFTER := 0.25
-var _wedged_time: float = 0.0
-var _wedged_last_pos: Vector2 = Vector2.INF
+func _finish_dash() -> void:
+	modulate = Color.WHITE
+	_vfx.set_dash_particles(dash_particles, false)
+	state = State.IDLE_RUN if is_on_floor() else State.JUMP
 
 
 ## True when Lily is stuck off the floor (for example jammed between a block and a wall): airborne but
@@ -524,19 +398,6 @@ func _track_wedged(delta: float) -> void:
 	else:
 		_wedged_time += delta
 	_wedged_last_pos = global_position
-
-
-## The CrystalMirror within 1px ahead of Lily in the dash direction, or null.
-func _find_mirror_ahead() -> CrystalMirror:
-	var shape_query := PhysicsShapeQueryParameters2D.new()
-	shape_query.shape = collision_shape.shape
-	shape_query.transform = collision_shape.global_transform.translated(Vector2(float(_dash_dir), 0.0))
-	shape_query.collision_mask = 128
-	shape_query.collide_with_areas = false
-	for hit in get_world_2d().direct_space_state.intersect_shape(shape_query, 4):
-		if hit["collider"] is CrystalMirror:
-			return hit["collider"] as CrystalMirror
-	return null
 
 
 func _update_animation(delta: float) -> void:

@@ -288,7 +288,7 @@ func _run() -> void:
 			Input.action_release("dash")
 	_check(mirror1.angle_state == 1,
 		"REQ-08: Unicorn Dash into Mirror1 must flip angle_state to `\\` (1) exactly once")
-	_check(not mirror1.try_flip_from_dash(player._dash_id),
+	_check(not mirror1.try_flip_from_dash(player._dash.dash_id),
 		"REQ-08: Duplicate dash_id must not double-flip CrystalMirror")
 	_check(sfx.last_played == "chime", "REQ-08: Flipping CrystalMirror must play chime SFX")
 	_check(player.global_position.x < mirror1.global_position.x,

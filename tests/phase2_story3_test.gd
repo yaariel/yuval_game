@@ -621,7 +621,7 @@ func _test_flight_and_air_dash_cap(player, gs) -> void:
 	_check(player.velocity.y < -200.0, "REQ-14-F1: Double Jump should fire after Air-Dash")
 	await _step_physics(8)
 	Input.action_release("jump")
-	player._dash_cooldown_timer = 0.0
+	player._dash.cooldown_timer = 0.0
 	_check(not player.is_on_floor(), "REQ-14-F1: Player should still be airborne for second air-dash check")
 	Input.action_press("dash")
 	await _step_physics(2)
