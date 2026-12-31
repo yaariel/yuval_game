@@ -47,6 +47,8 @@ var _wedged_time: float = 0.0
 var _wedged_last_pos: Vector2 = Vector2.INF
 var _beam_shimmer_sources: Dictionary = {}
 var _beam_shimmer_manual: bool = false
+## SteamVent instance ID -> rise speed, for every updraft Lily is inside.
+var _updraft_sources: Dictionary = {}
 var _animator := PlayerAnimator.new()
 var _vfx := PlayerVfx.new()
 var _flight := PlayerFlight.new()
@@ -200,6 +202,21 @@ func set_beam_shimmer_source(source_id: int, active: bool) -> void:
 	_sync_beam_shimmer()
 
 
+## Called by each SteamVent: Lily is inside its updraft (`rise_speed` > 0) or has left it (0).
+func set_updraft_source(source_id: int, rise_speed: float) -> void:
+	if rise_speed > 0.0:
+		_updraft_sources[source_id] = rise_speed
+	else:
+		_updraft_sources.erase(source_id)
+
+
+func _get_updraft_speed() -> float:
+	var speed := 0.0
+	for s: float in _updraft_sources.values():
+		speed = maxf(speed, s)
+	return speed
+
+
 func is_beam_shimmering() -> bool:
 	return _vfx.is_beam_shimmer_active()
 
@@ -295,7 +312,13 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
 		var g := gravity * (fall_gravity_multiplier if velocity.y > 0.0 else 1.0)
 		velocity.y = minf(velocity.y + g * delta, max_fall_speed)
-		velocity.y = _flight.apply_glide(has_flight and input_enabled, Input.is_action_pressed("jump"), velocity.y)
+		# Falling in steam gives the second jump back, so tapping jump too often never strands her there.
+		# Only while falling: a jump out of the top must not earn another one.
+		if velocity.y > 0.0 and _get_updraft_speed() > 0.0:
+			_flight.can_double_jump = true
+		velocity.y = _flight.apply_glide(
+			has_flight and input_enabled, Input.is_action_pressed("jump"), velocity.y, _get_updraft_speed(), delta
+		)
 
 	var jumped := false
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:

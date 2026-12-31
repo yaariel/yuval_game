@@ -7,6 +7,8 @@ extends RefCounted
 
 var double_jump_velocity: float = -310.0
 var glide_fall_speed: float = 55.0
+## How fast a steam updraft turns a glide into a rise (px/s^2). Must beat Player's falling gravity (1125).
+var updraft_accel: float = 2200.0
 
 var can_double_jump: bool = true
 var is_gliding: bool = false
@@ -33,7 +35,13 @@ func try_double_jump(has_flight: bool, is_on_floor: bool, coyote_timer: float) -
 
 
 ## Clamps held descent to the glide fall speed. Returns the (possibly clamped) vertical velocity.
-func apply_glide(has_flight: bool, jump_held: bool, velocity_y: float) -> float:
+## Inside a steam updraft (`updraft_speed` > 0) a held glide rises toward that speed instead.
+func apply_glide(
+	has_flight: bool, jump_held: bool, velocity_y: float, updraft_speed: float = 0.0, delta: float = 0.0
+) -> float:
+	if has_flight and jump_held and updraft_speed > 0.0 and velocity_y > -updraft_speed:
+		is_gliding = true
+		return move_toward(velocity_y, -updraft_speed, updraft_accel * delta)
 	if has_flight and jump_held and velocity_y > glide_fall_speed:
 		is_gliding = true
 		return glide_fall_speed
