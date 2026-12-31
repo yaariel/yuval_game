@@ -1,0 +1,81 @@
+# Phase 3: Cloudy Peaks & the Mermaid — stories in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Climb into Cloudy Peaks: steam, leaks, and the first two rooms"
+description = "Lily leaves Room 1's cloud terrace for a steaming volcano, learns to ride plumes over a floorless gap, plugs natural leaks with Star Blocks, and climbs two rooms to the summit's door. The dash gives up `ז` first, so the key is free for the Song."
+verify = "On a save with Pegasus free, Lily leaves Room 1's terrace, glides across the two-plume gap, wakes the bird's vent by plugging the leak, dashes through a trembling cracked rock in Peaks 2, and reaches the exit toward the summit; `ז` no longer dashes."
+covers = ["REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08", "REQ-09", "REQ-10", "REQ-11", "REQ-12", "REQ-13", "REQ-14", "REQ-15", "REQ-41", "REQ-42"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/phase3-greybox-playtest-results.md"]
+references = ["parent — _bmad-output/epic-cloudy-peaks/epic-cloudy-peaks.md, section Requirements", "roadmap — _bmad-output/project-roadmap.md, section Phase 3: Biome 3", "playtest — _bmad-output/phase3-greybox-playtest-results.md, sections Decisions and Changes made after the playtest"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "The summit and the glide down to the sea"
+description = "Lily reaches the summit, sees the sea and the castle for the first time, and glides down two rooms on the volcano's far side to the shore's door, using the steam puzzles she learned on the way up."
+verify = "From Peaks 2 Lily enters the summit, sees the sea and castle, solves her way down Peaks 4 and Peaks 5 without Star-Ride, and reaches the shore's door; the map shows all three rooms."
+covers = ["REQ-12", "REQ-13", "REQ-15", "REQ-16", "REQ-17", "REQ-18", "REQ-41", "REQ-42"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/phase3-greybox-playtest-results.md"]
+references = ["parent — _bmad-output/epic-cloudy-peaks/epic-cloudy-peaks.md, section Requirements", "roadmap — _bmad-output/project-roadmap.md, section Phase 3: Biome 3", "playtest — _bmad-output/phase3-greybox-playtest-results.md, sections Decisions and Changes made after the playtest"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "The shore boss: the hat, three magic sharks, and the Mermaid"
+description = "On the shore the wizard's hat torments the Mermaid with three sharks it conjures. Lily, safe on dry land, dashes through three trembling rocks to cause updrafts that weaken the hat until it blows into the castle, then receives Clue #3 and a ride home to Room 1."
+verify = "Lily enters the shore, watches the hat conjure three sharks, causes three updrafts that each remove a shark, sees the hat fly into the castle, reads the Mermaid's memory of Mom's star bow, finds the locket at 3 of 3, and rides to Room 1's pier."
+covers = ["REQ-13", "REQ-18", "REQ-19", "REQ-20", "REQ-21", "REQ-22", "REQ-23", "REQ-27", "REQ-28", "REQ-29", "REQ-41", "REQ-44"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/phase3-greybox-playtest-results.md"]
+references = ["parent — _bmad-output/epic-cloudy-peaks/epic-cloudy-peaks.md, section Requirements", "roadmap — _bmad-output/project-roadmap.md, section Phase 3: Biome 3", "playtest — _bmad-output/phase3-greybox-playtest-results.md, sections Decisions and Changes made after the playtest"]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "The Mermaid's Song and the stone mushrooms"
+description = "The Mermaid gives Lily a Song that wakes petrified things for good, and shows it by waking the shore mushroom. Mushrooms that looked like background turn out to be stone, wake bouncy, and lead to places nothing else can reach. Others open a way back from the shore to Room 1."
+verify = "After the rescue the Mermaid sings and wakes the shore mushroom, Lily bounces on it to a reward, wakes the next one herself with `ז`, walks back to Room 1 over woken mushrooms, and finds the reward mushrooms on the peak and in the caverns; all stay awake after a reload."
+covers = ["REQ-30", "REQ-31", "REQ-32", "REQ-33", "REQ-34", "REQ-35", "REQ-36", "REQ-43", "REQ-45"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/phase3-greybox-playtest-results.md"]
+references = ["parent — _bmad-output/epic-cloudy-peaks/epic-cloudy-peaks.md, section Requirements", "roadmap — _bmad-output/project-roadmap.md, section Phase 3: Biome 3", "playtest — _bmad-output/phase3-greybox-playtest-results.md, sections Decisions and Changes made after the playtest"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Steam mastery room, cloud trail, and the Phase 3 kid playtest"
+description = "An optional room for older players combines half gusts with a Star-Ride that reopens a leak, and rewards a trail of colourful little clouds. A person then runs the Phase 3 playtest with a 6–10-year-old."
+verify = "Lily solves the mastery room only by Star-Riding off the plug and double-jumping from the half gust, equips the cloud trail at Room 1's mirror, and a child passes at least 4 of the 5 items in `phase3-playtest-results.md`."
+covers = ["REQ-37", "REQ-38", "REQ-39", "REQ-40"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = ["_bmad-output/project-roadmap.md", "_bmad-output/phase3-greybox-playtest-results.md"]
+references = ["parent — _bmad-output/epic-cloudy-peaks/epic-cloudy-peaks.md, section Requirements", "roadmap — _bmad-output/project-roadmap.md, section Phase 3: Biome 3", "playtest — _bmad-output/phase3-greybox-playtest-results.md, sections Decisions and Changes made after the playtest"]
+after = [4]
+hitl = true
+risk = "low"
+refine = true

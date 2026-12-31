@@ -20,7 +20,7 @@ Lily (*לילי*) travels into a magical fairy-tale land to rescue her parents f
 ### Explicit Non-Goals (Scope Guardrails)
 - No combat, enemy HP, or player health bars.
 - No separate indoor Hub Cottage scene (Room 1 serves as home base, paired with the anywhere Pause Menu Locket & Map).
-- No playable underwater `Swimming` physics state (Room 1's Enchanted Lake remains scenic vista; the rescued Mermaid grants the **Pearl Treasure Compass** and ferries Lily to the Castle from Room 1's Lakeshore Flower Pier).
+- No playable underwater `Swimming` physics state (Room 1's Enchanted Lake remains scenic vista; Cloudy Peaks' sea is background only; the rescued Mermaid grants the **Song** and ferries Lily to the Castle from Room 1's Lakeshore Flower Pier).
 - No custom hand-drawn frame-by-frame wardrobe animations (use the 3-layer palette-swap + socket + particle system).
 - No English translation work until the final polish phase (strings live in CSV keys from Day 1).
 - Strict one-biome-per-playtested-phase cadence — each biome passes a real kid playtest before the next biome begins.
@@ -34,14 +34,14 @@ flowchart LR
     B1["Phase 1 — Biome 1: Sunlit Glade Hub<br/>(Star Blocks + Star-Ride + Shrine of Stars + Wizard Hat)<br/>Unlocks: Unicorn Dash + Clue #1"]
     B2["Phase 2 — Biome 2: Crystal Caverns<br/>(Fixed 45° Dash-Mirrors + Live Beams + Star-Ride Vault + Cursed Pegasus)<br/>Unlocks: Double Jump & Glide + Clue #2"]
     SKY["Sunlit Glade Upper Pink-Cloud Canopy<br/>(Cavern Sky-Shaft reveals walkable pink clouds;<br/>2-sec Double-Jump shortcut from Room 1 Mirror)"]
-    B3["Phase 3 — Biome 3: Cloudy Peaks<br/>(Top-Left of Room 1 -> Updrafts + Rainbow Waterfalls + Mermaid)<br/>Unlocks: Pearl Treasure Compass + Lake Ferry + Clue #3"]
+    B3["Phase 3 — Biome 3: Cloudy Peaks<br/>(Top-Left of Room 1 -> Volcano, Steam Updrafts + Star Block Plugs + Mermaid)<br/>Unlocks: Song + Lake Ferry + Clue #3"]
     B4["Phase 4 — Biome 4: Wizard's Castle & Hall of Statues<br/>(Mermaid Ferry from Room 1 Pier -> Multi-Ability Gauntlet)<br/>Finale: 3-Clue Parent Deduction"]
 
     B1 -->|"Room 5 right exit"| B2
     B2 -->|"Ascend Pegasus skylight shaft"| SKY
     SKY -. "Pink clouds walkable!" .-> B1
     B1 -->|"Double-Jump pink clouds at Room 1 top-left"| B3
-    B3 -. "Rainbow Waterfall to Room 1 Lake" .-> B1
+    B3 -. "Mermaid ride to Room 1" .-> B1
     B1 -->|"Mermaid Ferry at Room 1 Pier"| B4
 ```
 
@@ -51,28 +51,29 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Sunlit Glade** *(Shipped — Phase 1)* | **Base Verb:** Push/pull/reset `StarBlock`s (step up, lock Star/Moon Buttons, shield zaps, deterministic **Star-Ride** on grounded `ר`), Room 5 Dash Practice + Fairy Arch shortcut to Room 1, and optional **Room 6: Shrine of Stars**. | **Unicorn** — Guarded by the **Wizard's Enchanted Hat** firing slow horizontal zaps (introduced by a silent visual entry camera pan). Locking **3 Buttons** banishes the Hat in a puff of smoke. | **Unicorn Dash** (smashes `CrackedWall`s & flips `CrystalMirror`s) | **Clue #1:** Mom's Sunflower Necklace (*שַׁרְשֶׁרֶת חַמָּנִיָּה*) — granted by the rescued **Unicorn** in Room 4. |
 | **2. Crystal Caverns** *(Phase 2)* | **Live Light-Beam Circuits:** Unicorn-Dash fixed **45° `CrystalMirror`s** (`/` ↔ `\`) to bounce live rainbow beams into `SunCrystal`s (`SunDoor`s), paired with `StarBlock`s, `CrackedWall`s, `MoonWall`s, and an endgame-proof optional **Star-Ride Prism Vault**. | **Pegasus** — Curled on a raised translucent crystal dais at the bottom of a tall amphitheater while the **Wizard's Hat** looms at the top skylight hammering dark lightning straight down (`↓`). Lily routes **3 rainbow beams at once** (`→` Left, `←` Right, `↑` Under-Altar) with storm escalation saved for Beam 3, blasting the Hat out the skylight. | **Double Jump & Glide** (ascends cavern sky-shaft onto **walkable Pinkish Cloud Platforms** across taller Glade rooms & reaches Room 1's top-left Biome 3 entrance) | **Clue #2:** Dad's Straw Hat (*כּוֹבַע קַשׁ*) — granted by the rescued **Pegasus**. |
-| **3. Cloudy Peaks** *(Phase 3)* | **Joyful Sky Platforming (70%) + Light Glide/Dash Puzzles (30%):** Entered from **top-left of Room 1** via pink clouds; wind updrafts, bouncy rainbow clouds, puff-cloud safety nets, mid-air Unicorn-Dashing cracked storm-rocks, plus an endgame-proof optional mastery room. | **Mermaid** — Trapped in a rainbow sky-lagoon circled by magic sharks. Lily glides between cloud-ledges and **Unicorn-Dashes 3 cracked storm-rocks damming Rainbow Waterfalls** to wash the sharks into bubbles; waterfall cascades into Room 1's Enchanted Lake. | **Pearl Treasure Compass** (*מַצְפֵּן הַפְּנִינָה* — reveals unopened chests across all biomes on the Pause Map) + **Enchanted Lake Ferry** at Room 1's Flower Pier | **Clue #3:** Mom's Star Hair Bow (*פַּפְּיוֹן כּוֹכָב*) — granted by the rescued **Mermaid**. |
-| **4. Wizard's Castle** *(Phase 4)* | **Multi-Ability Finale:** Rescued Mermaid ferries Lily across Room 1's scenic Enchanted Lake (and back anytime) into a celebratory castle puzzle gauntlet combining **Star Blocks + Star-Ride + Unicorn Dash + Mirror Beams + Pegasus Flight**. | **Hall of Statues Deduction Finale:** Lily opens her **Memory Locket** alongside 6–8 petrified parent-pair statues (decoys match 1–2 traits; only her real parents match all 3) and casts the Un-Petrify spell with zero punishment on wrong guesses. | Victory Celebration & Full Wardrobe Free-Play | Uses all **3 Clues** together (guaranteed collected from the 3 rescued creatures). |
+| **3. Cloudy Peaks** *(Phase 3)* | **Steam Updrafts + Star Block Plugs:** Entered from **top-left of Room 1** via pink clouds. A volcano: magma glows in the background, out of reach, and heats the steam that makes the clouds. Lily plugs leaks with `StarBlock`s so the rerouted steam becomes an updraft she glides on, and dashes through cracked rocks that block vents, trembling like boiling-pot lids. Some platforms are clouds over the mountainside. Rooms run **right to left**. Half gusts appear only in the optional mastery room. | **Mermaid** — Tormented in the sea behind the last shore by **3 magic sharks the Wizard's Hat conjures**. Each updraft Lily causes blows the Hat back and weakens it, so 1 shark disappears; the third blows it into the castle. | **Song** (wakes petrified things for good; first use: stone mushrooms that turn bouncy) + **ride to Room 1** and **Enchanted Lake Ferry** at Room 1's Flower Pier | **Clue #3:** Mom's Star Hair Bow (*פַּפְּיוֹן כּוֹכָב*) — granted by the rescued **Mermaid**. |
+| **4. Wizard's Castle** *(Phase 4)* | **Multi-Ability Finale:** Rescued Mermaid ferries Lily across Room 1's scenic Enchanted Lake (and back anytime) into a celebratory castle puzzle gauntlet combining **Star Blocks + Star-Ride + Unicorn Dash + Mirror Beams + Pegasus Flight + the Song** (petrified blocks and mirrors to reach and wake). | **Hall of Statues Deduction Finale:** Lily compares her **Memory Locket** with the statues (decoys match 1–2 traits; only her real parents match all 3) and sings to one. A decoy was always stone, so the Song fails: it mocks her, the room goes black, and the statues change order. | Victory Celebration & Full Wardrobe Free-Play | Uses all **3 Clues** together (guaranteed collected from the 3 rescued creatures). |
 
 ### The 3 Parent Memory Traits (Hall of Statues Deduction)
 Granted mandatorily by the 3 rescued creatures so Lily can never be soft-blocked at the Castle, with high-contrast silhouettes that read cleanly on small 2D statue sprites:
 1. **Mom — Sunflower Necklace** (*שַׁרְשֶׁרֶת חַמָּנִיָּה*) — Granted by the **Unicorn** (Biome 1, Room 4).
 2. **Dad — Straw Hat** (*כּוֹבַע קַשׁ*) — Granted by the **Pegasus** (Biome 2, Pegasus Grand Chamber).
-3. **Mom / Family — Star Hair Bow** (*פַּפְּיוֹן כּוֹכָב*) — Granted by the **Mermaid** (Biome 3, Sky-Lagoon).
+3. **Mom / Family — Star Hair Bow** (*פַּפְּיוֹן כּוֹכָב*) — Granted by the **Mermaid** (Biome 3, the shore).
 
 ---
 
 ## 3. Controls, Technical Architecture & Asset Rules (Godot 4.7.2)
 
-### Kid-Friendly Control Scheme (Strict 5-Button Action Budget)
-Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump and Glide share `Jump`, and Mirror Flipping shares `Unicorn Dash`:
+### Kid-Friendly Control Scheme (Five Actions Plus the Map)
+Keep gameplay buttons to **five actions plus the map** (`INV-2`): jump, interact, dash, reset, song. Double Jump and Glide share `Jump`, and Mirror Flipping shares `Unicorn Dash`:
 
 | Action | Keyboard (Primary) | Gamepad (Optional) | Notes |
 | :--- | :--- | :--- | :--- |
 | **Move** | Arrow Keys or `WASD` | Left Stick / D-Pad | Forgiving horizontal ground & air acceleration. |
 | **Jump / Double Jump / Glide** | `Space` (`W` / `Up`) | `A` / Cross | Tap to jump; hold while descending (`velocity.y > 0`) to Glide; tap mid-air (even out of Glide) for Double Jump. |
 | **Grab / Push / Pull / Interact** | `E` (`ק`) or `Shift` | `X` / Square | Hold while grounded to push/pull `StarBlock`; tap for Dress-Up Mirror, signs, arches, pier, or NPCs. |
-| **Unicorn Dash / Mirror Flip** | `Z` (`ז`) or `K` (`ל`) | `B` / Circle | Short rainbow burst (1 air-dash per floor touch); shatters `CrackedWall`s and bounce-flips fixed 45° `CrystalMirror`s (`/` ↔ `\`). |
+| **Unicorn Dash / Mirror Flip** | `K` (`ל`); `Z` (`ז`) also dashes until Phase 3 moves it to the Song | `B` / Circle | Short rainbow burst (1 air-dash per floor touch); shatters `CrackedWall`s and bounce-flips fixed 45° `CrystalMirror`s (`/` ↔ `\`). |
+| **Song** *(Phase 3)* | `Z` (`ז`) | Right shoulder | Wakes petrified things within range, for good. Granted by the Mermaid. |
 | **Reset Chime (Grounded)** | `R` (`ר`) | `Y` / Triangle | Grounded-only (`is_on_floor()`): returns unpinned `StarBlock`s to pedestals; standing on a displaced unpinned block performs a **Star-Ride** to its pedestal. |
 | **Pause / Locket & Map** | `Esc`, `M`, or `Tab` | `Start` / `Select` | Opens the Pause Overlay housing **Memory Locket**, **Visited-Room World Map**, and **Manual Save Slots** (pauses hazards/input cleanly). |
 
@@ -92,7 +93,7 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
   - Room banners live in a shared screen-space `CanvasLayer` HUD so wide or tall rooms never scroll controls reminders off the `480×270` viewport.
 - **Persistence & World Map (Phase 2 → Phase 3):**
   - Silent `autosave` on room transitions and progression unlocks, plus **2 manual save slots** (`user://saves/`), paired with a vocalized Hebrew Title / Continue overlay.
-  - Pause Menu (`Esc` / `locket_map`) displays the 3-slot **Memory Locket** and a color-coded **Visited-Room World Map** (unopened chest markers stay hidden until Phase 3's **Pearl Treasure Compass**).
+  - Pause Menu (`Esc` / `locket_map`) displays the 3-slot **Memory Locket** and a color-coded **Visited-Room World Map** (no unopened-chest markers; the Pearl Treasure Compass was cut).
 - **Pinkish Cloud One-Way Canopy:**
   - Selected Sunlit Glade rooms expand upward into negative Y (`camera_bounds.position.y < 0`) without shifting `y = 224` ground layouts. **Every** pinkish cloud in the game is walkable `one_way` (layer 7) terrain (each glade room's lowest cloud is out of `~57px` single-jump reach from its tallest standing surface, so it stays head-bonk-free in Phase 1, and within `~114px` Double Jump). Cavern 5's sky-shaft lands Lily on a cloud above Room 5, and a cloud lane crosses Rooms 5 to 1 to Room 1's top-left Cloudy Peaks terrace.
 - **Asset-Friendly 3-Layer Dress-Up & Hebrew RTL:**
@@ -134,13 +135,24 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
 ---
 
 ### Phase 3: Biome 3 — Cloudy Peaks & Mermaid Rescue *(Strict Playtest Gate)*
-**Goal:** Ascend from Room 1's top-left pink-cloud staircase into a joyful sky-platforming biome and rescue the Mermaid to fill the Memory Locket (3/3) and unlock both the **Pearl Treasure Compass** and the **Enchanted Lake Ferry**.
+**Goal:** Cross a steaming volcano from Room 1's pink-cloud staircase to the sea on its far side, rescue the Mermaid, fill the Memory Locket (3/3), and unlock the **Song** and the **Enchanted Lake Ferry**.
 
-1. **Sky Mechanics & Cloudy Peaks Rooms:**
-   - Implement **Wind Updrafts** (`Area2D` lifting Lily while gliding), **Bouncy Rainbow Clouds**, mid-air Unicorn-Dash storm-rock shortcuts, and puff-cloud safety nets across 5–6 breezy sky rooms + 1 endgame-proof optional mastery room.
-2. **Sky-Lagoon Mermaid Boss & Rewards:**
-   - Boss intro camera pan; glide between cloud-ledges and **Unicorn-Dash 3 cracked storm-rocks damming Rainbow Waterfalls** to wash away the wizard's magic sharks.
-   - Rescued Mermaid cascades down the Rainbow Waterfall into Room 1's Enchanted Lake, granting **Clue #3 (Mom's Star Hair Bow)**, the **Pearl Treasure Compass** (revealing unopened chests across all visited rooms on the Pause Map), and waiting at **Room 1's Lakeshore Flower Pier** to ferry Lily across the lake.
+1. **Greybox First:**
+   - One leak and updraft, then the mastery room (`scenes/greybox/SteamPlaytest.tscn`). Both were playtested with a 7-year-old and adjusted (`phase3-greybox-playtest-results.md`).
+2. **Steam Mechanics & 6 Rooms:**
+   - Two rooms climbing up, the summit with its view of sea and castle, two gliding down, and the shore, which is the boss room; plus an optional mastery room.
+   - The first obstacle is a gap with two working vents (a short plume, then a tall one) and puff clouds instead of a floor (dizzy, back to the start ledge, like Room 5), so only a held glide crosses it. Falling in steam gives the second jump back. Next, a bird asleep on a weak vent rises when the first leak is plugged. Steam looks like a warm bath: pink rock, soft puffs.
+   - The leaks are natural cracks. On the main path a plug always makes the updraft bigger. Blocks lock only on a button, never in a leak; `ר` brings them back and the leak reopens. Rooms have no way to fall out of the world.
+   - Rooms run right to left, unlike all earlier ones. Some platforms are clouds floating over the mountainside, clearly different from the puff clouds that make Lily dizzy.
+   - A cracked rock blocking a vent trembles like the lid of a boiling pot until Lily dashes through it. What a dash breaks stays broken; `ר` never brings it back.
+   - Star-Ride is never needed on the main path. Mastery room only: half gusts, using Star-Ride to reopen a plug. Reward: a cloud trail in various colors.
+3. **Shore Boss & Rewards:**
+   - The Hat appears only here, and visibly conjures the 3 sharks. Three updrafts, each started by dashing through a cracked rock, weaken it and blow it into the castle. Sharks leap at the Mermaid, never at Lily, who is always on dry land.
+   - The Mermaid grants **Clue #3 (Mom's Star Hair Bow)** and the **Song**, and offers a ride to Room 1, where she waits at the **Lakeshore Flower Pier**.
+4. **Song & Stone Mushrooms:**
+   - `ז` sings and `ל` dashes; the dash loses `ז` at the start of the phase.
+   - Stone mushrooms are pure background until the Song wakes them, then bouncy. Each reward mushroom must reach a place that double jump, glide and dash cannot reach in that room. One on the shore, which the Mermaid wakes herself to demonstrate the Song, 2 in the caverns and 2 more on the peak where rooms have fitting spots; none in the glade unless a good place is found. Rewards are optional.
+   - Extra mushrooms on the peak make the way back on foot from the shore to Room 1, bypassing unsolved puzzles. The ride stays available too.
 
 ---
 
@@ -148,11 +160,11 @@ Keep total active gameplay buttons to **5 core actions** (`INV-2`). Double Jump 
 **Goal:** Deliver the multi-ability puzzle finale and emotional family reunion from title screen to credits.
 
 1. **Mermaid Lake Ferry & Castle Gauntlet:**
-   - Talk to the Mermaid at Room 1's Flower Pier (with gentle hint dialogue if Lily still wants to check her Locket or hunt Pearl-Compass chests first) for a fairy-tale ferry transition to the Castle Courtyard (with anytime return ferry to Room 1's Mirror).
-   - 3–4 joyful multi-ability rooms combining **Star Blocks + Star-Ride + Unicorn Dash + Crystal Mirrors + Pegasus Double Jump & Glide**.
+   - Talk to the Mermaid at Room 1's Flower Pier for a fairy-tale ferry transition to the Castle Courtyard (with anytime return ferry to Room 1's Mirror).
+   - 3–4 joyful multi-ability rooms with petrified **Star Blocks** and **Crystal Mirrors**: reach them so they are in range of the Song, wake them, then use them to open the next room. A stone mirror does not reflect light. Woken things stay awake for good.
 2. **Hall of Statues Deduction Finale:**
-   - 6–8 petrified parent-pair statues (decoys match 1–2 traits; only Lily's real parents match all 3).
-   - Interactive **Memory Locket overlay** for side-by-side clue comparison; wrong guess = gentle sparkle hint (zero punishment); right guess = rainbow un-petrification reunion cutscene, credits, and full wardrobe free-play.
+   - Statues share one look and stand far enough apart that two are never in Song range. `ק` shows a statue's finer details; decoys match 1–2 clues, only Lily's real parents match all 3.
+   - Wrong guess: the decoy, an enchanted statue that was always stone, mocks the player, the room turns black, and the statues change order. Right guess: un-petrification reunion cutscene, credits, and full wardrobe free-play.
 
 ---
 
