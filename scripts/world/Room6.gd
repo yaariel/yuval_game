@@ -10,16 +10,12 @@ extends RoomBase
 ##    onto room_6:moon_2 to banish WizardHat, open MoonWall2, and claim StarTrailChest (trail_stars).
 
 const BUTTON_2_KEY := "room_6:moon_2"
-const RETURN_ROOM_ID := "room_3"
-const RETURN_SPAWN_NAME := "from_room_6"
-
-var return_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var low_ceiling_tiles: TileMapLayer = $LowCeilingTiles
 @onready var wizard_hat: WizardHat = $WizardHat
-@onready var return_arch: Area2D = $ReturnArch
+@onready var return_arch: RoomExit = $ReturnArch
 @onready var return_prompt_root: Control = $ReturnArch/PromptRoot
 @onready var return_prompt_panel: PanelContainer = $ReturnArch/PromptRoot/PromptPanel
 @onready var return_prompt_label: Label = $ReturnArch/PromptRoot/PromptPanel/PromptLabel
@@ -29,28 +25,14 @@ var return_zone: InteractZone = null
 func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(return_prompt_root, return_prompt_panel, return_prompt_label, "SHRINE_RETURN_PROMPT", false)
-	return_zone = InteractZone.attach(self, return_arch, return_prompt_root)
-	return_zone.used.connect(return_to_glade)
+	return_arch.set_up_arch(return_prompt_root)
 	# StarBlockB can be pushed in front of either: grabbing it must win over reading or leaving.
-	return_zone.yields_to_star_blocks = true
+	return_arch.interact_zone.yields_to_star_blocks = true
 	shrine_sign.interact_zone.yields_to_star_blocks = true
 	clamp_prompt_inside_bounds(($StarTrailChest as TreasureChest).prompt_root)
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if GameState.is_moon_button_locked(BUTTON_2_KEY) and wizard_hat != null:
 		wizard_hat.dismiss(true)
-
-
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-	shrine_sign.bind_world(world)
-
-
-func return_to_glade() -> bool:
-	if _world != null:
-		if _world.request_transition(RoomGraph.get_scene_path(RETURN_ROOM_ID), RETURN_SPAWN_NAME):
-			SfxPlayer.play("teleport")
-			return true
-	return false
 
 
 func _on_moon_button_locked(button_key: String) -> void:

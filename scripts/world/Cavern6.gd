@@ -24,9 +24,6 @@ extends RoomBase
 
 ## A new key: saves from the first vault build already hold `cavern_6:prism_moon` as locked.
 const BUTTON_KEY := "cavern_6:airlock_moon"
-const RETURN_ROOM_ID := "cavern_3"
-const RETURN_SPAWN_NAME := "from_cavern_6"
-const ARCH_NAMES: Array[String] = ["EntryArch", "TreasureArch"]
 const RETURN_PROMPT_KEY := "VAULT_RETURN_PROMPT"
 
 ## Room grid: 30 x 33 tiles (480 x 528 px). Every cell starts solid; these rects are carved open
@@ -69,13 +66,13 @@ const CHUTE_X := 440.0
 const CHUTE_TOP_Y := 80.0
 const CHUTE_FOOT_Y := 288.0
 
-var arch_zones: Array[InteractZone] = []
 ## StarBlock -> [normal collision_mask, shaft x, shaft foot y], while it is dropping down a shaft.
 var _shaft_falls: Dictionary = {}
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
-@onready var vault_sign: Signpost = $VaultSign
+## Both lead back to Cavern 3 (REQ-16-F3).
+@onready var return_arches: Array[RoomExit] = [$EntryArch, $TreasureArch]
 @onready var star_block_1: StarBlock = $StarBlock1
 @onready var star_block_2: StarBlock = $StarBlock2
 @onready var star_block_3: StarBlock = $StarBlock3
@@ -91,41 +88,27 @@ var _shaft_falls: Dictionary = {}
 
 func _ready() -> void:
 	_build_tile_layers()
-	for arch_name in ARCH_NAMES:
-		var arch := get_node_or_null(arch_name) as Area2D
-		if arch == null:
-			continue
+	for arch in return_arches:
+		var prompt_root := arch.get_node("PromptRoot") as Control
 		Loc.configure_world_prompt(
-			arch.get_node("PromptRoot") as Control,
+			prompt_root,
 			arch.get_node("PromptRoot/PromptPanel") as PanelContainer,
 			arch.get_node("PromptRoot/PromptPanel/PromptLabel") as Label,
 			RETURN_PROMPT_KEY,
 			false,
 		)
-		var zone := InteractZone.attach(self, arch, arch.get_node("PromptRoot") as Control)
-		zone.yields_to_star_blocks = true
-		zone.used.connect(use_return_arch)
-		arch_zones.append(zone)
+		arch.set_up_arch(prompt_root)
+		arch.interact_zone.yields_to_star_blocks = true
 	for block in get_star_blocks():
 		block.reset_performed.connect(_end_shaft_fall.bind(block))
 		block.locked_on_button.connect(_end_shaft_fall.bind(block))
 
 
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-	if vault_sign != null:
-		vault_sign.bind_world(world)
-
-
-func get_arch(arch_name: String) -> Area2D:
-	return get_node_or_null(arch_name) as Area2D
-
-
 ## The return arch Lily is standing in and may use right now, or null.
-func get_usable_arch() -> Area2D:
-	for zone in arch_zones:
-		if zone.is_ready_to_use():
-			return zone.area
+func get_usable_arch() -> RoomExit:
+	for arch in return_arches:
+		if arch.can_interact():
+			return arch
 	return null
 
 
@@ -178,16 +161,6 @@ func _release_grab_on(block: StarBlock) -> void:
 	var p := _get_active_player()
 	if p != null and p.state == Player.State.PUSH_PULL and p.get_grabbed_block() == block:
 		p.release_grabbed_block()
-
-
-## Leaves the vault through a return arch to Cavern 3's `from_cavern_6` spawn (REQ-16-F3).
-func use_return_arch() -> bool:
-	if _world == null:
-		return false
-	if _world.request_transition(RoomGraph.get_scene_path(RETURN_ROOM_ID), RETURN_SPAWN_NAME):
-		SfxPlayer.play("teleport")
-		return true
-	return false
 
 
 func _build_tile_layers() -> void:

@@ -118,7 +118,7 @@ func _run_checks() -> void:
 		"Room3 outside StarShrineArch badge mismatch: '%s'" % room3.shrine_badge_label.text)
 	_check(exit4 != null and absf(exit4.position.x - arch3.position.x) >= 96.0,
 		"StarShrineArch and ExitToRoom4 should have clear separation (>=96px)")
-	room3.shrine_zone.enter(world.player)
+	room3.star_shrine_arch.interact_zone.enter(world.player)
 	await process_frame
 	_check(not arch3_prompt.visible, "StarShrineArch prompt must remain hidden while room_3:moon_1 is unlocked")
 	root.push_input(_action_event("interact"))
@@ -126,9 +126,9 @@ func _run_checks() -> void:
 	await process_frame
 	_check(world.current_room.room_id == "room_3",
 		"Pressing interact at StarShrineArch while WizardHat is active must not transition")
-	_check(not room3.enter_star_shrine(),
-		"Direct enter_star_shrine() must return false while room_3:moon_1 is unlocked")
-	room3.shrine_zone.exit(world.player)
+	_check(not room3.star_shrine_arch.can_interact(),
+		"StarShrineArch must not be usable while room_3:moon_1 is unlocked")
+	room3.star_shrine_arch.interact_zone.exit(world.player)
 
 	# 5. REQ-13 & REQ-14-F1: Post-banishment Shrine entry (interact-only, no auto-teleport) & anytime return.
 	gs.lock_moon_button("room_3:moon_1")
@@ -138,7 +138,7 @@ func _run_checks() -> void:
 
 	# Walk past StarShrineArch without pressing interact -> must NOT auto-teleport.
 	world.player.place_at(Vector2(624, 224))
-	room3.shrine_zone.enter(world.player)
+	room3.star_shrine_arch.interact_zone.enter(world.player)
 	await process_frame
 	await physics_frame
 	_check(world.current_room.room_id == "room_3", "Walking past StarShrineArch must not auto-teleport")
@@ -160,7 +160,7 @@ func _run_checks() -> void:
 	var ret_arch: Area2D = room6.get_node("ReturnArch")
 	var ret_prompt: Control = room6.get_node("ReturnArch/PromptRoot")
 	world.player.place_at(Vector2(36, 224))
-	room6.return_zone.enter(world.player)
+	room6.return_arch.interact_zone.enter(world.player)
 	await process_frame
 	await physics_frame
 	_check(world.current_room.room_id == "room_6", "Walking into ReturnArch must not auto-teleport")
@@ -268,14 +268,14 @@ func _run_checks() -> void:
 	world.player.place_at(Vector2(36, 224))
 	await physics_frame
 	await physics_frame
-	room6.return_zone.enter(world.player)
+	room6.return_arch.interact_zone.enter(world.player)
 	await process_frame
 	_check(not room6.return_prompt_root.visible, "ReturnArch prompt should hide when adjacent to unpinned StarBlockB")
 	root.push_input(_action_event("interact"))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_6", "Pressing interact next to StarBlockB at ReturnArch must not warp out of Room 6")
-	room6.return_zone.exit(world.player)
+	room6.return_arch.interact_zone.exit(world.player)
 
 	# Slide dropped Block B next to Mid Ledge and verify jump from on top of Block B (y=208) reaches y<=160.
 	block_b.global_position = Vector2(288, 224)

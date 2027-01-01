@@ -66,15 +66,12 @@ func _run_checks() -> void:
 		_check(credits_text.contains(filename), "INV-5: Asset '%s' must be logged in CREDITS.md" % filename)
 	_check(sfx.has_sfx("flutter"), "INV-5: SfxPlayer must resolve 'flutter' audio clip")
 
-	# 4. OutfitCatalog & CluePopup / PauseMenu registration.
+	# 4. OutfitCatalog & ClueCatalog registration.
 	var outfit_catalog = load("res://scripts/player/OutfitCatalog.gd")
-	var clue_popup_script = load("res://scripts/ui/CluePopup.gd")
-	var pause_menu_script = load("res://scripts/ui/PauseMenu.gd")
 	_check(not outfit_catalog.get_item("wings_pegasus").is_empty(), "OutfitCatalog must define wings_pegasus")
 	_check(not outfit_catalog.get_item("cloud_bow").is_empty(), "OutfitCatalog must define cloud_bow")
-	_check(clue_popup_script.CLUE_DATA.has("clue_straw_hat"), "CluePopup must register clue_straw_hat")
-	_check(pause_menu_script.LOCKET_SLOTS[1]["clue_id"] == "clue_straw_hat" and pause_menu_script.LOCKET_SLOTS[1]["texture"] != null,
-		"PauseMenu LOCKET_SLOTS[1] must preload straw_hat_clue.png")
+	_check(ClueCatalog.CLUES.keys().find("clue_straw_hat") == 1 and ClueCatalog.get_clue("clue_straw_hat")["texture"] != null,
+		"ClueCatalog's second clue must be clue_straw_hat with straw_hat_clue.png")
 
 	# 5. Boot World in Cavern 3 with Unicorn Dash unlocked to verify Cavern 3 -> Cavern 4 -> Cavern 5 -> Room 1.
 	gs.reset_for_tests()
@@ -1344,6 +1341,7 @@ func _test_story8_glade_sky_lane(world, player, gs, sm) -> void:
 	await process_frame
 	_check(r5_arch.can_interact() and r5.sky_arch_prompt_root.visible, "REQ-30-F2: Standing in the sky arch must show its prompt")
 	r5_arch.interact_zone._unhandled_input(_action_event("interact", true))
+	_check(root.get_node("SfxPlayer").last_played == "teleport", "Room5's sky arch must play the teleport sound like every other arch")
 	var back_in_c5 := false
 	for _f in range(10):
 		await physics_frame

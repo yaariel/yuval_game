@@ -12,8 +12,6 @@ const INTRO_KEYS: Array[String] = [
 	"INTRO_6",
 ]
 
-var arch_zone: InteractZone = null
-
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
@@ -21,7 +19,7 @@ var arch_zone: InteractZone = null
 @onready var flower_pier: Signpost = get_node_or_null("FlowerPier") as Signpost
 @onready var fairy_arch_glow: Polygon2D = get_node_or_null("FairyArchLandmark/ArchPortalGlow") as Polygon2D
 @onready var fairy_arch_sparkles: CPUParticles2D = get_node_or_null("FairyArchLandmark/ArchSparkles") as CPUParticles2D
-@onready var fairy_arch_return_area: Area2D = get_node_or_null("FairyArchLandmark/ReturnArea") as Area2D
+@onready var fairy_arch_exit: RoomExit = get_node_or_null("FairyArchLandmark/ReturnArea") as RoomExit
 @onready var fairy_arch_prompt_root: Control = get_node_or_null("FairyArchLandmark/PromptRoot") as Control
 @onready var fairy_arch_prompt_panel: PanelContainer = get_node_or_null("FairyArchLandmark/PromptRoot/PromptPanel") as PanelContainer
 @onready var fairy_arch_prompt_label: Label = get_node_or_null("FairyArchLandmark/PromptRoot/PromptPanel/PromptLabel") as Label
@@ -31,9 +29,8 @@ func _ready() -> void:
 	_build_tile_layers()
 	_sync_fairy_arch()
 	Loc.configure_world_prompt(fairy_arch_prompt_root, fairy_arch_prompt_panel, fairy_arch_prompt_label, "FAIRY_ARCH_RETURN_PROMPT", false)
-	arch_zone = InteractZone.attach(self, fairy_arch_return_area, fairy_arch_prompt_root,
-		func() -> bool: return GameState.fairy_arch_unlocked)
-	arch_zone.used.connect(use_fairy_arch_return)
+	if fairy_arch_exit != null:
+		fairy_arch_exit.set_up_arch(fairy_arch_prompt_root, func() -> bool: return GameState.fairy_arch_unlocked)
 	_hide_signpost_art(flower_pier)
 	for sign_node: Signpost in [flower_pier, cloudy_peaks_sign]:
 		if sign_node != null:
@@ -65,21 +62,8 @@ func _sync_fairy_arch() -> void:
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
 	_sync_fairy_arch()
-	if cloudy_peaks_sign != null:
-		cloudy_peaks_sign.bind_world(world)
-	if flower_pier != null:
-		flower_pier.bind_world(world)
 	if not GameState.intro_played and world != null:
 		_play_one_time_dialogue(INTRO_KEYS, func() -> void: GameState.intro_played = true)
-
-
-func use_fairy_arch_return() -> bool:
-	if not GameState.fairy_arch_unlocked or _world == null:
-		return false
-	if _world.request_transition(RoomGraph.get_scene_path("room_5"), "from_fairy_arch"):
-		SfxPlayer.play("teleport")
-		return true
-	return false
 
 
 func _build_tile_layers() -> void:

@@ -6,7 +6,6 @@ extends RoomBase
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
-@onready var hint_sign: Signpost = get_node_or_null("FlightHintSign") as Signpost
 @onready var pegasus_beam: RainbowBeam = get_node_or_null("CavernBackdrop/PegasusBeam") as RainbowBeam
 
 
@@ -15,12 +14,6 @@ func _ready() -> void:
 	# Pegasus's rainbow runs up the shaft only until he has gone outside to Room 5's clouds.
 	if pegasus_beam != null:
 		pegasus_beam.visible = not GameState.glade_hat_flight_played
-
-
-func on_room_entered(world: World, player: Player) -> void:
-	super.on_room_entered(world, player)
-	if hint_sign != null:
-		hint_sign.bind_world(world)
 
 
 func _build_tile_layers() -> void:

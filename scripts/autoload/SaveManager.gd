@@ -89,7 +89,10 @@ func save_slot(slot_name: String) -> bool:
 	if not VALID_SLOTS.has(slot_name):
 		push_warning("SaveManager: unknown save slot '%s'" % slot_name)
 		return false
-	if GameState == null or RoomGraph.get_room_by_path(GameState.current_room_path).is_empty():
+	if GameState == null:
+		return false
+	if RoomGraph.get_room_by_path(GameState.current_room_path).is_empty():
+		push_warning("SaveManager: not saving, room '%s' is not listed in RoomGraph.ROOMS" % GameState.current_room_path)
 		return false
 
 	var err := ensure_saves_dir()
@@ -174,6 +177,9 @@ func read_slot_data(slot_name: String) -> Dictionary:
 	if not is_equal_approx(float(data["version"]), float(SAVE_VERSION)):
 		return {"ok": false, "error_key": "SAVE_ERR_VERSION", "exists": true}
 
+	if not GameState.has_valid_field_types(data):
+		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
+
 	var room_path := String(data.get("current_room_path", ""))
 	if (
 		room_path.is_empty()
@@ -182,13 +188,6 @@ func read_slot_data(slot_name: String) -> Dictionary:
 		or not ResourceLoader.exists(room_path, "PackedScene")
 	):
 		return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
-
-	for dict_key in ["unlocked_abilities", "locked_moon_buttons", "shattered_walls", "opened_chests", "equipped_outfit", "seen_cutscenes"]:
-		if data.has(dict_key) and not (data[dict_key] is Dictionary):
-			return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
-	for arr_key in ["unlocked_outfits", "collected_clues", "visited_rooms"]:
-		if data.has(arr_key) and not (data[arr_key] is Array):
-			return {"ok": false, "error_key": "SAVE_ERR_CORRUPT", "exists": true}
 
 	return {"ok": true, "data": data, "exists": true, "error_key": ""}
 

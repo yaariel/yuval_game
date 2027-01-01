@@ -7,14 +7,10 @@ extends RoomBase
 ## Vault (REQ-16-F3); it is only usable once Cavern 3's beam-clearing MoonButton is locked.
 
 const SOLVED_BUTTON_KEY := "cavern_3:beam_clear_moon"
-const VAULT_ROOM_ID := "cavern_6"
-const VAULT_SPAWN_NAME := "from_cavern_3"
-
-var vault_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
-@onready var vault_arch: Area2D = $VaultArch
+@onready var vault_arch: RoomExit = $VaultArch
 @onready var vault_badge_root: Control = $VaultArch/OptionalBadgeRoot
 @onready var vault_prompt_root: Control = $VaultArch/PromptRoot
 
@@ -25,8 +21,7 @@ func _ready() -> void:
 		$VaultArch/OptionalBadgeRoot/OptionalBadgePanel/OptionalBadgeLabel, "SHRINE_OPTIONAL_BADGE", true)
 	Loc.configure_world_prompt(vault_prompt_root, $VaultArch/PromptRoot/PromptPanel,
 		$VaultArch/PromptRoot/PromptPanel/PromptLabel, "VAULT_ENTER_PROMPT", false)
-	vault_zone = InteractZone.attach(self, vault_arch, vault_prompt_root, is_vault_open)
-	vault_zone.used.connect(use_vault_arch)
+	vault_arch.set_up_arch(vault_prompt_root, is_vault_open)
 
 
 func is_vault_open() -> bool:
@@ -36,16 +31,6 @@ func is_vault_open() -> bool:
 func _process(_delta: float) -> void:
 	var p := _get_active_player()
 	vault_badge_root.visible = is_vault_open() and (p == null or p.input_enabled)
-
-
-## Enters Cavern 6 (the optional Star-Ride Prism Vault) at `from_cavern_3`. Refused until Cavern 3 is solved.
-func use_vault_arch() -> bool:
-	if not is_vault_open() or _world == null:
-		return false
-	if _world.request_transition(RoomGraph.get_scene_path(VAULT_ROOM_ID), VAULT_SPAWN_NAME):
-		SfxPlayer.play("teleport")
-		return true
-	return false
 
 
 func _build_tile_layers() -> void:

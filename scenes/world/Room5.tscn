@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room5.gd" id="1_room5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="4_exit"]
 [ext_resource type="PackedScene" path="res://scenes/objects/FleeingHat.tscn" id="5_fleeing_hat"]
 [ext_resource type="PackedScene" path="res://scenes/objects/CloudPegasus.tscn" id="6_cloud_pegasus"]
+[ext_resource type="Script" path="res://scripts/world/RoomExit.gd" id="room_exit_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -140,6 +141,10 @@ color = Color(1, 0.94, 0.62, 1)
 [node name="PortalArea" type="Area2D" parent="FairyArchVisual"]
 collision_layer = 8
 collision_mask = 2
+script = ExtResource("room_exit_script")
+target_room_path = "res://scenes/world/Room1.tscn"
+target_spawn_name = "from_fairy_arch"
+requires_interact = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FairyArchVisual/PortalArea"]
 position = Vector2(0, -24)

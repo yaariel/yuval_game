@@ -124,8 +124,7 @@ func load_room(room_path: String, spawn_name: String = "start", should_autosave:
 	room_hud.set_banner_key(current_room.get_active_banner_key())
 	_sync_room_hud_visibility()
 
-	_connect_mirrors(current_room)
-	_connect_chests(current_room)
+	_connect_room_objects(current_room)
 	_transitioning = false
 	_transition_cooldown = transition_cooldown_duration
 	current_room.on_room_entered(self, player)
@@ -144,13 +143,6 @@ func show_dialogue(keys: Array[String], on_finished: Callable = Callable()) -> v
 	player.set_input_enabled(false)
 	dialogue_box.show_lines(keys)
 	_sync_room_hud_visibility()
-
-
-func request_transition(target_room_path: String, target_spawn_name: String) -> bool:
-	if _transitioning or _transition_cooldown > 0.0:
-		return false
-	_on_transition_requested(target_room_path, target_spawn_name, null)
-	return true
 
 
 func open_dress_up() -> void:
@@ -276,18 +268,14 @@ func _on_save_load_failed(_slot_name: String, error_key: String) -> void:
 		pause_menu.show_notice(error_key, true)
 
 
-func _connect_mirrors(node: Node) -> void:
-	for child in node.get_children():
-		if child is DressUpMirror:
-			child.mirror_interacted.connect(open_dress_up)
-		_connect_mirrors(child)
-
-
-func _connect_chests(node: Node) -> void:
-	for child in node.get_children():
-		if child is TreasureChest:
-			child.chest_opened.connect(_on_chest_opened)
-		_connect_chests(child)
+## Hooks up the objects that open dialogue or menus, so rooms never have to do it themselves.
+func _connect_room_objects(room: RoomBase) -> void:
+	for mirror: DressUpMirror in NodeFinder.find_all(room, DressUpMirror):
+		mirror.mirror_interacted.connect(open_dress_up)
+	for chest: TreasureChest in NodeFinder.find_all(room, TreasureChest):
+		chest.chest_opened.connect(_on_chest_opened)
+	for sign_node: Signpost in NodeFinder.find_all(room, Signpost):
+		sign_node.bind_world(self)
 
 
 func _on_chest_opened(dialogue_key: String) -> void:

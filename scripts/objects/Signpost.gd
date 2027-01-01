@@ -40,6 +40,7 @@ func _ready() -> void:
 	interact_zone.used.connect(trigger_read)
 
 
+## Called by World for every sign in the room it loads.
 func bind_world(world: World) -> void:
 	_world = world
 

@@ -61,18 +61,9 @@ func play_star_ride_fx(owner: Node2D, from_pos: Vector2, to_pos: Vector2) -> voi
 
 
 func spawn_star_ride_burst(owner: Node2D, world_pos: Vector2) -> void:
-	var parent_node: Node = owner.get_parent()
-	if parent_node is World and (parent_node as World).current_room != null:
-		parent_node = (parent_node as World).current_room
-	if parent_node == null:
-		return
 	var burst := CPUParticles2D.new()
-	burst.z_index = 6
-	burst.global_position = world_pos
-	burst.emitting = false
 	burst.amount = 14
 	burst.lifetime = 0.45
-	burst.one_shot = true
 	burst.explosiveness = 0.92
 	burst.direction = Vector2(0.0, -1.0)
 	burst.spread = 180.0
@@ -82,27 +73,14 @@ func spawn_star_ride_burst(owner: Node2D, world_pos: Vector2) -> void:
 	burst.scale_amount_min = 2.0
 	burst.scale_amount_max = 3.5
 	burst.color = Color(1.0, 0.92, 0.48, 1.0)
-	parent_node.add_child(burst)
-	burst.emitting = true
-	owner.get_tree().create_timer(0.55).timeout.connect(func() -> void:
-		if is_instance_valid(burst):
-			burst.queue_free()
-	)
+	_play_burst(owner, burst, world_pos)
 
 
-## One-shot Pegasus Double Jump flutter burst (CPUParticles2D) reusing the star-ride burst pattern.
+## Pegasus Double Jump flutter burst.
 func spawn_flutter_burst(owner: Node2D, world_pos: Vector2) -> void:
-	var parent_node: Node = owner.get_parent()
-	if parent_node is World and (parent_node as World).current_room != null:
-		parent_node = (parent_node as World).current_room
-	if parent_node == null:
-		return
 	var burst := CPUParticles2D.new()
-	burst.z_index = 6
-	burst.emitting = false
 	burst.amount = 10
 	burst.lifetime = 0.4
-	burst.one_shot = true
 	burst.explosiveness = 0.9
 	burst.direction = Vector2(0.0, 1.0)
 	burst.spread = 70.0
@@ -112,15 +90,25 @@ func spawn_flutter_burst(owner: Node2D, world_pos: Vector2) -> void:
 	burst.scale_amount_min = 1.5
 	burst.scale_amount_max = 2.5
 	burst.color = Color(1.0, 0.82, 0.94, 1.0)
+	_play_burst(owner, burst, world_pos)
+
+
+## Plays a configured burst once in the current room, then frees it.
+func _play_burst(owner: Node2D, burst: CPUParticles2D, world_pos: Vector2) -> void:
+	var parent_node: Node = owner.get_parent()
+	if parent_node is World and (parent_node as World).current_room != null:
+		parent_node = (parent_node as World).current_room
+	if parent_node == null:
+		burst.free()
+		return
+	burst.z_index = 6
+	burst.one_shot = true
+	burst.emitting = false
 	parent_node.add_child(burst)
 	burst.global_position = world_pos
 	burst.emitting = true
-	var burst_ref: WeakRef = weakref(burst)
-	owner.get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		var node: Variant = burst_ref.get_ref()
-		if node is Node and is_instance_valid(node):
-			(node as Node).queue_free()
-	)
+	# Connected to the burst itself, so nothing is left to call when the room (and the burst) is freed first.
+	owner.get_tree().create_timer(burst.lifetime + 0.1).timeout.connect(burst.queue_free)
 
 
 func play_dizzy_poof(dizzy_particles: CPUParticles2D) -> void:

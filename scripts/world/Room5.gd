@@ -23,14 +23,13 @@ const HAT_START_SPEED_SHARE := 0.1
 ## The hat that flies off left on the first landing from Cavern 5's skylight (REQ-26).
 @export var fleeing_hat_scene: PackedScene
 
-var arch_zone: InteractZone = null
 var _fleeing_hat: Node2D = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var puff_cloud_catch: Area2D = $PuffCloudCatch
-@onready var fairy_arch_area: Area2D = $FairyArchVisual/PortalArea
+@onready var fairy_arch: RoomExit = $FairyArchVisual/PortalArea
 @onready var arch_prompt_root: Control = $FairyArchVisual/PromptRoot
 @onready var arch_prompt_panel: PanelContainer = $FairyArchVisual/PromptRoot/PromptPanel
 @onready var arch_prompt_label: Label = $FairyArchVisual/PromptRoot/PromptPanel/PromptLabel
@@ -52,10 +51,10 @@ func _ready() -> void:
 	_sync_cloud_pegasus()
 	if puff_cloud_catch != null:
 		puff_cloud_catch.body_entered.connect(_on_puff_cloud_body_entered)
-	arch_zone = InteractZone.attach(self, fairy_arch_area, arch_prompt_root)
-	arch_zone.used.connect(use_fairy_arch)
+	fairy_arch.set_up_arch(arch_prompt_root)
+	fairy_arch.taken.connect(func() -> void: GameState.fairy_arch_unlocked = true)
 	if exit_to_cavern5 != null:
-		exit_to_cavern5.show_prompt_when_ready(sky_arch_prompt_root)
+		exit_to_cavern5.set_up_arch(sky_arch_prompt_root)
 
 
 func on_room_entered(world: World, player: Player) -> void:
@@ -117,16 +116,6 @@ func get_fleeing_hat() -> Node2D:
 	if _fleeing_hat != null and not is_instance_valid(_fleeing_hat):
 		_fleeing_hat = null
 	return _fleeing_hat
-
-
-func use_fairy_arch() -> bool:
-	if _world == null:
-		return false
-	if _world.request_transition(RoomGraph.get_scene_path("room_1"), "from_fairy_arch"):
-		GameState.fairy_arch_unlocked = true
-		SfxPlayer.play("teleport")
-		return true
-	return false
 
 
 func _on_puff_cloud_body_entered(body: Node2D) -> void:

@@ -24,8 +24,6 @@ func _ready() -> void:
 
 func on_room_entered(world: World, player: Player) -> void:
 	super.on_room_entered(world, player)
-	if tutorial_sign != null:
-		tutorial_sign.bind_world(world)
 	if not GameState.room2_tutorial_played and world != null:
 		_play_one_time_dialogue(TUTORIAL_DIALOGUE_KEYS, func() -> void: GameState.room2_tutorial_played = true)
 

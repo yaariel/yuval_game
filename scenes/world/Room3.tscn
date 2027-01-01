@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Room3.gd" id="1_room3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/glade_tiles.png" id="2_tiles"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/TreasureChest.tscn" id="8_chest"]
 [ext_resource type="Texture2D" path="res://assets/sprites/wings_fairy.png" id="9_wings"]
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="10_moonwall"]
+[ext_resource type="Script" path="res://scripts/world/RoomExit.gd" id="room_exit_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_sky"]
 atlas = ExtResource("2_tiles")
@@ -110,6 +111,10 @@ position = Vector2(624, 224)
 z_index = -2
 collision_layer = 8
 collision_mask = 2
+script = ExtResource("room_exit_script")
+target_room_path = "res://scenes/world/Room6.tscn"
+target_spawn_name = "from_room_3"
+requires_interact = true
 
 [node name="ArchOuter" type="Polygon2D" parent="StarShrineArch"]
 color = Color(0.32, 0.26, 0.56, 1)

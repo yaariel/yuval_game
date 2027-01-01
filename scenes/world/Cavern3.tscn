@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/Cavern3.gd" id="1_cavern3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/LightEmitter.tscn" id="2_emitter"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonButton.tscn" id="8_button"]
 [ext_resource type="PackedScene" path="res://scenes/objects/MoonWall.tscn" id="9_moonwall"]
 [ext_resource type="PackedScene" path="res://scenes/objects/RoomExit.tscn" id="10_exit"]
+[ext_resource type="Script" path="res://scripts/world/RoomExit.gd" id="room_exit_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vault_arch"]
 size = Vector2(28, 40)
@@ -91,6 +92,10 @@ position = Vector2(568, 224)
 z_index = -2
 collision_layer = 8
 collision_mask = 2
+script = ExtResource("room_exit_script")
+target_room_path = "res://scenes/world/Cavern6.tscn"
+target_spawn_name = "from_cavern_3"
+requires_interact = true
 
 [node name="ArchOuter" type="Polygon2D" parent="VaultArch"]
 color = Color(0.32, 0.26, 0.56, 1)

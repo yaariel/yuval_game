@@ -3,6 +3,8 @@ extends Area2D
 ## Transition trigger placed at room doorways (arch seam contract 4 & 5).
 
 signal transition_requested(target_room_path: String, target_spawn_name: String)
+## A button exit was used and the World accepted the trip (never emitted when it refuses).
+signal taken
 
 @export_file("*.tscn") var target_room_path: String = ""
 @export var target_spawn_name: String = "start"
@@ -11,7 +13,8 @@ signal transition_requested(target_room_path: String, target_spawn_name: String)
 ## side warp taken in the sky lands her on the next room's edge cloud (REQ-15-F2). Empty = ground spawn only.
 @export var sky_spawn_name: String = ""
 ## When set, walking, landing or gliding through the exit does nothing: Lily must stand in it and press
-## `interact` (like every archway). The room supplies the prompt via show_prompt_when_ready() (REQ-30).
+## `interact`. Every archway works this way: put this script on its Area2D, set the target, and have the room
+## call set_up_arch() from its _ready() (REQ-30).
 @export var requires_interact: bool = false
 
 ## Room-local height above which a warp counts as a sky crossing (glade ground play never rises above it).
@@ -20,6 +23,8 @@ const SKY_ABOVE_Y := 0.0
 var interact_zone: InteractZone = null
 
 var _triggered: bool = false
+## Extra condition from the room; an unset Callable means "always open".
+var _is_open: Callable = Callable()
 
 
 func _ready() -> void:
@@ -28,8 +33,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if requires_interact:
-		interact_zone = InteractZone.attach(self, self, null,
-			func() -> bool: return not _triggered and not target_room_path.is_empty())
+		interact_zone = InteractZone.attach(self, self, null, _can_take)
 		interact_zone.used.connect(_on_interact_used)
 
 
@@ -60,15 +64,25 @@ func _on_body_entered(body: Node2D) -> void:
 		transition_requested.emit(target_room_path, _spawn_for(body))
 
 
-## Button exits have no prompt of their own; the room hands over the one it wants shown.
-func show_prompt_when_ready(prompt_root: Control) -> void:
+## Gives a button exit the prompt to show while it can be used and, optionally, a condition for being open.
+func set_up_arch(prompt_root: Control, is_open: Callable = Callable()) -> void:
+	_is_open = is_open
 	if interact_zone != null:
 		interact_zone.prompt_root = prompt_root
+		interact_zone.refresh()
+
+
+func _can_take() -> bool:
+	return not _triggered and not target_room_path.is_empty() and (not _is_open.is_valid() or bool(_is_open.call()))
 
 
 func _on_interact_used() -> void:
 	_triggered = true
 	transition_requested.emit(target_room_path, _spawn_for(interact_zone.get_occupant()))
+	# A World that refuses the trip (still cooling down from the last one) calls reset_trigger() at once.
+	if _triggered:
+		SfxPlayer.play("teleport")
+		taken.emit()
 
 
 ## True while Lily stands in a button exit and could take it with `interact`.

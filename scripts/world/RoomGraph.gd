@@ -16,21 +16,7 @@ const BIOME_TITLE_KEYS := {
 	"caverns": "MAP_BIOME_CAVERNS",
 }
 
-const ROOM_ORDER: Array[String] = [
-	"room_1",
-	"room_2",
-	"room_3",
-	"room_6",
-	"room_4",
-	"room_5",
-	"cavern_1",
-	"cavern_2",
-	"cavern_3",
-	"cavern_6",
-	"cavern_4",
-	"cavern_5",
-]
-
+## Every room, in map order. This is the only list: the room order is the order of these entries.
 const ROOMS := {
 	"room_1": {
 		"room_id": "room_1",
@@ -144,15 +130,16 @@ static func get_scene_path(room_id: String) -> String:
 
 
 static func get_room_by_path(scene_path: String) -> Dictionary:
-	for room_id in ROOM_ORDER:
-		var info: Dictionary = ROOMS[room_id]
+	for info: Dictionary in ROOMS.values():
 		if String(info.get("scene_path", "")) == scene_path:
 			return info
 	return {}
 
 
 static func get_all_room_ids() -> Array[String]:
-	return ROOM_ORDER.duplicate()
+	var ids: Array[String] = []
+	ids.assign(ROOMS.keys())
+	return ids
 
 
 static func get_biome_color(biome: String) -> Color:

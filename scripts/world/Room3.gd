@@ -5,16 +5,12 @@ extends RoomBase
 ## Lily pushes a StarBlock ahead as a shield to lock room_3:moon_1 and dismiss the hat.
 
 const BUTTON_KEY := "room_3:moon_1"
-const SHRINE_ROOM_ID := "room_6"
-const SHRINE_SPAWN_NAME := "from_room_3"
-
-var shrine_zone: InteractZone = null
 
 @onready var solid_tiles: TileMapLayer = $SolidTiles
 @onready var one_way_ledges: TileMapLayer = $OneWayLedges
 @onready var pink_cloud_tiles: TileMapLayer = get_node_or_null("PinkCloudTiles") as TileMapLayer
 @onready var wizard_hat: WizardHat = $WizardHat
-@onready var star_shrine_arch: Area2D = $StarShrineArch
+@onready var star_shrine_arch: RoomExit = $StarShrineArch
 @onready var shrine_badge_root: Control = $StarShrineArch/OptionalBadgeRoot
 @onready var shrine_badge_panel: PanelContainer = $StarShrineArch/OptionalBadgeRoot/OptionalBadgePanel
 @onready var shrine_badge_label: Label = $StarShrineArch/OptionalBadgeRoot/OptionalBadgePanel/OptionalBadgeLabel
@@ -27,9 +23,7 @@ func _ready() -> void:
 	_build_tile_layers()
 	Loc.configure_world_prompt(shrine_badge_root, shrine_badge_panel, shrine_badge_label, "SHRINE_OPTIONAL_BADGE", true)
 	Loc.configure_world_prompt(shrine_prompt_root, shrine_prompt_panel, shrine_prompt_label, "SHRINE_ENTER_PROMPT", false)
-	shrine_zone = InteractZone.attach(self, star_shrine_arch, shrine_prompt_root,
-		func() -> bool: return GameState.is_moon_button_locked(BUTTON_KEY))
-	shrine_zone.used.connect(enter_star_shrine)
+	star_shrine_arch.set_up_arch(shrine_prompt_root, GameState.is_moon_button_locked.bind(BUTTON_KEY))
 	GameState.moon_button_locked.connect(_on_moon_button_locked)
 	if GameState.is_moon_button_locked(BUTTON_KEY) and wizard_hat != null:
 		wizard_hat.dismiss(true)
@@ -45,16 +39,6 @@ func _process(_delta: float) -> void:
 	var p := _get_active_player()
 	if shrine_badge_root != null:
 		shrine_badge_root.visible = (p == null or p.input_enabled)
-
-
-func enter_star_shrine() -> bool:
-	if not GameState.is_moon_button_locked(BUTTON_KEY):
-		return false
-	if _world != null:
-		if _world.request_transition(RoomGraph.get_scene_path(SHRINE_ROOM_ID), SHRINE_SPAWN_NAME):
-			SfxPlayer.play("teleport")
-			return true
-	return false
 
 
 func _on_moon_button_locked(button_key: String) -> void:

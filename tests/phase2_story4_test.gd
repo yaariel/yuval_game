@@ -129,7 +129,7 @@ func _test_static_contracts() -> void:
 		and c6.get("scene_path", "") == C6_PATH,
 		"REQ-16-F3: RoomGraph must define cavern_6 (caverns, MAP_ROOM_CAVERN_6, (7,2), [cavern_3]), got %s" % str(c6))
 	_check(graph.get_room("cavern_3").get("connections", []).has("cavern_6") and graph.get_all_room_ids().has("cavern_6"),
-		"REQ-16-F3: cavern_3 must link to cavern_6 and ROOM_ORDER must include it")
+		"REQ-16-F3: cavern_3 must link to cavern_6 and the room list must include it")
 	_check(not graph.get_room("cavern_4").get("connections", []).has("cavern_6")
 		and graph.get_room("cavern_3").get("connections", []).has("cavern_4"),
 		"REQ-16-F3: Cavern 4 stays reached from Cavern 3 directly, never through Cavern 6")
@@ -207,7 +207,7 @@ func _test_cavern3_vault_arch(world, player, gs) -> void:
 	await process_frame
 	_check(not c3.get_node("VaultArch/PromptRoot").visible, "REQ-16-F3: Vault prompt must stay hidden before Cavern 3 is solved")
 	await _press_room_interact(world)
-	_check(world.current_room == c3 and not c3.use_vault_arch(),
+	_check(world.current_room == c3 and not c3.vault_arch.can_interact(),
 		"REQ-16-F3: The vault arch must refuse entry before Cavern 3 is solved")
 
 	# Solved: prompt shows, ק loads Cavern 6 at from_cavern_3 and the map shows cavern_6.

@@ -47,28 +47,14 @@ func get_spawn_position(spawn_name: String) -> Vector2:
 
 func get_room_exits() -> Array[RoomExit]:
 	var exits: Array[RoomExit] = []
-	_collect_exits(self, exits)
+	exits.assign(NodeFinder.find_all(self, RoomExit))
 	return exits
-
-
-func _collect_exits(node: Node, exits: Array[RoomExit]) -> void:
-	for child in node.get_children():
-		if child is RoomExit:
-			exits.append(child)
-		_collect_exits(child, exits)
 
 
 func get_star_blocks() -> Array[StarBlock]:
 	var blocks: Array[StarBlock] = []
-	_collect_star_blocks(self, blocks)
+	blocks.assign(NodeFinder.find_all(self, StarBlock))
 	return blocks
-
-
-func _collect_star_blocks(node: Node, blocks: Array[StarBlock]) -> void:
-	for child in node.get_children():
-		if child is StarBlock:
-			blocks.append(child)
-		_collect_star_blocks(child, blocks)
 
 
 func _exit_tree() -> void:

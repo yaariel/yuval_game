@@ -121,7 +121,7 @@ func _run_checks() -> void:
 		"Room5: Standing at interactive Fairy Arch must NOT auto-teleport before interact is pressed")
 	_check(fairy_prompt.visible,
 		"Room5: Standing at elevated Fairy Arch must show PromptRoot")
-	room5.arch_zone._unhandled_input(_action_event("interact", true))
+	room5.fairy_arch.interact_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(world.current_room.room_id == "room_1",
@@ -141,7 +141,7 @@ func _run_checks() -> void:
 		and r1_dress_mirror.prompt_label.text != Loc.tr_safe("CRYSTAL_MIRROR_PROMPT"),
 		"REQ-19-F3: Room1 DressUpMirror must keep MIRROR_PROMPT (got '%s')" % r1_dress_mirror.prompt_label.text)
 	world._transition_cooldown = 0.0
-	r1_room.arch_zone._unhandled_input(_action_event("interact", true))
+	r1_room.fairy_arch_exit.interact_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	await physics_frame

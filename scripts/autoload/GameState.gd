@@ -10,9 +10,6 @@ signal wall_shattered(wall_id: String)
 signal chest_opened(chest_id: String)
 signal room_visited(room_id: String)
 
-## Total mandatory creature-granted parent memory clues across the game (1 per creature).
-const TOTAL_CLUES: int = 3
-
 ## Slot order used by the Dress-Up panel.
 const SLOT_ORDER: Array[String] = ["palette_id", "head_id", "back_id", "trail_id"]
 
@@ -35,6 +32,30 @@ const DEFAULT_EQUIPPED_OUTFIT := {
 	"back_id": "back_none",
 	"trail_id": "trail_none",
 }
+
+## Every field that is saved, loaded and reset. To add one, declare the variable with its default value and
+## list it here; its type also decides how loaded data is checked. Dictionaries hold "id" -> true flags and
+## arrays hold unique IDs unless _sanitize_field() says otherwise. Loaded in this order.
+const SAVED_FIELDS: Array[String] = [
+	"current_room_path",
+	"current_room_id",
+	"current_spawn_name",
+	"unlocked_abilities",
+	"locked_moon_buttons",
+	"shattered_walls",
+	"opened_chests",
+	"unlocked_outfits", # Before equipped_outfit: only unlocked outfits can be equipped.
+	"equipped_outfit",
+	"collected_clues",
+	"visited_rooms",
+	"seen_cutscenes",
+	"intro_played",
+	"room2_tutorial_played",
+	"cavern1_tutorial_played",
+	"fairy_arch_unlocked",
+	"glade_hat_flight_played",
+	"has_treasure_compass",
+]
 
 ## Which equipped_outfit slot each known outfit/accessory ID belongs to (derived from OutfitCatalog).
 var outfit_slots: Dictionary = OutfitCatalog.build_slot_map()
@@ -87,6 +108,14 @@ var fairy_arch_unlocked: bool = false
 var glade_hat_flight_played: bool = false
 ## Reserved for Phase 3 Mermaid; while false, PauseMenu map omits unopened chest markers.
 var has_treasure_compass: bool = false
+
+## Saved field -> its declared default value.
+var _field_defaults: Dictionary = {}
+
+
+func _init() -> void:
+	for field in SAVED_FIELDS:
+		_field_defaults[field] = _copy_value(get(field))
 
 
 func _ready() -> void:
@@ -253,142 +282,107 @@ func has_seen_cutscene(room_id: String, cutscene_id: String) -> bool:
 
 ## Serializes all cross-room progression into a JSON-friendly Dictionary.
 func to_save_dict() -> Dictionary:
-	return {
-		"current_room_path": current_room_path,
-		"current_room_id": current_room_id,
-		"current_spawn_name": current_spawn_name,
-		"unlocked_abilities": unlocked_abilities.duplicate(),
-		"locked_moon_buttons": locked_moon_buttons.duplicate(),
-		"shattered_walls": shattered_walls.duplicate(),
-		"opened_chests": opened_chests.duplicate(),
-		"unlocked_outfits": unlocked_outfits.duplicate(),
-		"equipped_outfit": equipped_outfit.duplicate(),
-		"collected_clues": collected_clues.duplicate(),
-		"visited_rooms": visited_rooms.duplicate(),
-		"seen_cutscenes": seen_cutscenes.duplicate(),
-		"intro_played": intro_played,
-		"room2_tutorial_played": room2_tutorial_played,
-		"cavern1_tutorial_played": cavern1_tutorial_played,
-		"fairy_arch_unlocked": fairy_arch_unlocked,
-		"glade_hat_flight_played": glade_hat_flight_played,
-		"has_treasure_compass": has_treasure_compass,
-	}
+	var data: Dictionary = {}
+	for field in SAVED_FIELDS:
+		data[field] = _copy_value(get(field))
+	return data
 
 
-## Restores cross-room progression from a validated save Dictionary.
+## True when every saved field present in `data` has the right type (missing fields are fine: older saves).
+func has_valid_field_types(data: Dictionary) -> bool:
+	for field in SAVED_FIELDS:
+		if data.has(field) and typeof(data[field]) != typeof(_field_defaults[field]):
+			return false
+	return true
+
+
+## Restores cross-room progression from a validated save Dictionary. Missing fields get their default.
 ## Emits outfit_changed so Lily's live wardrobe visuals sync immediately.
 func from_save_dict(data: Dictionary) -> bool:
 	if data.is_empty():
 		return false
+	for field in SAVED_FIELDS:
+		set(field, _sanitize_field(field, data.get(field)))
 
-	var next_abilities: Dictionary = {}
-	var raw_abilities = data.get("unlocked_abilities", {})
-	if raw_abilities is Dictionary:
-		for ability_id in raw_abilities.keys():
-			var key := String(ability_id)
-			var val = raw_abilities[ability_id]
-			if KNOWN_ABILITIES.has(key) and val is bool and val:
-				next_abilities[key] = true
-
-	var next_buttons := _sanitize_bool_dict(data.get("locked_moon_buttons", {}))
-	var next_walls := _sanitize_bool_dict(data.get("shattered_walls", {}))
-	var next_chests := _sanitize_bool_dict(data.get("opened_chests", {}))
-	var next_cutscenes := _sanitize_bool_dict(data.get("seen_cutscenes", {}))
-
-	var next_outfits: Array[String] = DEFAULT_UNLOCKED_OUTFITS.duplicate()
-	var raw_outfits = data.get("unlocked_outfits", [])
-	if raw_outfits is Array:
-		for item in raw_outfits:
-			var oid := String(item)
-			if outfit_slots.has(oid) and not next_outfits.has(oid):
-				next_outfits.append(oid)
-
-	var next_equipped: Dictionary = DEFAULT_EQUIPPED_OUTFIT.duplicate()
-	var raw_equipped = data.get("equipped_outfit", {})
-	if raw_equipped is Dictionary:
-		for slot in SLOT_ORDER:
-			var eq_id := String(raw_equipped.get(slot, DEFAULT_EQUIPPED_OUTFIT[slot]))
-			if next_outfits.has(eq_id) and outfit_slots.get(eq_id, "") == slot:
-				next_equipped[slot] = eq_id
-
-	var next_clues: Array[String] = []
-	var raw_clues = data.get("collected_clues", [])
-	if raw_clues is Array:
-		for item in raw_clues:
-			var cid := String(item)
-			if not cid.is_empty() and not next_clues.has(cid):
-				next_clues.append(cid)
-
-	var next_visited: Array[String] = []
-	var raw_visited = data.get("visited_rooms", [])
-	if raw_visited is Array:
-		for item in raw_visited:
-			var rid := String(item)
-			if not rid.is_empty() and not next_visited.has(rid):
-				next_visited.append(rid)
-
-	current_room_path = String(data.get("current_room_path", ""))
-	current_room_id = String(data.get("current_room_id", ""))
 	var room_info := RoomGraph.get_room_by_path(current_room_path)
 	if not room_info.is_empty():
 		current_room_id = String(room_info.get("room_id", current_room_id))
-	current_spawn_name = String(data.get("current_spawn_name", "start"))
 	if current_spawn_name.is_empty():
-		current_spawn_name = "start"
-	unlocked_abilities = next_abilities
-	locked_moon_buttons = next_buttons
-	shattered_walls = next_walls
-	opened_chests = next_chests
-	unlocked_outfits = next_outfits
-	equipped_outfit = next_equipped
-	collected_clues = next_clues
-	visited_rooms = next_visited
-	seen_cutscenes = next_cutscenes
-	intro_played = bool(data.get("intro_played", false))
-	room2_tutorial_played = bool(data.get("room2_tutorial_played", false))
-	cavern1_tutorial_played = bool(data.get("cavern1_tutorial_played", next_visited.has("cavern_1")))
-	fairy_arch_unlocked = bool(data.get("fairy_arch_unlocked", false))
-	glade_hat_flight_played = bool(data.get("glade_hat_flight_played", false))
-	has_treasure_compass = bool(data.get("has_treasure_compass", false))
+		current_spawn_name = String(_field_defaults["current_spawn_name"])
+	# Saves older than this flag: whoever has been in Cavern 1 has seen its tutorial.
+	if not data.has("cavern1_tutorial_played"):
+		cavern1_tutorial_played = has_visited_room("cavern_1")
 
 	outfit_changed.emit(equipped_outfit.duplicate())
 	return true
 
 
-func _sanitize_bool_dict(raw: Variant) -> Dictionary:
-	var result: Dictionary = {}
+## The loaded value cleaned up for `field`, or its default when it is missing or has the wrong type.
+func _sanitize_field(field: String, raw: Variant) -> Variant:
+	var default: Variant = _field_defaults[field]
+	if typeof(raw) != typeof(default):
+		return _copy_value(default)
+	match field:
+		"unlocked_abilities":
+			return _sanitize_flags(raw, KNOWN_ABILITIES)
+		"unlocked_outfits":
+			return _sanitize_ids(raw, outfit_slots.keys(), DEFAULT_UNLOCKED_OUTFITS)
+		"equipped_outfit":
+			return _sanitize_equipped(raw)
 	if raw is Dictionary:
-		for k in raw.keys():
-			var key := String(k)
-			var val = raw[k]
-			if not key.is_empty() and val is bool and val:
-				result[key] = true
+		return _sanitize_flags(raw)
+	if raw is Array:
+		return _sanitize_ids(raw)
+	return raw
+
+
+## Keeps the "id" -> true entries whose ID is in `known_ids` (any ID when empty).
+func _sanitize_flags(raw: Dictionary, known_ids: Array = []) -> Dictionary:
+	var result: Dictionary = {}
+	for key: Variant in raw:
+		if _is_valid_id(key, known_ids) and raw[key] is bool and raw[key]:
+			result[key] = true
 	return result
+
+
+## `base` followed by every new ID that is in `known_ids` (any ID when empty).
+func _sanitize_ids(raw: Array, known_ids: Array = [], base: Array[String] = []) -> Array[String]:
+	var result: Array[String] = base.duplicate()
+	for id: Variant in raw:
+		if _is_valid_id(id, known_ids) and not result.has(id):
+			result.append(id)
+	return result
+
+
+func _is_valid_id(id: Variant, known_ids: Array) -> bool:
+	return id is String and not id.is_empty() and (known_ids.is_empty() or known_ids.has(id))
+
+
+## Default outfit, with each slot's saved item where that item is unlocked and fits the slot.
+func _sanitize_equipped(raw: Dictionary) -> Dictionary:
+	var result := DEFAULT_EQUIPPED_OUTFIT.duplicate()
+	for slot in SLOT_ORDER:
+		var id: Variant = raw.get(slot)
+		if id is String and unlocked_outfits.has(id) and outfit_slots.get(id, "") == slot:
+			result[slot] = id
+	return result
+
+
+func _copy_value(value: Variant) -> Variant:
+	return value.duplicate() if value is Dictionary or value is Array else value
 
 
 ## Resets all in-memory progression for a brand-new game and updates live wardrobe visuals.
 func reset_for_new_game() -> void:
-	reset_for_tests()
+	_reset_fields()
 	outfit_changed.emit(equipped_outfit.duplicate())
 
 
-## Resets all in-memory progression to a fresh session (for headless tests).
+## Resets all in-memory progression to a fresh session without notifying anyone (for headless tests).
 func reset_for_tests() -> void:
-	unlocked_abilities.clear()
-	locked_moon_buttons.clear()
-	shattered_walls.clear()
-	opened_chests.clear()
-	unlocked_outfits = DEFAULT_UNLOCKED_OUTFITS.duplicate()
-	equipped_outfit = DEFAULT_EQUIPPED_OUTFIT.duplicate()
-	collected_clues.clear()
-	current_room_id = ""
-	current_room_path = ""
-	current_spawn_name = "start"
-	visited_rooms.clear()
-	seen_cutscenes.clear()
-	intro_played = false
-	room2_tutorial_played = false
-	cavern1_tutorial_played = false
-	fairy_arch_unlocked = false
-	glade_hat_flight_played = false
-	has_treasure_compass = false
+	_reset_fields()
+
+
+func _reset_fields() -> void:
+	for field in SAVED_FIELDS:
+		set(field, _copy_value(_field_defaults[field]))

@@ -7,24 +7,6 @@ extends CanvasLayer
 signal closed
 signal load_slot_requested(slot_name: String)
 
-const LOCKET_SLOTS := [
-	{
-		"clue_id": "clue_sunflower_necklace",
-		"label_key": "LOCKET_CLUE_1_SHORT",
-		"texture": preload("res://assets/sprites/sunflower_necklace.png"),
-	},
-	{
-		"clue_id": "clue_straw_hat",
-		"label_key": "LOCKET_CLUE_2_SHORT",
-		"texture": preload("res://assets/sprites/straw_hat_clue.png"),
-	},
-	{
-		"clue_id": "clue_star_bow",
-		"label_key": "LOCKET_CLUE_3_SHORT",
-		"texture": null,
-	},
-]
-
 const SLOT_TITLE_KEYS := {
 	"autosave": "SAVE_SLOT_AUTOSAVE",
 	"slot_1": "SAVE_SLOT_1",
@@ -146,11 +128,11 @@ func _rebuild_locket() -> void:
 		child.queue_free()
 	_locket_states.clear()
 
-	for slot_def in LOCKET_SLOTS:
-		var clue_id := String(slot_def["clue_id"])
+	for clue_id: String in ClueCatalog.CLUES:
+		var clue := ClueCatalog.get_clue(clue_id)
 		var collected := GameState.has_clue(clue_id)
-		var tex: Texture2D = slot_def["texture"] as Texture2D if collected else null
-		var label_text := Loc.tr_safe(String(slot_def["label_key"])) if collected else Loc.tr_safe("LOCKET_EMPTY_SLOT")
+		var tex: Texture2D = clue["texture"] as Texture2D if collected else null
+		var label_text := Loc.tr_safe(String(clue["short_key"])) if collected else Loc.tr_safe("LOCKET_EMPTY_SLOT")
 
 		_locket_states.append({
 			"clue_id": clue_id,

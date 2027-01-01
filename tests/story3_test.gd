@@ -96,7 +96,7 @@ func _run_checks() -> void:
 	_check(clue_popup != null and clue_popup.root.layout_direction == Control.LAYOUT_DIRECTION_LOCALE,
 		"CluePopup must use LAYOUT_DIRECTION_LOCALE")
 
-	# Verify Room 1 Fairy Arch starts dormant and has no return RoomExit.
+	# Verify Room 1 Fairy Arch starts dormant.
 	var r1 = world.current_room
 	_check(r1.get_node_or_null("Spawns/from_fairy_arch") != null, "Room1 must have Spawns/from_fairy_arch")
 	var r1_arch_glow = r1.get_node_or_null("FairyArchLandmark/ArchPortalGlow")
@@ -180,7 +180,7 @@ func _run_checks() -> void:
 	dbox._unhandled_input(_action_event("interact", true))
 	await process_frame
 	_check(not dbox.is_open(), "DialogueBox should close after UNICORN_CLUE_1")
-	_check(gs.has_clue("clue_sunflower_necklace") and gs.collected_clues.size() == 1 and gs.TOTAL_CLUES == 3,
+	_check(gs.has_clue("clue_sunflower_necklace") and gs.collected_clues.size() == 1 and ClueCatalog.get_total() == 3,
 		"GameState must record clue_sunflower_necklace (1/3)")
 	_check(not gs.collect_clue("clue_sunflower_necklace"), "GameState.collect_clue must be idempotent")
 	_check(clue_popup.is_open() and clue_popup.clue_icon.texture != null,
@@ -325,8 +325,8 @@ func _run_checks() -> void:
 	_check(not gs.fairy_arch_unlocked, "Room 5 FairyArch must start locked")
 	# Interact at FairyArchVisual -> sets fairy_arch_unlocked, plays teleport SFX, returns to Room 1 lit arch!
 	world._transition_cooldown = 0.0
-	room5.arch_zone.enter(player)
-	room5.arch_zone._unhandled_input(_action_event("interact", true))
+	room5.fairy_arch.interact_zone.enter(player)
+	room5.fairy_arch.interact_zone._unhandled_input(_action_event("interact", true))
 	await process_frame
 	await process_frame
 	_check(gs.fairy_arch_unlocked == true, "Interacting with Room 5 FairyArch must set fairy_arch_unlocked = true")
